@@ -1,4 +1,4 @@
-import { $getNodeByKey, type LexicalEditor, type NodeKey } from 'lexical';
+import { $getNodeByKey, type EditorState, type LexicalEditor, type NodeKey } from 'lexical';
 
 import {
   type CaretRect,
@@ -10,11 +10,14 @@ import {
   supportsHighlights,
   textRange,
 } from './dom';
+import { createChangeMarker } from './marker';
 import { $revealText, planReveal } from './plan';
 import { createRevealQueue, type QueueOptions } from './queue';
 import { FADE_HIGHLIGHTS, HIDDEN_HIGHLIGHT } from './styles.css';
 
 export const AGENT_WRITE_TAG = 'agent-write';
+
+export type AgentStreamMode = 'highlight' | 'reveal';
 
 export interface PlaybackState {
   blockKey: NodeKey | null;
@@ -23,6 +26,7 @@ export interface PlaybackState {
 
 export interface PlayerOptions extends QueueOptions {
   agentName: string;
+  mode?: AgentStreamMode;
   onPlaybackChange?: (state: PlaybackState) => void;
   scrollContainer: HTMLElement | null;
 }
@@ -40,8 +44,8 @@ export function createAgentStreamPlayer(
   editor: LexicalEditor,
   getOptions: () => PlayerOptions,
 ): { dispose: () => void } {
-  if (!supportsHighlights()) return { dispose: () => {} };
-
+  const canReveal = supportsHighlights();
+  const marker = createChangeMarker(editor);
   const owner = {};
   const queue = createRevealQueue(getOptions);
   const caret = createCaretElement();
@@ -52,6 +56,8 @@ export function createAgentStreamPlayer(
   let playing = false;
   let reported: NodeKey | null = null;
   let linger: ReturnType<typeof setTimeout> | undefined;
+  let settling: ReturnType<typeof setTimeout> | undefined;
+  let marking = false;
 
   const report = (state: PlaybackState) => getOptions().onPlaybackChange?.(state);
 
@@ -144,10 +150,39 @@ export function createAgentStreamPlayer(
     });
   };
 
+  const endMarking = () => {
+    clearTimeout(settling);
+    if (!marking) return;
+    marking = false;
+    report({ playing: false, blockKey: null });
+  };
+
+  const markWrite = (prev: EditorState, next: EditorState) => {
+    if (playing) stop();
+    const segments = planReveal(prev, next);
+    const settleMs = marker.mark(prev, next, segments);
+    if (segments.length === 0) return;
+    clearTimeout(settling);
+    marking = true;
+    report({ playing: true, blockKey: segments[0]!.blockKey });
+    settling = setTimeout(endMarking, settleMs);
+  };
+
   const unregisterUpdate = editor.registerUpdateListener(
     ({ tags, prevEditorState, editorState, dirtyElements, dirtyLeaves }) => {
       const hasDirt = dirtyElements.size > 0 || dirtyLeaves.size > 0;
       const agent = tags.has(AGENT_WRITE_TAG);
+      if (agent && (getOptions().mode ?? 'highlight') === 'highlight') {
+        markWrite(prevEditorState, editorState);
+        return;
+      }
+      if (agent) {
+        endMarking();
+        marker.clear();
+      } else {
+        marker.reposition();
+      }
+      if (agent && !canReveal) return;
       if (agent) queue.enqueue(planReveal(prevEditorState, editorState));
       if (hasDirt && (playing || agent)) invalidateChanged();
       if (agent && !queue.snapshot().idle) {
@@ -193,11 +228,13 @@ export function createAgentStreamPlayer(
   return {
     dispose() {
       if (playing) report({ playing: false, blockKey: null });
+      endMarking();
+      marker.dispose();
       playing = false;
       cancelAnimationFrame(frame);
       clearTimeout(linger);
       for (const key of hiddenBlocks) setBlockHidden(key, false);
-      clearRanges(owner);
+      if (canReveal) clearRanges(owner);
       caret.element.remove();
       unregisterUpdate();
       unregisterRoot();

@@ -1,6 +1,6 @@
 # @haklex/rich-plugin-agent-stream
 
-Plays agent writes into a Haklex editor as a streaming reveal: the data lands in one update, the plugin reveals the new text character by character with a virtual caret.
+Shows agent writes in a Haklex editor. The data lands in one update; by default the plugin marks what changed and leaves the text readable at once. Set `mode="reveal"` to play the new text character by character with a virtual caret instead.
 
 ## Installation
 
@@ -38,16 +38,19 @@ playAgentWrite(editor, () => {
 
 ## Props
 
-| Prop               | Default | Meaning                                                    |
-| ------------------ | ------- | ---------------------------------------------------------- |
-| `agentName`        | `"AI"`  | Label above the caret                                      |
-| `charsPerSecond`   | `80`    | Base reveal speed                                          |
-| `maxSeconds`       | `3`     | Longest playback of one write; longer writes speed up      |
-| `backlogSeconds`   | `6`     | Queued playback beyond this is shown at once               |
-| `scrollContainer`  | nearest | Element followed while the caret moves                     |
-| `onPlaybackChange` | —       | `({ playing, blockKey })` when playback starts/moves/stops |
+| Prop               | Default       | Meaning                                                                   |
+| ------------------ | ------------- | ------------------------------------------------------------------------- |
+| `mode`             | `"highlight"` | `"highlight"` marks the write; `"reveal"` plays it character by character |
+| `agentName`        | `"AI"`        | Label above the caret                                                     |
+| `charsPerSecond`   | `80`          | Base reveal speed                                                         |
+| `maxSeconds`       | `3`           | Longest playback of one write; longer writes speed up                     |
+| `backlogSeconds`   | `6`           | Queued playback beyond this is shown at once                              |
+| `scrollContainer`  | nearest       | Element followed while the caret moves                                    |
+| `onPlaybackChange` | —             | `({ playing, blockKey })` when playback starts/moves/stops                |
 
-Text blocks (paragraph, heading, quote) reveal character by character; other blocks appear when the reveal reaches them. Typing, pasting or clicking in the editor ends playback immediately. Browsers without the CSS Custom Highlight API show writes without playback.
+In `highlight` mode every block the write touched gets a 2px mark in the left gutter until the next agent write, the changed text gets a background that fades out over 1.8 seconds, and new blocks fade in one after another (80ms apart, 240ms each, skipped under `prefers-reduced-motion`). Nothing is hidden and the view never scrolls. `onPlaybackChange` reports `playing: true` until the new blocks have entered. Removed text is not shown.
+
+In `reveal` mode, text blocks (paragraph, heading, quote) reveal character by character; other blocks appear when the reveal reaches them. Typing, pasting or clicking in the editor ends playback immediately. Browsers without the CSS Custom Highlight API show writes without playback, and in `highlight` mode keep the gutter marks but skip the text background.
 
 ## Peer Dependencies
 

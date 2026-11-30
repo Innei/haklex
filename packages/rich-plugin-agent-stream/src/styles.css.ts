@@ -20,6 +20,30 @@ FADE_HIGHLIGHTS.forEach((name, index) => {
   });
 });
 
+export const CHANGED_HIGHLIGHTS = [
+  'agent-stream-changed-1',
+  'agent-stream-changed-2',
+  'agent-stream-changed-3',
+] as const;
+const CHANGED_STRENGTHS = ['100%', '60%', '30%'];
+
+CHANGED_HIGHLIGHTS.forEach((name, index) => {
+  globalStyle(`::highlight(${name})`, {
+    backgroundColor: `color-mix(in oklab, ${vars.color.accentLight} ${CHANGED_STRENGTHS[index]}, transparent)`,
+  });
+});
+
+export const mark = style({
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  zIndex: 4,
+  width: 2,
+  borderRadius: 1,
+  backgroundColor: vars.color.accent,
+  pointerEvents: 'none',
+});
+
 export const caret = style({
   position: 'absolute',
   top: 0,

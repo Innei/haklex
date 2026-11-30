@@ -26,7 +26,7 @@ export const INITIAL_STATE = {
       block('heading', '让 agent 写作看起来像在打字', 'h1'),
       block(
         'paragraph',
-        '右侧的按钮会模拟一次 agent 写入：数据一次性进入编辑器，AgentStreamPlugin 再把新内容逐字放出来。',
+        '右侧的按钮会模拟一次 agent 写入：数据一次性进入编辑器，AgentStreamPlugin 默认标出改动的位置，也可以切换成逐字回放。',
       ),
       block(
         'paragraph',

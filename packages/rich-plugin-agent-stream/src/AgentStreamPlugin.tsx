@@ -1,13 +1,19 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { useEffect, useRef } from 'react';
 
-import { createAgentStreamPlayer, type PlaybackState, type PlayerOptions } from './player';
+import {
+  type AgentStreamMode,
+  createAgentStreamPlayer,
+  type PlaybackState,
+  type PlayerOptions,
+} from './player';
 
 export interface AgentStreamPluginProps {
   agentName?: string;
   backlogSeconds?: number;
   charsPerSecond?: number;
   maxSeconds?: number;
+  mode?: AgentStreamMode;
   onPlaybackChange?: (state: PlaybackState) => void;
   scrollContainer?: HTMLElement | null | { current: HTMLElement | null };
 }
@@ -20,6 +26,7 @@ export function AgentStreamPlugin({
   backlogSeconds = 6,
   charsPerSecond = 80,
   maxSeconds = 3,
+  mode = 'highlight',
   onPlaybackChange,
   scrollContainer,
 }: AgentStreamPluginProps) {
@@ -30,6 +37,7 @@ export function AgentStreamPlugin({
     backlogSeconds,
     charsPerSecond,
     maxSeconds,
+    mode,
     onPlaybackChange,
     scrollContainer: resolveContainer(scrollContainer),
   });

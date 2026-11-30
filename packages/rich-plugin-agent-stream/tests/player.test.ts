@@ -58,6 +58,7 @@ function setup() {
     backlogSeconds: 6,
     charsPerSecond: 80,
     maxSeconds: 3,
+    mode: 'reveal',
     onPlaybackChange: (state) => states.push(state),
     scrollContainer: null,
   }));

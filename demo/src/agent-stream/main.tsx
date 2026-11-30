@@ -8,6 +8,7 @@ import './style.css';
 import { RichEditor } from '@haklex/rich-editor';
 import { $createImageNode } from '@haklex/rich-editor/nodes';
 import {
+  type AgentStreamMode,
   AgentStreamPlugin,
   playAgentWrite,
   type PlaybackState,
@@ -74,6 +75,7 @@ const writes: { label: string; run: (editor: LexicalEditor) => void }[] = [
 
 function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [mode, setMode] = useState<AgentStreamMode>('highlight');
   const [speed, setSpeed] = useState(80);
   const [agentName, setAgentName] = useState('AI');
   const [resetKey, setResetKey] = useState(0);
@@ -113,7 +115,25 @@ function App() {
                 {playback.playing ? `播放中 · block ${playback.blockKey}` : '空闲'}
               </p>
             </InspectorSection>
-            <InspectorSection title="速度（字/秒）">
+            <InspectorSection title="呈现方式">
+              <div className="opt-list">
+                {(
+                  [
+                    ['highlight', '立即落地 + 标记'],
+                    ['reveal', '逐字回放'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <OptionButton
+                    key={value}
+                    selected={mode === value}
+                    onClick={() => setMode(value)}
+                  >
+                    {label}
+                  </OptionButton>
+                ))}
+              </div>
+            </InspectorSection>
+            <InspectorSection title="速度（字/秒，逐字回放）">
               <div className="opt-list">
                 {[40, 80, 160].map((n) => (
                   <OptionButton key={n} selected={speed === n} onClick={() => setSpeed(n)}>
@@ -148,6 +168,7 @@ function App() {
               <AgentStreamPlugin
                 agentName={agentName}
                 charsPerSecond={speed}
+                mode={mode}
                 scrollContainer={scroll}
                 onPlaybackChange={setPlayback}
               />
