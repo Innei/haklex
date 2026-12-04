@@ -48,10 +48,15 @@ function measure(editor: LexicalEditor, cellKey: string): HandleLayout | null {
   const tableEl = cellEl?.closest('table');
   if (!cellEl || !tableEl || !cellEl.isConnected) return null;
 
-  const header = editor.read(() => {
-    const node = $getNodeByKey(cellKey);
-    return $isTableCellNode(node) ? $getTableHeaderState(node) : null;
-  });
+  // Read the committed state: editor.read() would flush pending updates, and
+  // measure() runs during render, where a flush fires other components' listeners.
+  const header = editor.getEditorState().read(
+    () => {
+      const node = $getNodeByKey(cellKey);
+      return $isTableCellNode(node) ? $getTableHeaderState(node) : null;
+    },
+    { editor },
+  );
   if (!header) return null;
 
   const scrollX = window.scrollX;
