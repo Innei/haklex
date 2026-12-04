@@ -23,7 +23,8 @@ while read -r pkg; do
   [ -z "$out" ] && out='{}'
   printf '%s\n' "$out"
 done <<< "$PKGS" | jq -rs '
-  map(select(. != null and type == "object"))
+  map(if type == "array" then .[] else . end)
+  | map(select(. != null and type == "object"))
   | add // {}
   | to_entries
   | map(select(.key | startswith("@haklex/") | not))
