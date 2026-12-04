@@ -23,6 +23,7 @@ export function VirtualizationPlugin({
       preserveCapacity,
       selectionMergeLimit,
     };
+    // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- memoized surface; identity changes only with its options
     return function VirtualizationSurface(props: EditorSurfaceProps) {
       return (
         <Suspense fallback={<p role="status">Loading editor…</p>}>

@@ -90,6 +90,7 @@ export async function renderSvg(
 
   const host = document.createElement('div');
   const root = createRoot(host);
+  // oxlint-disable-next-line @eslint-react/dom-no-flush-sync -- the SVG must be in the DOM before it is serialized
   flushSync(() => {
     root.render(
       <svg

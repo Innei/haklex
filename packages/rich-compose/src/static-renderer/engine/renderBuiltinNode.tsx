@@ -25,15 +25,12 @@ const headingClassNames = {
 } as const;
 
 export function textToSlug(text: string): string {
-  return (
-    text
-      .toLowerCase()
-      .trim()
-      // eslint-disable-next-line regexp/no-dupe-characters-character-class
-      .replaceAll(/[^\s\w\u3000-\u9FFF\uAC00-\uD7AF\uFF00-\uFFEF-]/g, '')
-      .replaceAll(/[\s_]+/g, '-')
-      .replaceAll(/^-+|-+$/g, '')
-  );
+  return text
+    .toLowerCase()
+    .trim()
+    .replaceAll(/[^\s\w\u3000-\u9FFF\uAC00-\uD7AF\uFF00-\uFFEF-]/g, '')
+    .replaceAll(/[\s_]+/g, '-')
+    .replaceAll(/^-+|-+$/g, '');
 }
 
 function extractText(node: any): string {

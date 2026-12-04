@@ -16,7 +16,7 @@ const PortalContainerContext = React.createContext<Element | null>(null);
 export const PortalContainerProvider = PortalContainerContext.Provider;
 
 export function usePortalContainer(): Element {
-  return React.useContext(PortalContainerContext) ?? document.body;
+  return React.use(PortalContainerContext) ?? document.body;
 }
 
 export function PortalThemeProvider({
@@ -38,7 +38,7 @@ export function PortalThemeProvider({
 }
 
 export function usePortalTheme() {
-  return React.useContext(PortalThemeContext);
+  return React.use(PortalThemeContext);
 }
 
 export function PortalThemeWrapper({ children }: { children: React.ReactNode }) {

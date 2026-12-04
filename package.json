@@ -1,7 +1,7 @@
 {
   "name": "haklex",
   "private": true,
-  "description": "Modular Lexical-based rich editor ecosystem. Edit, static render, SSR, and server-side parse — all from one schema. React 19, TypeScript 5.9, Vanilla Extract, ESM.",
+  "description": "Modular Lexical-based rich editor ecosystem. Edit, static render, SSR, and server-side parse — all from one schema. React 19, TypeScript 7, Vanilla Extract, ESM.",
   "repository": {
     "type": "git",
     "url": "https://github.com/Innei/haklex.git"
@@ -13,39 +13,38 @@
     "build:packages": "turbo run build --filter='./packages/*'",
     "build:rich": "pnpm run build:packages",
     "dev": "turbo dev --filter=./demo",
-    "lint": "eslint . --fix",
+    "lint": "oxlint --fix",
     "litexml": "tsx scripts/litexml/index.ts",
     "prepare": "pnpm exec simple-git-hooks",
     "release": "bumpp -r --no-commit --no-tag --no-push",
     "release:dry": "bumpp -r --no-commit --no-tag --no-push",
     "test": "vitest run",
-    "typecheck": "pnpm --filter \"./packages/*\" -r exec tsc --noEmit"
+    "typecheck": "pnpm --filter \"./packages/*\" -r exec tsrs --noEmit"
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm lint-staged"
   },
   "lint-staged": {
-    "*.{js,jsx,ts,tsx,yml,yaml}": [
-      "eslint --fix"
+    "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}": [
+      "oxlint --fix"
     ],
     "*": [
       "prettier --write --ignore-unknown"
     ]
   },
   "devDependencies": {
-    "@lobehub/eslint-config": "^2.1.7",
+    "@lobehub/oxlint-config": "^4.0.1",
     "@lobehub/prettier-config": "^2.1.7",
     "@types/mdast": "^4.0.4",
     "@types/node": "26.6.6",
     "@types/unist": "^3.0.3",
-    "@typescript/typescript6": "^6.0.2",
     "@vanilla-extract/css": "^1.21.3",
     "bumpp": "^12.3.0",
     "commitlint": "^21.2.4",
-    "eslint": "^10.13.0",
     "knip": "^6.43.0",
     "lint-staged": "17.6.0",
     "mdast-util-to-string": "^4.0.0",
+    "oxlint": "^1.96.0",
     "prettier": "3.9.10",
     "prettier-plugin-packagejson": "^3.0.3",
     "prettier-plugin-sh": "^0.20.2",
@@ -60,6 +59,7 @@
     "stylelint": "^17.16.0",
     "taze": "^21.3.0",
     "thumbhash": "^0.1.1",
+    "tsrs": "7.1.0-beta.tsrs9",
     "tsx": "^4.23.15",
     "turbo": "^2.11.10",
     "unified": "^11.0.5",
@@ -67,6 +67,6 @@
   },
   "packageManager": "pnpm@12.14.0+sha512.c18ba6d87993d3d164cb5e8948f32b2c06ee854487e06cd8d86781342fb3e5bb4634367034711e86802baa9c37bea906ce1929ad08d70884c97d801df13389a6",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.18.0"
   }
 }

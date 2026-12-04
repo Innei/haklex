@@ -7,7 +7,6 @@ import {
   CommentNode,
 } from '../nodes/CommentNode';
 
-// eslint-disable-next-line regexp/no-useless-assertions
 const NEVER = /a^/;
 
 export const COMMENT_OPEN_TRANSFORMER: TextMatchTransformer = {

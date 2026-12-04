@@ -5,8 +5,6 @@
     "@vanilla-extract/css",
     "@vanilla-extract/recipes",
     "@vanilla-extract/vite-plugin",
-    "unplugin-dts",
-    "typescript",
     "vite",
     "rollup-plugin-visualizer"
   ],

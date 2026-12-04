@@ -22,23 +22,25 @@
 
 ## Tech Stack
 
-| Category              | Technology                    |
-| --------------------- | ----------------------------- |
-| **Language**          | TypeScript 7                  |
-| **Editor Core**       | Lexical 0.52                  |
-| **UI Framework**      | React 19                      |
-| **UI Primitives**     | Base UI 1 (`@base-ui/react`)  |
-| **Build**             | Vite 8, Turbo 2               |
-| **Styling**           | Vanilla Extract 1 (CSS-in-TS) |
-| **Code Highlighting** | Shiki 4, CodeMirror 6         |
-| **Package Manager**   | pnpm 12                       |
-| **Module Format**     | ESM only (`.mjs`)             |
+| Category              | Technology                        |
+| --------------------- | --------------------------------- |
+| **Language**          | TypeScript 7                      |
+| **Type Checking**     | tsrs (Rust port of `tsc` 7)       |
+| **Linting**           | Oxlint (`@lobehub/oxlint-config`) |
+| **Editor Core**       | Lexical 0.52                      |
+| **UI Framework**      | React 19                          |
+| **UI Primitives**     | Base UI 1 (`@base-ui/react`)      |
+| **Build**             | Vite 8, Turbo 2                   |
+| **Styling**           | Vanilla Extract 1 (CSS-in-TS)     |
+| **Code Highlighting** | Shiki 4, CodeMirror 6             |
+| **Package Manager**   | pnpm 12                           |
+| **Module Format**     | ESM only (`.mjs`)                 |
 
 Lexical stays on **0.x** releases: the **minor** (e.g. **0.52**) is what must align across `lexical` and `@lexical/*`, not the patch number.
 
 ## Prerequisites
 
-- **Node.js** 22.12 or higher
+- **Node.js** 22.18 or higher (Oxlint loads `oxlint.config.ts` natively)
 - **pnpm** 12 (match `packageManager` in the repo root)
 
 ## Getting Started
@@ -70,7 +72,7 @@ This launches the demo app from `demo/` at [http://localhost:5188](http://localh
 pnpm build
 ```
 
-Turbo runs builds in dependency order. Each package outputs ESM (`.mjs`) and TypeScript declarations (`.d.ts`) to its `dist/` directory.
+Turbo runs builds in dependency order. Each package outputs ESM (`.mjs`) and TypeScript declarations (`.d.ts`, emitted by tsrs) to its `dist/` directory.
 
 ## Architecture
 
@@ -106,9 +108,10 @@ haklex/
 │   ├── rich-diff/                # Diff viewer
 │   └── cm-editor/                # Shared CodeMirror 6 utilities
 ├── vite.shared.ts                # Shared Vite config factory
+├── vite.dts.ts                   # Declaration emit via tsrs (used by vite.shared.ts)
 ├── turbo.json                    # Build orchestration
 ├── bump.config.ts                # Version sync (bumpp)
-└── eslint.config.mjs             # Lint config (@lobehub/eslint-config)
+└── oxlint.config.ts              # Lint config (@lobehub/oxlint-config)
 ```
 
 ### Dependency Graph
@@ -286,10 +289,10 @@ Cherry-pick individual modules from `@haklex/rich-compose/modules/<name>` and `@
 | `pnpm build:packages`                                | Build all workspace packages under `packages/`                 |
 | `pnpm --filter @haklex/rich-editor build`            | Build a single package                                         |
 | `pnpm --filter @haklex/rich-editor dev:build`        | Watch mode for a single package                                |
-| `pnpm lint`                                          | ESLint on the repo root (`eslint . --fix`)                     |
+| `pnpm lint`                                          | Oxlint on the repo root (`oxlint --fix`)                       |
 | `pnpm test`                                          | Run all Vitest suites (`vitest run`)                           |
-| `pnpm typecheck`                                     | `tsc --noEmit` for every `packages/*` workspace                |
-| `npx eslint path/to/file.ts`                         | Lint a single file                                             |
+| `pnpm typecheck`                                     | `tsrs --noEmit` for every `packages/*` workspace               |
+| `pnpm exec oxlint path/to/file.ts`                   | Lint a single file                                             |
 | `npx prettier --write path/to/file.ts`               | Format a single file                                           |
 | `npx vitest run packages/rich-renderer-katex/tests/` | Run tests for a specific package                               |
 | `pnpm release`                                       | Bump every package version (publishing runs in CI on tag push) |
@@ -316,20 +319,21 @@ Contributions are welcome. Please open an issue or PR on [GitHub](https://github
 
 ### Key Conventions
 
-- **React 19** — Use `use(Context)` instead of `useContext()` (enforced by ESLint)
+- **React 19** — Use `use(Context)` instead of `useContext()` (enforced by Oxlint)
 - **Styling** — Vanilla Extract (`.css.ts`) only; no Tailwind in editor packages
 - **Neutral colors** — Use `#737373` / `#a3a3a3` (neutral-500/400) for muted text and borders
 - **Context stability** — Never pass object literals as context `value`; use `useMemo` for objects
 
 ### Toolchain
 
-- **ESLint** — [@lobehub/eslint-config](https://github.com/lobehub/eslint-config) (see root `eslint.config.mjs`)
-- **Pre-commit** — `simple-git-hooks` + `lint-staged` (ESLint `--fix` + Prettier on staged files)
+- **Oxlint** — [@lobehub/oxlint-config](https://www.npmjs.com/package/@lobehub/oxlint-config) (see root `oxlint.config.ts`)
+- **Type checking** — [tsrs](https://github.com/oxc-project/tsrs), the Rust port of the TypeScript 7 compiler. It also emits each package's `.d.ts` files at the end of `vite build` (`vite.dts.ts`)
+- **Pre-commit** — `simple-git-hooks` + `lint-staged` (Oxlint `--fix` + Prettier on staged files)
 - **Versioning** — All `@haklex/*` packages share one version; source of truth is `packages/rich-editor/package.json`, managed by [bumpp](https://github.com/antfu-collective/bumpp)
 
 ### Before Submitting
 
-1. Run `pnpm lint` and fix any issues
+1. Run `pnpm lint` and `pnpm typecheck` and fix any issues
 2. Run `pnpm build` to ensure the project builds
 3. Run tests for affected packages (e.g. `npx vitest run packages/rich-renderer-katex/tests/`)
 

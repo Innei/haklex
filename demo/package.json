@@ -82,7 +82,6 @@
     "@vanilla-extract/vite-plugin": "^5.2.6",
     "@vitejs/plugin-react": "^6.1.2",
     "code-inspector-plugin": "2.0.9",
-    "typescript": "^7.0.2",
     "vite": "^8.3.5"
   }
 }

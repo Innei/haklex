@@ -3,6 +3,8 @@ import path from 'node:path';
 
 import type { UserConfig } from 'vite';
 
+import { tsrsDts } from '../vite.dts';
+
 export interface SharedViteOptions {
   entry?: string | Record<string, string>;
   esbuild?: { jsx: string; jsxImportSource: string };
@@ -14,7 +16,6 @@ const BASE_EXTERNALS = ['react', 'react-dom', 'react/jsx-runtime'];
 export async function createViteConfig(options: SharedViteOptions = {}): Promise<UserConfig> {
   const { entry = 'src/index.ts', vanillaExtract = true, esbuild } = options;
 
-  const dts = (await import('unplugin-dts/vite')).default;
   const plugins: UserConfig['plugins'] = [];
 
   if (vanillaExtract) {
@@ -22,7 +23,7 @@ export async function createViteConfig(options: SharedViteOptions = {}): Promise
     plugins.push(vanillaExtractPlugin());
   }
 
-  plugins.push(dts({ entryRoot: 'src', outDir: 'dist', tsconfigPath: './tsconfig.json' }));
+  plugins.push(tsrsDts());
 
   const cwd = process.cwd();
   const isMap = typeof entry !== 'string';

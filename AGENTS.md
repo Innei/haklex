@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Lexical-based rich editor ecosystem. Modular packages: core editor, UI primitives, content renderers, plugins, extensions, and integration bundles.
 
-**Build**: Vite 8 + Vanilla Extract CSS-in-TS. ESM only (`.mjs`). TypeScript 7. Lexical 0.52. pnpm 12 (pinned via `packageManager`). Node >= 22.12.
+**Build**: Vite 8 + Vanilla Extract CSS-in-TS. ESM only (`.mjs`). TypeScript 7, type-checked by tsrs. Lexical 0.52. pnpm 12 (pinned via `packageManager`). Node >= 22.18.
 
 > **pnpm config note**: pnpm 11 and later no longer read the `pnpm` field in `package.json` or `public-hoist-pattern` from `.npmrc`. Hoist patterns and workspace settings live in `pnpm-workspace.yaml` (`publicHoistPattern`, `allowBuilds`). `react`/`react-dom` are public-hoisted there so transitive deps resolve them when `rich-compose` bundles the standalone `litexml-html-preview-client`.
 
@@ -18,10 +18,10 @@ pnpm --filter @haklex/rich-editor dev:build        # watch mode for core
 pnpm build                                         # turbo build (all)
 pnpm build:packages                                # workspace packages under packages/
 pnpm --filter @haklex/rich-editor build            # single package
-pnpm lint                                          # eslint . --fix (repo root)
+pnpm lint                                          # oxlint --fix (repo root)
 pnpm test                                          # vitest run (all suites)
-pnpm typecheck                                     # tsc --noEmit in packages/*
-npx eslint path/to/file.ts                         # lint single file
+pnpm typecheck                                     # tsrs --noEmit in packages/*
+pnpm exec oxlint path/to/file.ts                   # lint single file
 npx prettier --write path/to/file.ts               # format single file
 npx vitest run packages/rich-renderer-katex/tests/ # run specific tests
 pnpm release                                       # bump versions only; publishing is CI (see below)
@@ -29,9 +29,10 @@ pnpm release                                       # bump versions only; publish
 
 ## Toolchain
 
-- **ESLint**: `@lobehub/eslint-config` (root `eslint.config.mjs`). Key rule: `react/no-use-context: 'error'` — must use React 19 `use(Context)` not `useContext()`.
+- **Oxlint**: `@lobehub/oxlint-config` (root `oxlint.config.ts`). Key rule: `@eslint-react/no-use-context: 'error'` — must use React 19 `use(Context)` not `useContext()`. Disable comments use `// oxlint-disable-next-line <rule> -- <reason>`; unused ones are reported.
+- **Type checking**: `tsrs` (Rust port of TypeScript 7) at the repo root; there is no `typescript` dependency anywhere. Declarations come from `vite.dts.ts`: after each `vite build` it runs `tsrs --emitDeclarationOnly` (`rootDir: src`, `outDir: dist`, test files excluded), then blanks bare `import '*.css'` lines, which would otherwise fail consumers without `skipLibCheck` (TS2882). Type errors during emit are build warnings; `pnpm typecheck` (CI) is the gate.
 - **Versioning**: All `@haklex/*` share one version (from `packages/rich-editor/package.json`), managed by `bumpp`.
-- **Pre-commit**: `simple-git-hooks` + `lint-staged` (prettier + eslint on staged files).
+- **Pre-commit**: `simple-git-hooks` + `lint-staged` (prettier + oxlint on staged files).
 - **Build**: Shared Vite config in `vite.shared.ts` (`createViteConfig()`). Auto-externalizes deps/peerDeps. Output: ESM `.mjs` + `.d.ts`. Vanilla Extract for CSS-in-TS (zero runtime).
 
 ## Static / Edit Split (Core Architecture)

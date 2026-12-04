@@ -212,6 +212,7 @@ function GithubFileEmbed({ url, href }: { url: URL; href: string }) {
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
     setContent(null);
     setHighlightedHtml(null);
     setLoading(true);
@@ -219,6 +220,7 @@ function GithubFileEmbed({ url, href }: { url: URL; href: string }) {
 
     const fetchPromise = fetch(
       `https://cdn.jsdelivr.net/gh/${owner}/${repo}${ref ? `@${ref}` : ''}/${path}`,
+      { signal: controller.signal },
     ).then((res) => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.text();
@@ -252,6 +254,7 @@ function GithubFileEmbed({ url, href }: { url: URL; href: string }) {
       });
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [owner, repo, ref, path, lang, startLine, endLine, highlightScheme]);
 

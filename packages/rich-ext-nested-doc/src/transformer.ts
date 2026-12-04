@@ -11,7 +11,7 @@ export const NESTED_DOC_BLOCK_TRANSFORMER: ElementTransformer = {
     const text = extractTextContent(node.getContentState());
     return `<nested-doc>\n${text}\n</nested-doc>`;
   },
-  // eslint-disable-next-line regexp/no-useless-assertions -- intentionally never-matching regex for export-only transformer
+  // Intentionally never-matching regex for an export-only transformer
   regExp: /a^/,
   replace: () => {},
   type: 'element',

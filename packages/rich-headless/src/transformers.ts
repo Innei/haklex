@@ -15,7 +15,7 @@ import { $isTableCellNode, $isTableNode, $isTableRowNode } from '@lexical/table'
 
 // ── Helpers ──
 
-// eslint-disable-next-line regexp/no-useless-assertions -- intentionally never-matching regex for export-only transformers
+// Intentionally never-matching regex for export-only transformers
 const NEVER = /a^/;
 const NOOP = () => {};
 

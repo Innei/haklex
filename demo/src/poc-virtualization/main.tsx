@@ -220,6 +220,7 @@ function App() {
 
   const runCase = useCallback(async (mode: Mode, scenario: Scenario, count = 360) => {
     imageReady.clear();
+    // oxlint-disable-next-line @eslint-react/dom-no-flush-sync -- the benchmark measures from a committed render
     flushSync(() =>
       setConfig((previous) => ({ mode, scenario, count, serial: previous.serial + 1 })),
     );
