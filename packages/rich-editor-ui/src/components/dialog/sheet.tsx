@@ -56,7 +56,7 @@ export const SheetStackEntry: FC<{
 
   // Touch gesture state
   const sheetRef = useRef<HTMLDivElement>(null);
-  const dragState = useRef<{
+  const dragStateRef = useRef<{
     startY: number;
     startTime: number;
     currentY: number;
@@ -64,6 +64,7 @@ export const SheetStackEntry: FC<{
   } | null>(null);
   const [translateY, setTranslateY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [dragSheetHeight, setDragSheetHeight] = useState(1);
 
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
     const touch = e.touches[0];
@@ -72,7 +73,7 @@ export const SheetStackEntry: FC<{
 
     if (!isGrip && isInsideScrolledRegion(target, sheetRef.current)) return;
 
-    dragState.current = {
+    dragStateRef.current = {
       startY: touch.clientY,
       startTime: Date.now(),
       currentY: touch.clientY,
@@ -81,7 +82,7 @@ export const SheetStackEntry: FC<{
   }, []);
 
   const handleTouchMove = useCallback((e: React.TouchEvent) => {
-    const state = dragState.current;
+    const state = dragStateRef.current;
     if (!state) return;
 
     const touch = e.touches[0];
@@ -98,6 +99,7 @@ export const SheetStackEntry: FC<{
 
     if (!state.isDragging && deltaY > 5) {
       state.isDragging = true;
+      setDragSheetHeight(sheetRef.current?.offsetHeight || 1);
       setIsDragging(true);
     }
 
@@ -109,9 +111,9 @@ export const SheetStackEntry: FC<{
   }, []);
 
   const handleTouchEnd = useCallback(() => {
-    const state = dragState.current;
+    const state = dragStateRef.current;
     if (!state || !state.isDragging) {
-      dragState.current = null;
+      dragStateRef.current = null;
       return;
     }
 
@@ -125,12 +127,11 @@ export const SheetStackEntry: FC<{
     if (deltaY > threshold || velocity > 500) requestDismiss();
 
     setIsDragging(false);
-    dragState.current = null;
+    dragStateRef.current = null;
   }, [requestDismiss]);
 
   const zIndex = 50 + index;
-  const sheetHeight = sheetRef.current?.offsetHeight || 1;
-  const backdropOpacity = isDragging ? Math.max(0, 1 - translateY / sheetHeight) : 1;
+  const backdropOpacity = isDragging ? Math.max(0, 1 - translateY / dragSheetHeight) : 1;
 
   return (
     <PortalThemeProvider className={portalClassName ?? ''} theme={theme}>

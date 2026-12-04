@@ -19,15 +19,12 @@ import {
 import { chartVars } from './palette.css';
 import { ChartTooltip } from './parts';
 import { type PointEvents, pointOf, pointTarget } from './points';
+import { treemapHeight } from './sizing';
 import * as s from './styles.css';
 import type { ChartSpec } from './types';
 
 const HEADER = 24;
 const SHADES = [40, 32, 26, 22, 20];
-
-export function treemapHeight(layout: ChartLayout): number {
-  return layout.compact ? 300 : 360;
-}
 
 interface Node {
   name: string;

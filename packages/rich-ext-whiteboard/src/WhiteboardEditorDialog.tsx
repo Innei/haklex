@@ -8,7 +8,7 @@ import {
 } from '@haklex/rich-editor-ui';
 import { PenLine } from 'lucide-react';
 import type { FC } from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { editorOwnsEscape, isEditorTarget, releaseEscape } from './canvas-state';
 import { useNarrowLayout } from './editor/layout';
@@ -172,7 +172,9 @@ export const WhiteboardEditorDialog: FC<WhiteboardEditorDialogProps> = ({
   }, [isSaving, uploading, getSnapshot, uploadBase, composeSnapshot, onSave, onClose, dismiss]);
 
   const optionsOpenRef = useRef(optionsOpen);
-  optionsOpenRef.current = optionsOpen;
+  useLayoutEffect(() => {
+    optionsOpenRef.current = optionsOpen;
+  }, [optionsOpen]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

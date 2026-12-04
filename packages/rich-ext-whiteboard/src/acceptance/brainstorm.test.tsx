@@ -9,7 +9,8 @@ import type { Mounted } from '../../tests/harness';
 import { doubleClick, key, mountEditor } from '../../tests/harness';
 import { createWhiteboardStore } from '../editor/store';
 import { richTextPlainText } from '../model/richtext';
-import { computeSceneBounds, Scene } from '../scene/Scene';
+import { Scene } from '../scene/Scene';
+import { computeSceneBounds } from '../scene/scene-utils';
 import type { ExcalidrawElement, RichTextElement, SvgElement } from '../scene/types';
 import { BRAINSTORM_BOARD } from './brainstorm-board';
 

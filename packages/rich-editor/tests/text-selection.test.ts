@@ -14,7 +14,7 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 
 import { createTextSelectionStore } from '../src/context/TextSelectionContext';
-import { blockIdState } from '../src/plugins/BlockIdPlugin';
+import { blockIdState } from '../src/plugins/block-id-state';
 import {
   $captureTextSelection,
   $restoreTextSelection,

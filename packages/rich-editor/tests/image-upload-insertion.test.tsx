@@ -3,7 +3,7 @@ import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { DRAG_DROP_PASTE } from '@lexical/rich-text';
 import { $getRoot, type LexicalEditor } from 'lexical';
-import { act, type ReactNode, useEffect, useMemo } from 'react';
+import { act, type ReactNode, useEffect, useLayoutEffect, useMemo } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -84,7 +84,9 @@ describe('ImageUploadPlugin insertByUpload target routing', () => {
     const releasedAfterInsertion: boolean[] = [];
     function Boundary({ children }: { children: ReactNode }) {
       const [current] = useLexicalComposerContext();
-      editor = current;
+      useLayoutEffect(() => {
+        editor = current;
+      }, [current]);
       const value = useMemo(
         () => ({
           active: true,

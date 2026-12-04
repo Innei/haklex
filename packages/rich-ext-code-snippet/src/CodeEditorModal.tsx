@@ -30,7 +30,7 @@ import { FileIcon } from '@haklex/rich-renderer-codeblock/icons';
 import { usePortalTheme } from '@haklex/rich-style-token';
 import { FileCode2, GripVertical, Plus, Trash2 } from 'lucide-react';
 import type { CSSProperties, FC } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import * as styles from './styles.css';
@@ -153,14 +153,7 @@ export const CodeEditorModal: FC<CodeEditorModalProps> = ({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<EditorView | null>(null);
-  const languageCompartmentRef = useRef<Compartment>(null!);
-  const themeCompartmentRef = useRef<Compartment>(null!);
-  if (!languageCompartmentRef.current) languageCompartmentRef.current = new Compartment();
-  if (!themeCompartmentRef.current) themeCompartmentRef.current = new Compartment();
-
-  const onCodeChangeRef = useRef<(code: string) => void>(undefined);
-  const editFilesRef = useRef(editFiles);
-  editFilesRef.current = editFiles;
+  const themeCompartmentRef = useRef<Compartment | null>(null);
 
   const dirty = useMemo(
     () => JSON.stringify(editFiles) !== JSON.stringify(initialFiles),
@@ -173,20 +166,24 @@ export const CodeEditorModal: FC<CodeEditorModalProps> = ({
 
   const activeFile = editFiles.find((f) => f.filename === activeFilename) ?? editFiles[0];
 
-  onCodeChangeRef.current = (code: string) => {
-    setEditFiles((prev) => prev.map((f) => (f.filename === activeFilename ? { ...f, code } : f)));
-  };
+  // Editor creation reads the latest files and scheme without re-creating on every keystroke
+  const readEditorSeed = useEffectEvent((filename: string) => ({
+    file: editFiles.find((f) => f.filename === filename),
+    colorScheme,
+  }));
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    const file = editFilesRef.current.find((f) => f.filename === activeFilename);
+    const { file, colorScheme: initialColorScheme } = readEditorSeed(activeFilename);
     if (!file) return;
 
     let cancelled = false;
 
     const lang = normalizeLanguage(file.language ?? getLanguageFromFilename(file.filename));
+    const languageCompartment = new Compartment();
+    const themeCompartment = new Compartment();
 
     const editor = new EditorView({
       parent: container,
@@ -197,21 +194,25 @@ export const CodeEditorModal: FC<CodeEditorModalProps> = ({
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           EditorView.updateListener.of((update) => {
             if (!update.docChanged) return;
-            onCodeChangeRef.current?.(update.state.doc.toString());
+            const code = update.state.doc.toString();
+            setEditFiles((prev) =>
+              prev.map((f) => (f.filename === activeFilename ? { ...f, code } : f)),
+            );
           }),
           lineNumbers(),
-          themeCompartmentRef.current.of(getThemeExtensions(colorScheme)),
-          languageCompartmentRef.current.of([]),
+          themeCompartment.of(getThemeExtensions(initialColorScheme)),
+          languageCompartment.of([]),
         ],
       }),
     });
 
     editorRef.current = editor;
+    themeCompartmentRef.current = themeCompartment;
     (async () => {
       const extension = await loadLanguageExtension(lang);
       if (cancelled) return;
       editor.dispatch({
-        effects: languageCompartmentRef.current.reconfigure(extension),
+        effects: languageCompartment.reconfigure(extension),
       });
     })();
 
@@ -219,14 +220,16 @@ export const CodeEditorModal: FC<CodeEditorModalProps> = ({
       cancelled = true;
       editor.destroy();
       editorRef.current = null;
+      themeCompartmentRef.current = null;
     };
   }, [activeFilename]);
 
   useEffect(() => {
     const editor = editorRef.current;
-    if (!editor) return;
+    const themeCompartment = themeCompartmentRef.current;
+    if (!editor || !themeCompartment) return;
     editor.dispatch({
-      effects: themeCompartmentRef.current.reconfigure(getThemeExtensions(colorScheme)),
+      effects: themeCompartment.reconfigure(getThemeExtensions(colorScheme)),
     });
   }, [colorScheme]);
 

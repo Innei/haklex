@@ -101,11 +101,6 @@ export function TooltipContent({
   );
 }
 
-// -- Shared handle (single tooltip instance across multiple triggers) --
-
-export const createTooltipHandle: typeof TooltipPrimitive.createHandle =
-  TooltipPrimitive.createHandle;
-
 export type {
   TooltipContentProps,
   TooltipPopupProps,

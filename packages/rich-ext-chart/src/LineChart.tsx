@@ -8,8 +8,8 @@ import type { ChartLayout } from './layout';
 import { buildYAxis, MARGIN_TOP, rowLabel, rowNumber, seriesColor, seriesName } from './layout';
 import { chartVars } from './palette.css';
 import type { TooltipState } from './parts';
-import { ChartTooltip, svgPoint, XLabels, YGrid } from './parts';
-import { type PointEvents, pointOf, pointTarget } from './points';
+import { ChartTooltip, XLabels, YGrid } from './parts';
+import { type PointEvents, pointOf, pointTarget, svgPoint } from './points';
 import * as s from './styles.css';
 import type { ChartSpec } from './types';
 
@@ -258,7 +258,7 @@ export function LineChart({
                 cx={x(p.i)}
                 cy={yv(p.hi)}
                 fill="transparent"
-                key={`h-${j}-${p.i}`}
+                key={`h-${spec.series[j].key}-${p.i}`}
                 r={7}
                 {...pointTarget(events, pointOf(spec, j, p.i), {
                   enter: () => setHover(p.i),

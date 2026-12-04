@@ -1,6 +1,6 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import type { SerializedEditorState } from 'lexical';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 import { normalizeSerializedEditorState } from '../utils/normalizeSerializedEditorState';
 
@@ -13,7 +13,9 @@ export function OnChangePlugin({ onChange, debounceMs }: OnChangePluginProps) {
   const [editor] = useLexicalComposerContext();
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
+  useLayoutEffect(() => {
+    onChangeRef.current = onChange;
+  });
 
   useEffect(() => {
     const unregister = editor.registerUpdateListener(({ editorState }) => {

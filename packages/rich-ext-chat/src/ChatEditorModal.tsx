@@ -58,7 +58,7 @@ export const ChatEditorModal: FC<ChatEditorModalProps> = ({
   onCancel,
   onDirtyChange,
 }) => {
-  const idPrefix = useId();
+  const fieldBaseId = useId();
   const [variant, setVariant] = useState<ChatVariant>(initial.variant);
   const [participants, setParticipants] = useState<ChatParticipant[]>(initial.participants);
   const [messages, setMessages] = useState<ChatMessage[]>(initial.messages);
@@ -150,9 +150,9 @@ export const ChatEditorModal: FC<ChatEditorModalProps> = ({
               >
                 {kindLabel(p)}
               </span>
-              <Field id={`${idPrefix}-${p.id}-name`} label="Display name">
+              <Field id={`${fieldBaseId}-${p.id}-name`} label="Display name">
                 <TextInput
-                  id={`${idPrefix}-${p.id}-name`}
+                  id={`${fieldBaseId}-${p.id}-name`}
                   placeholder={defaultName(p)}
                   value={p.name ?? ''}
                   onChange={(e: ChangeEvent<HTMLInputElement>) =>
@@ -160,9 +160,9 @@ export const ChatEditorModal: FC<ChatEditorModalProps> = ({
                   }
                 />
               </Field>
-              <Field id={`${idPrefix}-${p.id}-avatar`} label="Avatar URL">
+              <Field id={`${fieldBaseId}-${p.id}-avatar`} label="Avatar URL">
                 <TextInput
-                  id={`${idPrefix}-${p.id}-avatar`}
+                  id={`${fieldBaseId}-${p.id}-avatar`}
                   placeholder="Optional"
                   type="url"
                   value={p.avatar ?? ''}

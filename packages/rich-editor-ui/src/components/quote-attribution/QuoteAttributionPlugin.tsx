@@ -135,12 +135,10 @@ const QuoteAttribution = memo(function QuoteAttribution({
   quoteKey,
   slot,
 }: QuoteAttributionProps): ReactElement | null {
-  const [value, setValue] = useState(attribution);
+  // Draft is only held while the input is focused; otherwise the field mirrors `attribution`.
+  const [draft, setDraft] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
-
-  useEffect(() => {
-    if (!focused) setValue(attribution);
-  }, [attribution, focused]);
+  const value = draft ?? attribution;
 
   useLayoutEffect(() => {
     slot.classList.add(styles.slot);
@@ -179,7 +177,7 @@ const QuoteAttribution = memo(function QuoteAttribution({
         editor.focus();
       } else if (event.key === 'Escape') {
         event.preventDefault();
-        setValue(attribution);
+        setDraft(attribution);
         event.currentTarget.blur();
         editor.focus();
       }
@@ -203,7 +201,7 @@ const QuoteAttribution = memo(function QuoteAttribution({
         type="text"
         value={value}
         onBeforeInput={stop}
-        onChange={(event) => setValue(event.target.value)}
+        onChange={(event) => setDraft(event.target.value)}
         onClick={stop}
         onCompositionEnd={stop}
         onCompositionStart={stop}
@@ -212,7 +210,6 @@ const QuoteAttribution = memo(function QuoteAttribution({
         onCut={stop}
         onDragStart={stop}
         onDrop={stop}
-        onFocus={() => setFocused(true)}
         onInput={stop}
         onKeyDown={handleKeyDown}
         onKeyUp={stop}
@@ -221,7 +218,12 @@ const QuoteAttribution = memo(function QuoteAttribution({
         onPointerDown={stop}
         onBlur={(event) => {
           setFocused(false);
+          setDraft(null);
           commit(event.currentTarget.value);
+        }}
+        onFocus={() => {
+          setFocused(true);
+          setDraft(value);
         }}
       />
     </label>

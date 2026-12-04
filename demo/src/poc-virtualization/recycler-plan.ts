@@ -8,7 +8,7 @@ import { preprocessFootnotes } from '../../../packages/rich-compose/src/static-r
 import {
   createHeadlessEditor,
   renderTree,
-} from '../../../packages/rich-compose/src/static-renderer/RichRenderer';
+} from '../../../packages/rich-compose/src/static-renderer/render-tree';
 import type { BuiltinNodeRenderer } from '../../../packages/rich-compose/src/static-renderer/types';
 
 export interface BlockData {

@@ -1,6 +1,7 @@
 import type { TextLevel } from '@haklex/rich-style-token/styles';
 import type { ButtonHTMLAttributes, HTMLAttributes } from 'react';
 
+import type { ActionButtonVariant } from './class-name';
 import * as css from './styles.css';
 
 // -- ActionBar --
@@ -20,8 +21,6 @@ export function ActionBar({ className, gap, style, ...props }: ActionBarProps) {
 }
 
 // -- ActionButton --
-
-type ActionButtonVariant = 'ghost' | 'solid' | 'outline' | 'accent';
 
 type ActionButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   /** `accent` is deprecated and renders as `solid`. Toggle buttons set `aria-pressed`. */
@@ -66,16 +65,6 @@ export function ActionButton({
       {...props}
     />
   );
-}
-
-export function getActionButtonClassName(options?: {
-  variant?: ActionButtonVariant;
-  size?: 'sm' | 'md' | 'lg';
-  level?: TextLevel;
-}) {
-  const { level, ...recipe } = options ?? {};
-  const levelClass = level ? ` ${css.levelTone[level]}` : '';
-  return `${css.actionButton(recipe)} ${css.semanticClassNames.actionButton}${levelClass}`;
 }
 
 export type { ActionBarProps, ActionButtonProps };

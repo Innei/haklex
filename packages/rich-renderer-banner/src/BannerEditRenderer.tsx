@@ -9,7 +9,8 @@ import {
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 
-import { ALL_TYPES, BANNER_ICONS, BANNER_LABELS, BannerRenderer } from './BannerRenderer';
+import { ALL_TYPES, BANNER_ICONS, BANNER_LABELS } from './banner-types';
+import { BannerRenderer } from './BannerRenderer';
 import * as css from './styles.css';
 
 const chevronStyle = { width: 12, height: 12, marginLeft: 2, opacity: 0.6, flexShrink: 0 };

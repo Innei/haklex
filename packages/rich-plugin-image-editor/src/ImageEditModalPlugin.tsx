@@ -11,7 +11,7 @@ import {
 import { presentDialog } from '@haklex/rich-editor-ui';
 import { usePortalTheme } from '@haklex/rich-style-token';
 import type { FC } from 'react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 import type { ImageEditResult } from './ImageEditModal';
 import { ImageEditModal } from './ImageEditModal';
@@ -29,11 +29,13 @@ export const ImageEditModalPlugin: FC<ImageEditModalPluginProps> = ({
   const preprocess = useImagePreprocess();
   const portalTheme = usePortalTheme();
   const portalThemeRef = useRef(portalTheme);
-  portalThemeRef.current = portalTheme;
   const privacyRef = useRef(privacy);
-  privacyRef.current = privacy;
   const allowKeepOriginalRef = useRef(allowKeepOriginal);
-  allowKeepOriginalRef.current = allowKeepOriginal;
+  useLayoutEffect(() => {
+    portalThemeRef.current = portalTheme;
+    privacyRef.current = privacy;
+    allowKeepOriginalRef.current = allowKeepOriginal;
+  });
 
   useEffect(() => {
     if (!preprocess) return;

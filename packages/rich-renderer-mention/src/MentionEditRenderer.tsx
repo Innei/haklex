@@ -15,14 +15,11 @@ import { AtSign, ExternalLink, Trash2 } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
+import { useExtraPlatforms } from './ExtraPlatformContext';
 import { getEditorHistoryShortcut } from './history-shortcuts';
+import { platformKeys, platformMetaMap } from './mention-platforms';
 import type { MentionRendererProps } from './MentionRenderer';
-import {
-  MentionRenderer,
-  platformKeys,
-  platformMetaMap,
-  useExtraPlatforms,
-} from './MentionRenderer';
+import { MentionRenderer } from './MentionRenderer';
 import * as styles from './styles.css';
 
 const LEADING_AT_RE = /^@+/;
@@ -55,8 +52,8 @@ function MentionEditRendererInner({ platform, handle, displayName }: MentionRend
     [platform, handle, displayName],
   );
   const [open, setOpen] = useState(false);
-  const [draft, setDraftState] = useState<MentionDraft>(current);
-  const draftRef = useRef(draft);
+  const [draftState, setDraftState] = useState<MentionDraft>(current);
+  const draftRef = useRef(draftState);
   const snapshotRef = useRef<MentionDraft>(current);
 
   const setDraft = useCallback((next: MentionDraft) => {
@@ -75,12 +72,12 @@ function MentionEditRendererInner({ platform, handle, displayName }: MentionRend
 
   const platformItems = useMemo(() => {
     const keys = [...platformKeys, ...Object.keys(extraPlatforms)];
-    if (!keys.includes(draft.platform)) keys.push(draft.platform);
+    if (!keys.includes(draftState.platform)) keys.push(draftState.platform);
     return [...new Set(keys)].map((key) => ({
       value: key,
       label: platformMetaMap[key]?.label ?? extraPlatforms[key]?.label ?? key,
     }));
-  }, [draft.platform, extraPlatforms]);
+  }, [draftState.platform, extraPlatforms]);
 
   const writeNode = useCallback(
     (next: MentionDraft) => {
@@ -143,12 +140,12 @@ function MentionEditRendererInner({ platform, handle, displayName }: MentionRend
   }, [editor]);
 
   const handleOpen = useCallback(() => {
-    const normalizedHandle = draft.handle.trim().replace(LEADING_AT_RE, '');
-    const meta = platformMetaMap[draft.platform] ?? extraPlatforms[draft.platform];
+    const normalizedHandle = draftState.handle.trim().replace(LEADING_AT_RE, '');
+    const meta = platformMetaMap[draftState.platform] ?? extraPlatforms[draftState.platform];
     if (meta && normalizedHandle) {
       window.open(meta.getUrl(normalizedHandle), '_blank', 'noopener,noreferrer');
     }
-  }, [draft.handle, draft.platform, extraPlatforms]);
+  }, [draftState.handle, draftState.platform, extraPlatforms]);
 
   const handleInputKeyDown = useCallback((e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
@@ -167,8 +164,8 @@ function MentionEditRendererInner({ platform, handle, displayName }: MentionRend
       }
       const shortcut = getEditorHistoryShortcut(e, {
         isDirty:
-          draft.handle.trim() !== current.handle ||
-          draft.displayName.trim() !== current.displayName,
+          draftState.handle.trim() !== current.handle ||
+          draftState.displayName.trim() !== current.displayName,
       });
       if (!shortcut) return;
 
@@ -176,7 +173,7 @@ function MentionEditRendererInner({ platform, handle, displayName }: MentionRend
       e.stopPropagation();
       editor.dispatchCommand(shortcut === 'undo' ? UNDO_COMMAND : REDO_COMMAND, undefined);
     },
-    [current, draft, editor, revert],
+    [current, draftState, editor, revert],
   );
 
   if (!editable) {
@@ -208,7 +205,7 @@ function MentionEditRendererInner({ platform, handle, displayName }: MentionRend
         <SegmentedControl
           fullWidth
           items={platformItems}
-          value={draft.platform}
+          value={draftState.platform}
           onChange={(next) => applyDraft({ platform: next })}
         />
         <Field id={handleId} label="Handle">
@@ -218,7 +215,7 @@ function MentionEditRendererInner({ platform, handle, displayName }: MentionRend
               className={styles.handleInput}
               id={handleId}
               placeholder="username"
-              value={draft.handle}
+              value={draftState.handle}
               onChange={(e) => applyDraft({ handle: e.target.value })}
               onKeyDown={handleInputKeyDown}
             />
@@ -227,13 +224,13 @@ function MentionEditRendererInner({ platform, handle, displayName }: MentionRend
         <Field hint="Optional" id={nameId} label="Display name">
           <TextInput
             id={nameId}
-            value={draft.displayName}
+            value={draftState.displayName}
             onChange={(e) => applyDraft({ displayName: e.target.value })}
             onKeyDown={handleInputKeyDown}
           />
         </Field>
         <ActionBar>
-          <ActionButton disabled={!draft.handle.trim()} onClick={handleOpen}>
+          <ActionButton disabled={!draftState.handle.trim()} onClick={handleOpen}>
             <ExternalLink />
             Open
           </ActionButton>

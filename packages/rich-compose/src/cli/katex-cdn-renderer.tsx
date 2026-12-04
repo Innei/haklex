@@ -34,28 +34,36 @@ const loadKaTeX = async (): Promise<KaTeXLike> => {
 };
 
 export function KaTeXRenderer({ equation, displayMode }: KaTeXRendererProps) {
-  const [html, setHtml] = useState<string | null>(null);
-  const [error, setError] = useState(false);
+  const [result, setResult] = useState<{
+    displayMode: boolean;
+    equation: string;
+    error: boolean;
+    html: string | null;
+  } | null>(null);
+  const current =
+    result && result.equation === equation && result.displayMode === displayMode ? result : null;
+  const html = current?.html ?? null;
+  const error = current?.error ?? false;
 
   useEffect(() => {
     let cancelled = false;
 
-    setError(false);
-    setHtml(null);
-
     loadKaTeX()
       .then((katex) => {
         if (cancelled) return;
-        setHtml(
-          katex.renderToString(equation, {
+        setResult({
+          displayMode,
+          equation,
+          error: false,
+          html: katex.renderToString(equation, {
             displayMode,
             throwOnError: false,
           }),
-        );
+        });
       })
       .catch(() => {
         if (cancelled) return;
-        setError(true);
+        setResult({ displayMode, equation, error: true, html: null });
       });
 
     return () => {

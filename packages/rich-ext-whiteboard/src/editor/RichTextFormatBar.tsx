@@ -35,7 +35,7 @@ import { createPortal } from 'react-dom';
 import type { Point } from '../model/geometry';
 import * as css from './chrome.css';
 
-export const CARD_TEXT_COLORS = ['#1e1e1e', '#868e96', '#e03131', '#2f9e44', '#1971c2', '#f08c00'];
+const CARD_TEXT_COLORS = ['#1e1e1e', '#868e96', '#e03131', '#2f9e44', '#1971c2', '#f08c00'];
 
 const FORMATS: Array<{ format: TextFormatType; icon: LucideIcon; label: string }> = [
   { format: 'bold', icon: Bold, label: 'Bold' },

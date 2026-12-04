@@ -3,8 +3,8 @@ import { ImageIcon } from 'lucide-react';
 import { useEffect } from 'react';
 
 import { replaceOpenAtom } from './atoms';
-import { useReplaceImageDialog } from './ReplacePanel';
 import * as styles from './styles.css';
+import { useReplaceImageDialog } from './useReplaceImageDialog';
 
 export function ReplacePopover() {
   const [replaceOpen, setReplaceOpen] = useAtom(replaceOpenAtom);

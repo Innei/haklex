@@ -31,7 +31,7 @@ interface ToolDef {
   tool: ToolType;
 }
 
-export const TOOLS: ToolDef[] = [
+const TOOLS: ToolDef[] = [
   { tool: 'hand', icon: Hand, key: 'H', label: 'Hand' },
   { tool: 'selection', icon: MousePointer2, key: 'V', label: 'Select' },
   { tool: 'rectangle', icon: Square, key: 'R', label: 'Rectangle' },

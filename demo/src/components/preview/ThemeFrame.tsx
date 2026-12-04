@@ -1,11 +1,10 @@
 import { articleTheme, PortalThemeProvider } from '@haklex/rich-style-token';
 import type { CSSProperties, ReactNode } from 'react';
-import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { FrameTheme } from '../../site/tokens';
 import { frameVarsFor } from '../../site/tokens';
-
-const FrameInViewContext = createContext(true);
+import { FrameInViewContext } from './pinned-open';
 
 function useFullyInView(ref: React.RefObject<HTMLElement | null>) {
   const [inView, setInView] = useState(false);
@@ -69,16 +68,4 @@ export function ThemePair({ children, stageClassName }: ThemePairProps) {
       ))}
     </div>
   );
-}
-
-const keepOpenReasons = new Set(['outside-press', 'focus-out']);
-
-export function usePinnedOpen(initial = true) {
-  const inView = use(FrameInViewContext);
-  const [open, setOpen] = useState(initial);
-  const onOpenChange = useCallback((next: boolean, details?: { reason?: string }) => {
-    if (!next && details?.reason && keepOpenReasons.has(details.reason)) return;
-    setOpen(next);
-  }, []);
-  return { open: open && inView, onOpenChange };
 }

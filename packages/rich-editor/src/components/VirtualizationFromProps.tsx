@@ -1,4 +1,4 @@
-import { EditorSurfacePlugin } from '../context/EditorSurfaceContext';
+import { EditorSurfacePlugin } from '../context/EditorSurface';
 import type { EditorVirtualization } from '../virtualization/types';
 import { VirtualizationPlugin } from '../virtualization/VirtualizationPlugin';
 

@@ -1,99 +1,17 @@
 import { vars } from '@haklex/rich-style-token';
-import { scaleLinear, scaleLog } from '@visx/scale';
 import { useMemo, useState } from 'react';
 
 import { dimmedBy, flag, groupFocus, useChartFocus } from './focus';
 import { formatChartValue } from './format';
-import { swarm } from './geometry';
 import type { ChartLayout } from './layout';
-import {
-  buildYAxis,
-  fitText,
-  groupColor,
-  groupNames,
-  paletteColor,
-  rowGroup,
-  rowLabel,
-  rowNumber,
-} from './layout';
+import { fitText, groupColor, paletteColor, rowLabel } from './layout';
 import { chartVars } from './palette.css';
 import type { TooltipState } from './parts';
 import { ChartTooltip } from './parts';
 import { type PointEvents, pointOf, pointTarget } from './points';
+import { BEESWARM_AXIS_H as AXIS_H, BEESWARM_TOP as TOP, buildSwarm } from './sizing';
 import * as s from './styles.css';
 import type { ChartSpec } from './types';
-
-const TOP = 24;
-const AXIS_H = 24;
-const LANE_PAD = 8;
-
-const NICE = [1, 2, 3, 5];
-
-function niceFloor(v: number): number {
-  const p = 10 ** Math.floor(Math.log10(v));
-  return Math.max(...NICE.map((m) => m * p).filter((c) => c <= v));
-}
-
-function niceCeil(v: number): number {
-  const p = 10 ** Math.floor(Math.log10(v));
-  return Math.min(...[...NICE, 10].map((m) => m * p).filter((c) => c >= v));
-}
-
-function logTicks(lo: number, hi: number): number[] {
-  const out: number[] = [];
-  for (let p = Math.floor(Math.log10(lo)); p <= Math.ceil(Math.log10(hi)); p++)
-    for (const m of [1, 3]) {
-      const t = m * 10 ** p;
-      if (t >= lo && t <= hi) out.push(t);
-    }
-  return out;
-}
-
-function buildSwarm(spec: ChartSpec, layout: ChartLayout) {
-  const { width: W, compact } = layout;
-  const key = spec.series[0].key;
-  const names = spec.group ? groupNames(spec) : [''];
-  const values = spec.data.map((row) => rowNumber(row, key));
-  const present = values.filter((v): v is number => v != null);
-  const lo = spec.y?.min ?? Math.min(...present);
-  const hi = spec.y?.max ?? Math.max(...present);
-  const left = compact ? 0 : 96;
-  const range: [number, number] = [left + 6, W - 8];
-  let ticks: number[];
-  let scale: (v: number) => number;
-  if (spec.scale === 'log') {
-    const domain: [number, number] = [niceFloor(lo), niceCeil(hi)];
-    const log = scaleLog<number>({ domain, range });
-    scale = (v) => log(Math.max(v, domain[0])) ?? 0;
-    ticks = logTicks(domain[0], domain[1]);
-  } else {
-    const axis = buildYAxis(lo, hi, spec.format, compact, spec.y);
-    const lin = scaleLinear<number>({ domain: axis.domain, range });
-    scale = (v) => lin(v) ?? 0;
-    ticks = axis.ticks;
-  }
-  const r = compact ? 2.2 : 2.8;
-  let y = TOP + (spec.refs?.length ? 6 : 0);
-  const lanes = names.map((name) => {
-    const rows = spec.data.flatMap((row, i) =>
-      values[i] != null && (spec.group ? rowGroup(spec, row) === name : true) ? [i] : [],
-    );
-    const dots = swarm(
-      rows.map((i) => scale(values[i] as number)),
-      r + 0.4,
-    ).map((d) => ({ ...d, row: rows[d.index] }));
-    const ext = Math.max(0, ...dots.map((d) => Math.abs(d.y))) + r;
-    const labelH = compact && spec.group ? 16 : 0;
-    const cy = y + labelH + ext + LANE_PAD;
-    y = cy + ext + LANE_PAD;
-    return { name, dots, cy, labelY: compact ? cy - ext - 8 : cy + 4 };
-  });
-  return { lanes, names, scale, ticks, r, left, bodyBottom: y, values };
-}
-
-export function beeswarmHeight(spec: ChartSpec, layout: ChartLayout): number {
-  return buildSwarm(spec, layout).bodyBottom + AXIS_H;
-}
 
 export function BeeswarmChart({
   spec,

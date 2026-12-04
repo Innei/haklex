@@ -8,7 +8,7 @@ import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
 import { $getRoot, type LexicalEditor } from 'lexical';
-import { act } from 'react';
+import { act, useLayoutEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
@@ -40,7 +40,9 @@ let editorRef: LexicalEditor | null = null;
 
 function CaptureEditor() {
   const [editor] = useLexicalComposerContext();
-  editorRef = editor;
+  useLayoutEffect(() => {
+    editorRef = editor;
+  });
   return null;
 }
 

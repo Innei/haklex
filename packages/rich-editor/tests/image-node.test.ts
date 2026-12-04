@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { $createImageNode, ImageNode } from '../src/nodes/ImageNode';
 
-vi.mock('../src/components/RendererWrapper', () => ({
+vi.mock('../src/components/renderer-decoration', () => ({
   createRendererDecoration: vi.fn(),
 }));
 

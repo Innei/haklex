@@ -9,8 +9,8 @@ import type {
 import { DecoratorNode } from 'lexical';
 import type { ReactElement } from 'react';
 
+import { createRendererDecoration } from '../components/renderer-decoration';
 import { FootnoteSectionRenderer } from '../components/renderers/FootnoteSectionRenderer';
-import { createRendererDecoration } from '../components/RendererWrapper';
 import { semanticClassNames, sharedStyles } from '../styles/shared.css';
 import { FOOTNOTE_SECTION_NODE_KEY } from '../types/renderer-keys';
 

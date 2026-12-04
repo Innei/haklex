@@ -1,38 +1,10 @@
-import type { SerializedEditorState } from 'lexical';
 import type { ComponentProps } from 'react';
-import { useDeferredValue, useState, useSyncExternalStore } from 'react';
+import { useDeferredValue, useSyncExternalStore } from 'react';
 
 import { Panel } from '../../components/Panel';
 import { JsonPanel } from '../../components/workbench/JsonPanel';
 import { LexicalRenderer } from '../../lexical';
-
-export interface LiveEditorState {
-  get: () => SerializedEditorState;
-  set: (state: SerializedEditorState) => void;
-  subscribe: (listener: () => void) => () => void;
-}
-
-function createLiveEditorState(initial: SerializedEditorState): LiveEditorState {
-  let current = initial;
-  const listeners = new Set<() => void>();
-  return {
-    get: () => current,
-    set: (state) => {
-      if (state === current) return;
-      current = state;
-      listeners.forEach((listener) => listener());
-    },
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  };
-}
-
-export function useLiveEditorState(initial: SerializedEditorState): LiveEditorState {
-  const [store] = useState(() => createLiveEditorState(initial));
-  return store;
-}
+import type { LiveEditorState } from './live-editor-store';
 
 function useLiveValue(store: LiveEditorState) {
   return useDeferredValue(useSyncExternalStore(store.subscribe, store.get, store.get));

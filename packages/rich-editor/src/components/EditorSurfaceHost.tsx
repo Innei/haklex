@@ -1,7 +1,8 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import type { LexicalEditor } from 'lexical';
+import { useCallback, useLayoutEffect, useState } from 'react';
 
 import type { EditorSurfaceProps } from '../context/EditorSurfaceContext';
 import { useEditorSurface } from '../context/EditorSurfaceContext';
@@ -37,17 +38,14 @@ function StandardSurface({
 export function EditorSurfaceHost(
   props: Omit<EditorSurfaceProps, 'plugins' | 'onActiveEditorChange' | 'retainSurface'>,
 ) {
-  const { surface, plugins, setActiveEditor, retainSurface } = useEditorSurface();
-  const current = useRef(surface);
-  current.current = surface;
+  const { surface, plugins, activateEditor, retainSurface } = useEditorSurface();
   const onActiveEditorChange = useCallback(
-    (editor: Parameters<typeof setActiveEditor>[0]) => {
-      if (current.current === surface) setActiveEditor(editor);
-    },
-    [setActiveEditor, surface],
+    (editor: LexicalEditor | null) => activateEditor(surface, editor),
+    [activateEditor, surface],
   );
   const [ready, setReady] = useState(false);
   // Layout registration finishes before the first editable DOM is created.
+  // oxlint-disable-next-line react/set-state-in-effect -- deliberate two-pass mount: the surface must not render until sibling EditorSurfacePlugin layout registrations have committed
   useLayoutEffect(() => setReady(true), []);
   if (!ready) return null;
   const Surface = surface ?? StandardSurface;

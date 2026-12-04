@@ -99,11 +99,29 @@ function DynamicEditRendererInner({
   const [editHeight, setEditHeight] = useState(String(initialHeight));
   const [editProps, setEditProps] = useState(() => JSON.stringify(componentProps ?? {}, null, 2));
   const [propsError, setPropsError] = useState<string | null>(null);
+  const blockId = binding?.blockId;
+  const [syncedBlockId, setSyncedBlockId] = useState(blockId);
+  const [syncedOpen, setSyncedOpen] = useState(open);
+
+  // A rebound block (virtualization) starts with the panel open only when it has no URL yet
+  if (blockId !== syncedBlockId) {
+    setSyncedBlockId(blockId);
+    setOpen(!url);
+  }
+  // Opening the panel reseeds the drafts from the node's current values
+  if (open !== syncedOpen) {
+    setSyncedOpen(open);
+    if (open) {
+      setEditUrl(url);
+      setEditHeight(String(initialHeight));
+      setEditProps(JSON.stringify(componentProps ?? {}, null, 2));
+      setPropsError(null);
+    }
+  }
 
   useEffect(() => {
     if (open) return binding?.retain();
   }, [binding, open]);
-  useEffect(() => setOpen(!url), [binding?.blockId]);
 
   const values = useMemo<DynamicMeta>(
     () => ({ url, props: componentProps ?? {}, height: initialHeight }),
@@ -134,14 +152,6 @@ function DynamicEditRendererInner({
   }, []);
 
   useEffect(() => cancelPendingUrl, [cancelPendingUrl]);
-
-  useEffect(() => {
-    if (!open) return;
-    setEditUrl(url);
-    setEditHeight(String(initialHeight));
-    setEditProps(JSON.stringify(componentProps ?? {}, null, 2));
-    setPropsError(null);
-  }, [open]);
 
   const handleDelete = useCallback(() => {
     cancelPendingUrl();

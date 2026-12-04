@@ -11,8 +11,8 @@ import { Workflow } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { createElement } from 'react';
 
+import { createRendererDecoration } from '../components/renderer-decoration';
 import { MermaidRenderer } from '../components/renderers/MermaidRenderer';
-import { createRendererDecoration } from '../components/RendererWrapper';
 import { MERMAID_NODE_KEY } from '../types/renderer-keys';
 import type { CommandItemConfig } from '../types/slash-menu';
 

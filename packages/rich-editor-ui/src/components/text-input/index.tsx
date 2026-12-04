@@ -19,6 +19,4 @@ export function TextInput({ invalid, mono, className, type = 'text', ...props }:
   );
 }
 
-export const textInputClassName = css.input;
-
 export type { TextInputProps };

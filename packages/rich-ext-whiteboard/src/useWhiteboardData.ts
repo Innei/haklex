@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { WhiteboardSnapshot } from './types';
 import { isLocalScenePath, parseSnapshot } from './types';
-import { useWhiteboardConfig } from './WhiteboardConfigContext';
+import { useWhiteboardConfig } from './whiteboard-config';
 
 export interface WhiteboardDataState {
   /** The raw base data before delta patch (for computing new diffs in edit mode) */

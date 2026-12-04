@@ -4,20 +4,13 @@ import {
   AnimatedCheckbox,
   AnimatedTabs,
   AutoResizeTextArea,
-  ColorPicker,
-  SegmentedControl,
 } from '@haklex/rich-editor-ui';
 import { Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
 
-import {
-  focusVisible,
-  Force,
-  hover,
-  StateCell,
-  StateGrid,
-} from '../../../components/preview/States';
+import { focusVisible, hover } from '../../../components/preview/pseudo-attrs';
+import { Force, StateCell, StateGrid } from '../../../components/preview/States';
 import type { ComponentDemo } from '../../components/types';
+import { ColorPickerPreview, Segmented, SegmentedDisabledItem } from './controls-previews';
 
 const variants = ['ghost', 'solid', 'outline', 'accent'] as const;
 const sizes = ['sm', 'md', 'lg'] as const;
@@ -124,25 +117,6 @@ export const actionButtonDemo: ComponentDemo = {
   ),
 };
 
-const viewItems = [
-  { value: 'preview', label: 'Preview' },
-  { value: 'code', label: 'Code' },
-  { value: 'split', label: 'Split' },
-];
-
-function Segmented({ fullWidth, size }: { fullWidth?: boolean; size?: 'sm' | 'md' }) {
-  const [value, setValue] = useState('preview');
-  return (
-    <SegmentedControl
-      fullWidth={fullWidth}
-      items={viewItems}
-      size={size}
-      value={value}
-      onChange={setValue}
-    />
-  );
-}
-
 export const segmentedControlDemo: ComponentDemo = {
   Preview: () => (
     <div className="demo-center demo-stack">
@@ -164,11 +138,7 @@ export const segmentedControlDemo: ComponentDemo = {
         </Force>
       </StateCell>
       <StateCell label="Disabled item">
-        <SegmentedControl
-          items={[...viewItems.slice(0, 2), { ...viewItems[2], disabled: true }]}
-          value="preview"
-          onChange={() => {}}
-        />
+        <SegmentedDisabledItem />
       </StateCell>
       <StateCell label="Full width">
         <div className="demo-fill">
@@ -231,15 +201,6 @@ export const checkboxDemo: ComponentDemo = {
     </StateGrid>
   ),
 };
-
-function ColorPickerPreview() {
-  const [color, setColor] = useState('#2563eb');
-  return (
-    <div className="demo-center">
-      <ColorPicker currentColor={color} onSelect={setColor} />
-    </div>
-  );
-}
 
 export const colorPickerDemo: ComponentDemo = {
   statesNote: 'The selected swatch shows in the preview. Choose “Custom” to open the picker view.',

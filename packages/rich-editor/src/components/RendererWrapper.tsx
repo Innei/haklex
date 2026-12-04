@@ -1,18 +1,17 @@
-import type { ComponentType, ReactElement } from 'react';
-import { createElement } from 'react';
+import type { ComponentType } from 'react';
 
 import { useRendererConfig } from '../context/RendererConfigContext';
 import type { RendererConfig } from '../types/renderer-config';
 
 export type RendererKey = keyof RendererConfig;
 
-type RendererPropsByKey = {
+export type RendererPropsByKey = {
   [K in RendererKey]-?: NonNullable<RendererConfig[K]> extends ComponentType<infer P extends object>
     ? P
     : never;
 };
 
-type RendererComponentByKey = {
+export type RendererComponentByKey = {
   [K in RendererKey]-?: NonNullable<RendererConfig[K]> extends ComponentType<any>
     ? NonNullable<RendererConfig[K]>
     : never;
@@ -45,25 +44,4 @@ export function RendererWrapper({ rendererKey, defaultRenderer, props }: Rendere
   if (!Renderer) return null;
 
   return <Renderer {...props} />;
-}
-
-/**
- * Type-safe helper for creating RendererWrapper elements from .ts node files.
- * Avoids the createElement + discriminated-union typing limitation.
- *
- * `defaultRenderer` is optional. Pass `undefined` from extension node classes
- * that should not statically import their renderer; the heavy default lives
- * in a separate sub-path and is registered into RendererConfig at compose
- * time, keeping the node bundle light.
- */
-export function createRendererDecoration<K extends RendererKey>(
-  rendererKey: K,
-  defaultRenderer: RendererComponentByKey[K] | undefined,
-  props: RendererPropsByKey[K],
-): ReactElement {
-  return createElement(RendererWrapper, {
-    rendererKey,
-    defaultRenderer,
-    props,
-  } as RendererWrapperProps);
 }

@@ -3,7 +3,7 @@ import { confirmDiscardChanges, presentDialog } from '@haklex/rich-editor-ui';
 import { usePortalTheme } from '@haklex/rich-style-token';
 import { Pencil } from 'lucide-react';
 import type { FC } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { countElements, toScene } from './scene/normalize';
 import { Scene } from './scene/Scene';
@@ -11,7 +11,7 @@ import * as css from './styles.css';
 import type { WhiteboardSnapshot } from './types';
 import { useWhiteboardData } from './useWhiteboardData';
 import { useWhiteboardFont } from './useWhiteboardFont';
-import { useWhiteboardConfig } from './WhiteboardConfigContext';
+import { useWhiteboardConfig } from './whiteboard-config';
 import { WhiteboardEditorDialog } from './WhiteboardEditorDialog';
 import {
   WhiteboardEmptyState,
@@ -41,28 +41,30 @@ export const WhiteboardEditRenderer: FC<WhiteboardEditRendererProps> = ({
   } = useWhiteboardData(snapshot);
   const [editedData, setEditedData] = useState<Record<string, any> | undefined>();
   const onSnapshotChangeRef = useRef(onSnapshotChange);
-  onSnapshotChangeRef.current = onSnapshotChange;
   const saveSnapshotRef = useRef(saveSnapshot);
-  saveSnapshotRef.current = saveSnapshot;
   const uploadFileRef = useRef(uploadFile);
-  uploadFileRef.current = uploadFile;
   const snapshotRef = useRef(snapshot);
-  snapshotRef.current = snapshot;
   const { className: portalClassName } = usePortalTheme();
   useWhiteboardFont();
 
   const previewData = editedData ?? initialData;
   const previewDataRef = useRef(previewData);
-  previewDataRef.current = previewData;
   const previewScene = useMemo(() => toScene(previewData), [previewData]);
+  useLayoutEffect(() => {
+    onSnapshotChangeRef.current = onSnapshotChange;
+    saveSnapshotRef.current = saveSnapshot;
+    uploadFileRef.current = uploadFile;
+    snapshotRef.current = snapshot;
+    previewDataRef.current = previewData;
+  });
 
   const baseRefRef = useRef(baseRef);
-  const baseDataRefOuter = useRef(baseData);
+  const baseDataRef = useRef(baseData);
   useEffect(() => {
     if (baseRef) baseRefRef.current = baseRef;
   }, [baseRef]);
   useEffect(() => {
-    if (baseData) baseDataRefOuter.current = baseData;
+    if (baseData) baseDataRef.current = baseData;
   }, [baseData]);
 
   const handleOpenEditor = useCallback(() => {
@@ -78,7 +80,7 @@ export const WhiteboardEditRenderer: FC<WhiteboardEditRendererProps> = ({
     presentDialog({
       content: ({ dismiss, requestDismiss }) => (
         <WhiteboardEditorDialog
-          baseData={baseDataRefOuter.current}
+          baseData={baseDataRef.current}
           baseRef={baseRefRef.current}
           dismiss={dismiss}
           holdEscapeDismiss={holdEscapeDismiss}

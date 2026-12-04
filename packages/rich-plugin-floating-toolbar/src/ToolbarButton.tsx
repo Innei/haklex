@@ -1,18 +1,8 @@
-import { createTooltipHandle, TooltipTrigger } from '@haklex/rich-editor-ui';
+import { TooltipTrigger } from '@haklex/rich-editor-ui';
 import type { ReactElement, ReactNode } from 'react';
 
 import * as css from './styles.css';
-
-export interface ToolbarTooltipPayload {
-  label: string;
-  shortcut?: string;
-}
-
-export type ToolbarTooltipHandle = ReturnType<typeof createTooltipHandle<ToolbarTooltipPayload>>;
-
-export function createToolbarTooltipHandle(): ToolbarTooltipHandle {
-  return createTooltipHandle<ToolbarTooltipPayload>();
-}
+import type { ToolbarTooltipHandle, ToolbarTooltipPayload } from './toolbar-tooltip';
 
 interface ToolbarButtonProps {
   active?: boolean;

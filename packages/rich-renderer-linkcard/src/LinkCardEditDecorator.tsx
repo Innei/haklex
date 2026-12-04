@@ -10,7 +10,7 @@ import {
   UNDO_COMMAND,
 } from 'lexical';
 import type { KeyboardEvent, ReactElement } from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import * as styles from './edit.css';
 import { getEditorHistoryShortcut } from './history-shortcuts';
@@ -28,10 +28,12 @@ export function LinkCardEditDecorator({ nodeKey, payload, children }: LinkCardEd
   const editable = editor.isEditable();
 
   const [open, setOpen] = useState(() => !payload.url);
-  const [mode, setModeState] = useState<LinkCardEditMode>(() => (payload.url ? 'view' : 'edit'));
-  const modeRef = useRef(mode);
-  const [draft, setDraftState] = useState(payload.url);
-  const draftRef = useRef(draft);
+  const [modeState, setModeState] = useState<LinkCardEditMode>(() =>
+    payload.url ? 'view' : 'edit',
+  );
+  const modeRef = useRef(modeState);
+  const [draftState, setDraftState] = useState(payload.url);
+  const draftRef = useRef(draftState);
   const inputRef = useRef<HTMLInputElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const restoreFocusRef = useRef(false);
@@ -46,24 +48,31 @@ export function LinkCardEditDecorator({ nodeKey, payload, children }: LinkCardEd
     setDraftState(next);
   }, []);
 
-  useEffect(() => {
-    setDraft(payload.url);
-  }, [payload.url, setDraft]);
+  // Reset the draft whenever the node's URL changes underneath the popover.
+  const [syncedUrl, setSyncedUrl] = useState(payload.url);
+  if (syncedUrl !== payload.url) {
+    setSyncedUrl(payload.url);
+    setDraftState(payload.url);
+  }
+
+  useLayoutEffect(() => {
+    draftRef.current = draftState;
+  }, [draftState]);
 
   useEffect(() => {
-    if (!open || mode !== 'edit') return;
+    if (!open || modeState !== 'edit') return;
     const frame = requestAnimationFrame(() => {
       inputRef.current?.focus();
       inputRef.current?.select();
     });
     return () => cancelAnimationFrame(frame);
-  }, [open, mode]);
+  }, [open, modeState]);
 
   useEffect(() => {
-    if (mode !== 'view' || !restoreFocusRef.current) return;
+    if (modeState !== 'view' || !restoreFocusRef.current) return;
     restoreFocusRef.current = false;
     popupRef.current?.querySelector<HTMLElement>('[data-link-action="edit"]')?.focus();
-  }, [mode]);
+  }, [modeState]);
 
   const commitDraft = useCallback(() => {
     const trimmed = draftRef.current.trim();
@@ -138,7 +147,7 @@ export function LinkCardEditDecorator({ nodeKey, payload, children }: LinkCardEd
   const handlePanelKeyDown = useCallback(
     (e: KeyboardEvent) => {
       const shortcut = getEditorHistoryShortcut(e, {
-        isDirty: mode === 'edit' && draft !== payload.url,
+        isDirty: modeState === 'edit' && draftState !== payload.url,
       });
       if (!shortcut) return;
 
@@ -146,7 +155,7 @@ export function LinkCardEditDecorator({ nodeKey, payload, children }: LinkCardEd
       e.stopPropagation();
       editor.dispatchCommand(shortcut === 'undo' ? UNDO_COMMAND : REDO_COMMAND, undefined);
     },
-    [draft, editor, mode, payload.url],
+    [draftState, editor, modeState, payload.url],
   );
 
   const handleOpen = useCallback(() => {
@@ -194,16 +203,16 @@ export function LinkCardEditDecorator({ nodeKey, payload, children }: LinkCardEd
       <PopoverPanel
         flush
         className={`${styles.editPanel} ${styles.semanticClassNames.editPanel}`}
-        initialFocus={mode === 'edit' ? inputRef : undefined}
+        initialFocus={modeState === 'edit' ? inputRef : undefined}
         ref={popupRef}
         side="bottom"
         size="md"
         onKeyDown={handlePanelKeyDown}
       >
-        {mode === 'edit' ? (
+        {modeState === 'edit' ? (
           <LinkCardForm
             inputRef={inputRef}
-            url={draft}
+            url={draftState}
             onCancel={revert}
             onChange={setDraft}
             onKeyDown={handleInputKeyDown}

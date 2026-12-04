@@ -1,2 +1,2 @@
-export { BannerEditRenderer } from './BannerEditRenderer'
-export { BannerRenderer, default } from './BannerRenderer'
+export { BannerEditRenderer } from './BannerEditRenderer';
+export { BannerRenderer, BannerRenderer as default } from './BannerRenderer';

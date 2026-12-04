@@ -10,8 +10,8 @@ import { $getSelection, $isRangeSelection, DecoratorNode } from 'lexical';
 import type { ReactElement } from 'react';
 import { createElement } from 'react';
 
+import { createRendererDecoration } from '../components/renderer-decoration';
 import { MentionRenderer } from '../components/renderers/MentionRenderer';
-import { createRendererDecoration } from '../components/RendererWrapper';
 import { markInlineDraggable } from '../plugins/inline-dnd-shared';
 import { MENTION_NODE_KEY } from '../types/renderer-keys';
 import type { SlashMenuItemConfig } from '../types/slash-menu';

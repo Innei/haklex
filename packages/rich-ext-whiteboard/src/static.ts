@@ -2,8 +2,9 @@ export type { WhiteboardSlotProps } from './slot';
 export { WHITEBOARD_NODE_KEY } from './slot';
 export { whiteboardFullscreenPopup } from './styles.css';
 export { EXCALIDRAW_BLOCK_TRANSFORMER } from './transformer';
-export type { WhiteboardConfig } from './WhiteboardConfigContext';
-export { useWhiteboardConfig, WhiteboardConfigProvider } from './WhiteboardConfigContext';
+export type { WhiteboardConfig } from './whiteboard-config';
+export { useWhiteboardConfig } from './whiteboard-config';
+export { WhiteboardConfigProvider } from './WhiteboardConfigContext';
 export type {
   OnWhiteboardExpand,
   WhiteboardExpandPayload,

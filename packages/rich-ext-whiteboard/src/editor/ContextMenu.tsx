@@ -1,12 +1,10 @@
-import type { FC, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { FC, KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type { Point } from '../model/geometry';
 import * as css from './chrome.css';
-import type { ContextMenuItem, ContextMenuItemsFn, ContextMenuRequest } from './context-menu';
-import { contextMenuItems, isSeparator } from './context-menu';
-import type { WhiteboardStore } from './store';
-import type { PointerInfo } from './tools/types';
+import type { ContextMenuItem } from './context-menu';
+import { isSeparator } from './context-menu';
 import { CHROME_ATTR } from './WhiteboardCanvas';
 
 const EDGE_GAP = 8;
@@ -17,7 +15,23 @@ interface ContextMenuProps {
   onClose: () => void;
 }
 
-const ContextMenu: FC<ContextMenuProps> = ({ at, items, onClose }) => {
+/** Separators carry no key of their own; name each after the action it follows. */
+function itemKeys(items: readonly ContextMenuItem[]): string[] {
+  const seen = new Map<string, number>();
+  let after = '';
+  return items.map((item) => {
+    if (!isSeparator(item)) {
+      after = item.key;
+      return item.key;
+    }
+    const key = `separator:${after}`;
+    const n = seen.get(key) ?? 0;
+    seen.set(key, n + 1);
+    return n ? `${key}:${n}` : key;
+  });
+}
+
+export const ContextMenu: FC<ContextMenuProps> = ({ at, items, onClose }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState(at);
 
@@ -74,6 +88,7 @@ const ContextMenu: FC<ContextMenuProps> = ({ at, items, onClose }) => {
     entries[(current + step + entries.length) % entries.length].focus();
   };
 
+  const keys = itemKeys(items);
   return (
     <div
       className={`${css.floating} ${css.contextMenu}`}
@@ -86,7 +101,7 @@ const ContextMenu: FC<ContextMenuProps> = ({ at, items, onClose }) => {
     >
       {items.map((item, i) =>
         isSeparator(item) ? (
-          <div className={css.contextMenuSeparator} key={`separator-${i}`} role="separator" />
+          <div className={css.contextMenuSeparator} key={keys[i]} role="separator" />
         ) : (
           <button
             className={css.contextMenuItem}
@@ -107,41 +122,3 @@ const ContextMenu: FC<ContextMenuProps> = ({ at, items, onClose }) => {
     </div>
   );
 };
-
-interface OpenMenu {
-  at: Point;
-  items: ContextMenuItem[];
-}
-
-export function useContextMenu(
-  store: WhiteboardStore,
-  hostItems: ContextMenuItemsFn | undefined,
-  onRequest?: (request: ContextMenuRequest) => void,
-): { menu: ReactNode; open: (info: PointerInfo) => boolean } {
-  const [state, setState] = useState<OpenMenu | null>(null);
-  const hostItemsRef = useRef(hostItems);
-  hostItemsRef.current = hostItems;
-  const onRequestRef = useRef(onRequest);
-  onRequestRef.current = onRequest;
-
-  const open = useCallback(
-    (info: PointerInfo) => {
-      const { editingRichTextId, editingTextId } = store.getState();
-      if (editingTextId || editingRichTextId) return false;
-      const items = contextMenuItems(store, info.scene, hostItemsRef.current);
-      if (onRequestRef.current) {
-        onRequestRef.current({ items, scenePoint: info.scene, screenPoint: info.screen });
-        return true;
-      }
-      setState({ at: info.screen, items });
-      return true;
-    },
-    [store],
-  );
-  const close = useCallback(() => setState(null), []);
-
-  return {
-    open,
-    menu: state ? <ContextMenu at={state.at} items={state.items} onClose={close} /> : null,
-  };
-}

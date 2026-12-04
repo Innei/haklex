@@ -37,11 +37,13 @@ const typeLabels: Record<EmbedType, string> = {
 export function EmbedLinkRenderer({ type, url, nodeKey }: EmbedLinkRendererProps) {
   const [editor] = useLexicalComposerContext();
   const [editUrl, setEditUrl] = useState(url);
+  const [syncedUrl, setSyncedUrl] = useState(url);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
+  if (url !== syncedUrl) {
+    setSyncedUrl(url);
     setEditUrl(url);
-  }, [url]);
+  }
 
   useEffect(() => {
     if (!url) {

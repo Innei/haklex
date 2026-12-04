@@ -1,3 +1,5 @@
+import type { PointerEvent } from 'react';
+
 import type { ChartPoint, ChartSpec } from './types';
 
 export interface PointEvents {
@@ -35,4 +37,11 @@ export function pointTarget(
       events.onPointHover?.(null);
     },
   };
+}
+
+/** Pointer x in SVG viewBox units for a chart `width` wide. */
+export function svgPoint(event: PointerEvent<SVGElement>, width: number) {
+  const svgEl = event.currentTarget.ownerSVGElement ?? (event.currentTarget as SVGSVGElement);
+  const rect = svgEl.getBoundingClientRect();
+  return ((event.clientX - rect.left) * width) / rect.width;
 }

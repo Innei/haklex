@@ -38,11 +38,6 @@ export function Force({ attrs, children, target }: ForceProps) {
   );
 }
 
-export const hover = { 'data-pseudo': 'hover' };
-export const focusVisible = { 'data-pseudo': 'focus-visible' };
-export const focus = { 'data-pseudo': 'focus focus-visible' };
-export const highlighted = { 'data-highlighted': '' };
-
 export function StateGrid({ children }: { children: ReactNode }) {
   return <div className="state-grid">{children}</div>;
 }

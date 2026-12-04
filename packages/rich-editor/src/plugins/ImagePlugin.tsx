@@ -1,14 +1,10 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { $insertNodes, COMMAND_PRIORITY_EDITOR, createCommand } from 'lexical';
+import { $insertNodes, COMMAND_PRIORITY_EDITOR } from 'lexical';
 import { useEffect } from 'react';
 
-import type { ImageNodePayload } from '../nodes/ImageNode';
 import { $createImageNode } from '../nodes/ImageNode';
 import { $withAdaptiveImageDisplayWidth } from '../utils/image-insertion';
-
-export type InsertImagePayload = ImageNodePayload;
-
-export const INSERT_IMAGE_COMMAND = createCommand<InsertImagePayload>('INSERT_IMAGE_COMMAND');
+import { INSERT_IMAGE_COMMAND } from './insert-commands';
 
 export function ImagePlugin() {
   const [editor] = useLexicalComposerContext();

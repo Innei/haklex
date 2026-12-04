@@ -7,9 +7,10 @@ import { createRoot } from 'react-dom/client';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { $isImageNode, ImageNode } from '../src/nodes/ImageNode';
-import { ImagePlugin, INSERT_IMAGE_COMMAND } from '../src/plugins/ImagePlugin';
+import { ImagePlugin } from '../src/plugins/ImagePlugin';
+import { INSERT_IMAGE_COMMAND } from '../src/plugins/insert-commands';
 
-vi.mock('../src/components/RendererWrapper', () => ({
+vi.mock('../src/components/renderer-decoration', () => ({
   createRendererDecoration: vi.fn(() => null),
 }));
 

@@ -16,7 +16,7 @@ import { MentionPlatformProvider } from '@haklex/rich-renderer-mention/static';
 import { PortalThemeProvider } from '@haklex/rich-style-token';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { type LexicalEditor as LexicalEditorInstance, type SerializedEditorState } from 'lexical';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { Workbench } from '../components/workbench/Workbench';
 import { useTheme } from '../context/ThemeContext';
@@ -413,10 +413,11 @@ function AgentLoopCapture({
   provider: LLMProvider | null;
   store: ReturnType<typeof createAgentStore>;
 }) {
-  if (!provider) {
-    loopRef.current = null;
-    return null;
-  }
+  useLayoutEffect(() => {
+    if (!provider) loopRef.current = null;
+  }, [loopRef, provider]);
+
+  if (!provider) return null;
   return (
     <AgentLoopCaptureInner
       editorRef={editorRef}
@@ -440,10 +441,13 @@ function AgentLoopCaptureInner({
 }) {
   const systemMessages = useDynamicCatalogSystemMessages();
   const loop = useAgentLoop({ provider, store, systemMessages });
-  loopRef.current = loop;
 
   const [editor] = useLexicalComposerContext();
-  editorRef.current = editor;
+
+  useLayoutEffect(() => {
+    loopRef.current = loop;
+    editorRef.current = editor;
+  });
 
   return null;
 }

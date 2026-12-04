@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo } from 'react';
 
-import { EditorSurfacePlugin, type EditorSurfaceProps } from '../context/EditorSurfaceContext';
+import { EditorSurfacePlugin } from '../context/EditorSurface';
+import type { EditorSurfaceProps } from '../context/EditorSurfaceContext';
 import type { EditorVirtualizationOptions } from './types';
 
 const VirtualizedEditor = lazy(() =>

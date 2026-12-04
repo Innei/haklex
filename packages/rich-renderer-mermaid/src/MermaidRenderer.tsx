@@ -28,5 +28,3 @@ export const MermaidRenderer: FC<MermaidRendererProps & { colorScheme?: ColorSch
     </div>
   );
 };
-
-export default MermaidRenderer;

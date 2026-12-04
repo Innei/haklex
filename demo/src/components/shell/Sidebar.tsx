@@ -26,8 +26,12 @@ interface SidebarProps {
 function SectionTree({ current, section }: { current: string; section: NavSection }) {
   return (
     <div className="nav-tree">
-      {section.tree!.map((group, i) => (
-        <div className="nav-group" key={group.label ?? i} style={{ gap: 0 }}>
+      {section.tree!.map((group) => (
+        <div
+          className="nav-group"
+          key={group.label ?? group.items.map((leaf) => leaf.path).join('|')}
+          style={{ gap: 0 }}
+        >
           {group.label && (
             <div className="nav-tree-label">{`${group.label} · ${group.items.length}`}</div>
           )}

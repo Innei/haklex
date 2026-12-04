@@ -15,13 +15,8 @@ import { Field } from '../src/components/field';
 import { ModalShell, ModalShellFooter, ModalShellHeader } from '../src/components/modal-shell';
 import { PopoverBody, PopoverFooter, PopoverHeader } from '../src/components/popover';
 import { TextInput } from '../src/components/text-input';
-import {
-  dismissToast,
-  getToasts,
-  toast,
-  ToastViewport,
-  updateToast,
-} from '../src/components/toast';
+import { ToastViewport } from '../src/components/toast';
+import { dismissToast, getToasts, toast, updateToast } from '../src/components/toast/store';
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;

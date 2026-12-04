@@ -4,19 +4,16 @@ import { useState } from 'react';
 import { dimmedBy, flag, seriesFocus, useChartFocus } from './focus';
 import { estimateTextWidth, formatChartValue } from './format';
 import type { ChartLayout } from './layout';
-import { fitText, rowLabel, rowNumber, seriesColor, seriesName } from './layout';
+import { fitText, rowKeys, rowLabel, rowNumber, seriesColor, seriesName } from './layout';
 import { chartVars } from './palette.css';
 import type { TooltipState } from './parts';
 import { ChartTooltip } from './parts';
 import { type PointEvents, pointOf, pointTarget } from './points';
+import { radarHeight } from './sizing';
 import * as s from './styles.css';
 import type { ChartSpec } from './types';
 
 const RINGS = [0.25, 0.5, 0.75, 1];
-
-export function radarHeight(layout: ChartLayout): number {
-  return layout.compact ? 300 : 380;
-}
 
 export function RadarChart({
   spec,
@@ -31,6 +28,7 @@ export function RadarChart({
   const H = radarHeight(layout);
   const [tip, setTip] = useState<TooltipState | null>(null);
   const n = spec.data.length;
+  const keys = rowKeys(spec);
   const cx = W / 2;
   const cy = H / 2;
   const R = Math.min(H / 2 - 36, W / 2 - (compact ? 70 : 120));
@@ -106,7 +104,7 @@ export function RadarChart({
           const anchor = Math.abs(dx) < 4 ? 'middle' : dx > 0 ? 'start' : 'end';
           const room = anchor === 'middle' ? W / 2 : dx > 0 ? W - lx : lx;
           return (
-            <g key={i}>
+            <g key={keys[i]}>
               <line
                 stroke={axis === i ? chartVars.crosshair : chartVars.grid}
                 strokeWidth={1.5}
@@ -153,7 +151,7 @@ export function RadarChart({
                   data-active={flag(axis === i)}
                   data-radar-dot=""
                   fill={color}
-                  key={i}
+                  key={keys[i]}
                   r={axis === i ? 4.5 : 3}
                   stroke={axis === i ? vars.color.bg : undefined}
                   strokeWidth={2}
@@ -167,7 +165,7 @@ export function RadarChart({
             d={wedge(i)}
             data-radar-axis={i}
             fill="transparent"
-            key={i}
+            key={keys[i]}
             onPointerEnter={() => enterAxis(i)}
             onPointerLeave={leaveAxis}
           />
@@ -180,7 +178,7 @@ export function RadarChart({
                 cx={x}
                 cy={y}
                 fill="transparent"
-                key={`${j}-${i}`}
+                key={`${spec.series[j].key}-${keys[i]}`}
                 r={7}
                 {...pointTarget(events, pointOf(spec, j, i), {
                   enter: () => enterAxis(i),

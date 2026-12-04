@@ -12,7 +12,7 @@ import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
 import { HeadingNode, QuoteNode } from '@lexical/rich-text';
 import type { LexicalEditor } from 'lexical';
 import type { FC } from 'react';
-import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { use, useCallback, useEffect, useRef, useState } from 'react';
 
 import { angleOf } from '../model/geometry';
 import type { RichTextContent } from '../model/richtext';
@@ -20,8 +20,8 @@ import { RICHTEXT_PADDING } from '../model/richtext';
 import { toEditableContent } from '../model/richtext-editable';
 import { SceneHandFontContext } from '../scene/context';
 import { fontFamilyToCss, isHandFontFamily } from '../scene/fonts';
-import { RICHTEXT_BASE_STYLE } from '../scene/richtext/RichTextContent';
-import { DARK_SCENE_FILTER } from '../scene/Scene';
+import { RICHTEXT_BASE_STYLE } from '../scene/richtext/base-style';
+import { DARK_SCENE_FILTER } from '../scene/scene-utils';
 import type { RichTextElement } from '../scene/types';
 import { commitRichTextContent, stopRichTextEditing } from './richtext-actions';
 import * as css from './richtext-editor.css';
@@ -89,18 +89,16 @@ const Surface: FC<{
   const initialRef = useRef<string | null>(null);
   const id = el.id;
 
-  const initialConfig = useMemo<InitialConfigType>(
-    () => ({
-      namespace: 'whiteboard-card',
-      nodes: NODES,
-      theme: THEME,
-      editorState: JSON.stringify(toEditableContent(el.content)),
-      onError: (error: Error) => {
-        throw error;
-      },
-    }),
-    [id],
-  );
+  // Surface is keyed by element id, so the composer config is built once from the content at mount.
+  const [initialConfig] = useState<InitialConfigType>(() => ({
+    namespace: 'whiteboard-card',
+    nodes: NODES,
+    theme: THEME,
+    editorState: JSON.stringify(toEditableContent(el.content)),
+    onError: (error: Error) => {
+      throw error;
+    },
+  }));
 
   useEffect(
     () => () => {

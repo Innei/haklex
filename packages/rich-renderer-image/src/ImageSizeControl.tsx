@@ -10,10 +10,10 @@ import {
 import type { LiveApply } from '@haklex/rich-editor-ui';
 import { ActionButton, SegmentedControl, TextInput } from '@haklex/rich-editor-ui';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { atom, useAtom, useAtomValue, useStore } from 'jotai';
+import { useAtom, useAtomValue, useStore } from 'jotai';
 import { $getNearestNodeFromDOMNode, HISTORY_MERGE_TAG } from 'lexical';
 import { ChevronDown } from 'lucide-react';
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 
 import {
   altTextAtom,
@@ -23,20 +23,19 @@ import {
   fixedWidthAtom,
   focusCaptionOnOpenAtom,
   heightAtom,
+  inspectorFocusAtom,
   layoutAtom,
   metaOpenAtom,
   srcAtom,
   widthAtom,
   wrapperRefAtom,
 } from './atoms';
-import type { ImageInspectorFocus, ImageMetaValues } from './EditMetaPopover';
+import type { ImageMetaValues } from './EditMetaPopover';
 import { ImageInspector } from './EditMetaPopover';
 import { applyImageSizePreview, readImageDisplayContext } from './image-metrics';
 import { ImageActionsMenu } from './ImageActionsMenu';
+import { stopMouseDown } from './stop-mouse-down';
 import * as styles from './styles.css';
-import { stopMouseDown } from './ToolbarButton';
-
-export const inspectorFocusAtom = atom<ImageInspectorFocus | null>(null);
 
 const SIZE_PRESETS = [25, 50, 75, 100] as const;
 const SIZE_MIN = 10;
@@ -58,7 +57,7 @@ function snapToPreset(value: number): number {
   return value;
 }
 
-export function formatImageSize(size: ImageDisplaySize): string {
+function formatImageSize(size: ImageDisplaySize): string {
   switch (size.mode) {
     case 'percent': {
       return `${size.value}%`;
@@ -121,10 +120,12 @@ export function ImageWidthControl({ size, onChange }: ImageWidthControlProps) {
   const [dragValue, setDragValue] = useState<number | null>(null);
   const [pxDraft, setPxDraft] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [prevSize, setPrevSize] = useState(size);
+  if (prevSize !== size) {
+    setPrevSize(size);
     setDragValue(null);
     setPxDraft(null);
-  }, [size]);
+  }
 
   const readContext = () =>
     readImageDisplayContext(store.get(wrapperRefAtom).current, intrinsicWidth, intrinsicHeight);

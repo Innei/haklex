@@ -1,5 +1,4 @@
 import type { FC } from 'react';
-import { useState } from 'react';
 
 import type { ImageSize } from './resize';
 import { canShrinkTo, LONG_EDGE_PRESETS, scaleToLongEdge } from './resize';
@@ -7,27 +6,7 @@ import * as css from './styles.css';
 
 const CUSTOM = 'custom';
 
-type SizeMode = 'original' | 'preset' | 'custom';
-
-export function useOutputSize(size: ImageSize | null) {
-  const [mode, setMode] = useState<SizeMode>('original');
-  const [presetEdge, setPresetEdge] = useState<number | null>(null);
-  const [customEdge, setCustomEdge] = useState('');
-  const requested = mode === 'custom' ? Number(customEdge) : presetEdge;
-  const maxLongEdge = requested && size && canShrinkTo(size, requested) ? requested : null;
-  const controlProps: OutputSizeControlProps = {
-    customEdge,
-    maxLongEdge,
-    mode,
-    size,
-    onCustomEdgeChange: setCustomEdge,
-    onModeChange: (nextMode, edge) => {
-      setMode(nextMode);
-      setPresetEdge(edge);
-    },
-  };
-  return { controlProps, maxLongEdge };
-}
+export type SizeMode = 'original' | 'preset' | 'custom';
 
 export interface OutputSizeControlProps {
   customEdge: string;

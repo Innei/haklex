@@ -7,12 +7,14 @@ import type { ChartTabProps } from './ChartConfigPanel';
 import { CommitInput } from './CommitInput';
 import * as s from './config.css';
 import { addRow, addSeries, removeRow, renameField, setCell } from './spec-edit';
+import { useStableKeys } from './useStableKeys';
 
 const cellText = (value: ChartValue | undefined) => (value == null ? '' : String(value));
 
 export function DataTab({ draft, onChange }: ChartTabProps) {
   const x = draft.x ?? '';
   const columns = [x, ...draft.series.map((series) => series.key)];
+  const rows = useStableKeys(draft.data.length);
 
   return (
     <>
@@ -36,7 +38,7 @@ export function DataTab({ draft, onChange }: ChartTabProps) {
           </thead>
           <tbody>
             {draft.data.map((row, index) => (
-              <tr key={index}>
+              <tr key={rows.keys[index]}>
                 {columns.map((key) => (
                   <td key={key}>
                     <CommitInput
@@ -54,7 +56,10 @@ export function DataTab({ draft, onChange }: ChartTabProps) {
                     icon
                     aria-label={`Remove row ${index + 1}`}
                     size="sm"
-                    onClick={() => onChange(removeRow(draft, index))}
+                    onClick={() => {
+                      rows.remove(index);
+                      onChange(removeRow(draft, index));
+                    }}
                   >
                     <X />
                   </ActionButton>
@@ -65,7 +70,14 @@ export function DataTab({ draft, onChange }: ChartTabProps) {
         </table>
       </div>
       <div className={s.actions}>
-        <ActionButton size="md" variant="outline" onClick={() => onChange(addRow(draft))}>
+        <ActionButton
+          size="md"
+          variant="outline"
+          onClick={() => {
+            rows.append();
+            onChange(addRow(draft));
+          }}
+        >
           <Plus />
           Add row
         </ActionButton>

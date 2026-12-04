@@ -2,7 +2,7 @@ import { toast, updateToast } from '@haklex/rich-editor-ui';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { DRAG_DROP_PASTE } from '@lexical/rich-text';
 import { COMMAND_PRIORITY_CRITICAL, PASTE_COMMAND } from 'lexical';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { useEditorBlock } from '../context/EditorBlockContext';
 import { $createVideoNode } from '../nodes/VideoNode';
@@ -38,38 +38,43 @@ interface VideoUploadPluginProps {
 export function VideoUploadPlugin({ onUpload }: VideoUploadPluginProps) {
   const block = useEditorBlock();
   const blockRef = useRef(block);
-  blockRef.current = block;
   const [editor] = useLexicalComposerContext();
   const uploadRef = useRef(onUpload);
-  uploadRef.current = onUpload;
+  useLayoutEffect(() => {
+    blockRef.current = block;
+    uploadRef.current = onUpload;
+  });
 
   const uploadVideo = useCallback(
-    async (file: File, cursor: InsertionCursor) => {
-      const release = blockRef.current?.retain();
-      const id = toast({ title: 'Uploading video…', tone: 'loading' });
+    (file: File, cursor: InsertionCursor) => {
+      const run = async () => {
+        const release = blockRef.current?.retain();
+        const id = toast({ title: 'Uploading video…', tone: 'loading' });
 
-      try {
-        const result = await uploadRef.current(file, {
-          onProgress: (percent) => {
-            updateToast(id, { title: `Uploading video… ${Math.round(percent)}%` });
-          },
-        });
+        try {
+          const result = await uploadRef.current(file, {
+            onProgress: (percent) => {
+              updateToast(id, { title: `Uploading video… ${Math.round(percent)}%` });
+            },
+          });
 
-        editor.update(() => {
-          $insertAtCursor(cursor, [$createVideoNode({ src: result.src })]);
-        });
-        updateToast(id, { title: 'Video uploaded', tone: 'success' });
-      } catch (err: unknown) {
-        console.error('[VideoUploadPlugin]', err);
-        updateToast(id, {
-          action: { label: 'Retry', onClick: () => void uploadVideo(file, cursor) },
-          duration: ERROR_TOAST_DURATION,
-          title: 'Video upload failed',
-          tone: 'error',
-        });
-      } finally {
-        queueMicrotask(() => release?.());
-      }
+          editor.update(() => {
+            $insertAtCursor(cursor, [$createVideoNode({ src: result.src })]);
+          });
+          updateToast(id, { title: 'Video uploaded', tone: 'success' });
+        } catch (err: unknown) {
+          console.error('[VideoUploadPlugin]', err);
+          updateToast(id, {
+            action: { label: 'Retry', onClick: () => void run() },
+            duration: ERROR_TOAST_DURATION,
+            title: 'Video upload failed',
+            tone: 'error',
+          });
+        } finally {
+          queueMicrotask(() => release?.());
+        }
+      };
+      return run();
     },
     [editor],
   );

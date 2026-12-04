@@ -190,8 +190,8 @@ export function GridEditDecorator({
           gap,
         }}
       >
-        {cellEditors.map((cellEditor, i) => (
-          <div className={clsx(gridClassNames.cell, gridStyles.cell)} key={i}>
+        {cellEditors.map((cellEditor) => (
+          <div className={clsx(gridClassNames.cell, gridStyles.cell)} key={cellEditor.getKey()}>
             <LexicalNestedComposer initialEditor={cellEditor}>
               <RichTextPlugin
                 ErrorBoundary={LexicalErrorBoundary}

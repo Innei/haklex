@@ -8,7 +8,7 @@ import {
   COMMAND_PRIORITY_LOW,
   PASTE_COMMAND,
 } from 'lexical';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { useEditorBlock } from '../context/EditorBlockContext';
 import { $createFileNode, $isFileNode, fileExtFromName } from '../nodes/FileNode';
@@ -35,10 +35,12 @@ interface FileUploadPluginProps {
 export function FileUploadPlugin({ onUpload }: FileUploadPluginProps) {
   const block = useEditorBlock();
   const blockRef = useRef(block);
-  blockRef.current = block;
   const [editor] = useLexicalComposerContext();
   const uploadRef = useRef(onUpload);
-  uploadRef.current = onUpload;
+  useLayoutEffect(() => {
+    blockRef.current = block;
+    uploadRef.current = onUpload;
+  });
   const targetEditorRef = useRef<LexicalEditor>(editor);
   const fileInputRef = useRef<HTMLInputElement>(null);
 

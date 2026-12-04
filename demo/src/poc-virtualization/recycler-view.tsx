@@ -13,15 +13,15 @@ import { ImageRenderer } from '@haklex/rich-renderer-image/static';
 import { PortalThemeProvider } from '@haklex/rich-style-token';
 import type { ReactElement, ReactNode } from 'react';
 import {
-  Children,
-  cloneElement,
   createContext,
+  createElement,
   isValidElement,
   use,
   useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from 'react';
@@ -45,16 +45,27 @@ function useBinding() {
   return use(BindingContext)!;
 }
 
+const bump = (value: number) => value + 1;
+
+/** Flattens nested child arrays and re-keys every child by its position path. */
+function stableChildren(children: ReactNode, path: string): ReactNode[] {
+  const result: ReactNode[] = [];
+  const visit = (child: ReactNode) => {
+    if (Array.isArray(child)) {
+      for (const item of child) visit(item);
+      return;
+    }
+    result.push(stableKeys(child, `${path}.${result.length}`));
+  };
+  visit(children);
+  return result;
+}
+
 function stableKeys(node: ReactNode, path = '0'): ReactNode {
   if (!isValidElement<{ children?: ReactNode }>(node)) return node;
-  const children = node.props.children;
-  return cloneElement(
-    node,
-    { key: path },
-    children === undefined
-      ? children
-      : Children.map(children, (child, index) => stableKeys(child, `${path}.${index}`)),
-  );
+  const { children, ...props } = node.props;
+  if (children === undefined) return createElement(node.type, { ...props, key: path });
+  return createElement(node.type, { ...props, key: path }, stableChildren(children, path));
 }
 
 function PooledDetails({
@@ -67,24 +78,26 @@ function PooledDetails({
   initialOpen: boolean;
 }) {
   const { id, model, active } = useBinding();
-  const [, redraw] = useState(0);
+  const [, redraw] = useReducer(bump, 0);
   const open = model.state(id).details[path] ?? initialOpen;
   const rendered = stableKeys(element) as ReactElement<Record<string, unknown>>;
-  return cloneElement(rendered, {
+  return createElement(rendered.type, {
+    ...rendered.props,
+    'key': rendered.key ?? undefined,
     'data-details-path': path,
     'data-details-owner': id,
     open,
     'onToggle': (event: { currentTarget: HTMLDetailsElement }) => {
       if (!active || event.currentTarget.dataset.detailsOwner !== id) return;
       model.state(id).details[path] = event.currentTarget.open;
-      redraw((value) => value + 1);
+      redraw();
     },
   });
 }
 
 function PooledImage(props: ImageRendererProps) {
   const { id, model, active } = useBinding();
-  const [, redraw] = useState(0);
+  const [, redraw] = useReducer(bump, 0);
   const delayed = props.altText.startsWith('delayed-');
   const ready = !delayed || model.state(id).imageReady;
   useEffect(() => {
@@ -92,7 +105,7 @@ function PooledImage(props: ImageRendererProps) {
     const timer = setTimeout(
       () => {
         model.state(id).imageReady = true;
-        redraw((value) => value + 1);
+        redraw();
       },
       500 + (Number(props.altText.split('-')[1]) % 7) * 170,
     );
@@ -110,33 +123,47 @@ function PooledImage(props: ImageRendererProps) {
   );
 }
 
+interface DynamicLoad {
+  error: string;
+  model: RecyclerModel;
+  url: string;
+}
+
 function PooledDynamic({ url, componentProps, initialHeight }: DynamicHostRendererProps) {
   const { id, model, active } = useBinding();
-  const host = useRef<HTMLDivElement>(null);
-  const handle = useRef<DynamicMountHandle | null>(null);
-  const owner = useRef<string | undefined>(undefined);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const handleRef = useRef<DynamicMountHandle | null>(null);
+  const ownerRef = useRef<string | undefined>(undefined);
   const theme = useTheme();
-  const latest = useRef({
+  const latestRef = useRef({
     id,
+    initialHeight,
     input: { props: componentProps, host: { theme } } as DynamicMountInput,
   });
-  latest.current = { id, input: { props: componentProps, host: { theme } } };
-  const [error, setError] = useState('');
-  const [loaded, setLoaded] = useState(false);
+  // Declared before the bind effect so it always sees this render's values.
+  useLayoutEffect(() => {
+    latestRef.current = { id, initialHeight, input: { props: componentProps, host: { theme } } };
+  });
+  const urlAllowed = isAllowedDynamicUrl(url);
+  // Load outcome of the widget mounted for this url/model; a newer mount starts out loading.
+  const [load, setLoad] = useState<DynamicLoad | null>(null);
+  const currentLoad = load && load.url === url && load.model === model ? load : null;
+  const error = urlAllowed ? (currentLoad?.error ?? '') : '组件 URL 不在本机测试目录内';
+  const loaded = currentLoad !== null && !currentLoad.error;
   const propsJson = JSON.stringify(componentProps);
   const capture = useCallback(() => {
-    if (handle.current?.getState && owner.current)
-      model.state(owner.current).dynamic = handle.current.getState();
+    if (handleRef.current?.getState && ownerRef.current)
+      model.state(ownerRef.current).dynamic = handleRef.current.getState();
   }, [model]);
   const bind = useCallback(() => {
-    const widget = handle.current;
+    const widget = handleRef.current;
     if (!widget) return;
     capture();
-    const next = latest.current;
+    const next = latestRef.current;
     widget.update?.(next.input);
     widget.setState!(model.state(next.id).dynamic);
-    owner.current = next.id;
-    model.widgetBinds++;
+    ownerRef.current = next.id;
+    model.recordWidgetBind();
   }, [capture, model]);
 
   useLayoutEffect(() => {
@@ -146,48 +173,44 @@ function PooledDynamic({ url, componentProps, initialHeight }: DynamicHostRender
   }, [active, bind, capture, id, propsJson, theme]);
 
   useEffect(() => {
-    if (!isAllowedDynamicUrl(url)) {
-      setError('组件 URL 不在本机测试目录内');
-      return;
-    }
+    if (!urlAllowed) return;
     let cancelled = false;
-    setLoaded(false);
-    setError('');
-    const shadow = host.current!.shadowRoot ?? host.current!.attachShadow({ mode: 'open' });
+    const host = hostRef.current!;
+    const shadow = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
     shadow.replaceChildren();
     const container = document.createElement('div');
-    container.style.minHeight = `${initialHeight}px`;
+    container.style.minHeight = `${latestRef.current.initialHeight}px`;
     shadow.append(container);
     import(/* @vite-ignore */ url)
       .then((module) => {
         if (cancelled) return;
         if (!isDynamicComponentModule(module.default)) throw new Error('组件没有实现 mount 协议');
-        const widget = module.default.mount(container, latest.current.input);
+        const widget = module.default.mount(container, latestRef.current.input);
         if (!widget.getState || !widget.setState) {
           widget.unmount();
           throw new Error('此组件没有实现运行状态保存与恢复');
         }
-        handle.current = widget;
-        widget.setState(model.state(latest.current.id).dynamic);
-        owner.current = latest.current.id;
-        model.widgetMounts++;
-        setLoaded(true);
+        handleRef.current = widget;
+        widget.setState(model.state(latestRef.current.id).dynamic);
+        ownerRef.current = latestRef.current.id;
+        model.recordWidgetMount();
+        setLoad({ error: '', model, url });
       })
       .catch((reason: unknown) => {
-        if (!cancelled) setError(String(reason));
+        if (!cancelled) setLoad({ error: String(reason), model, url });
       });
     return () => {
       cancelled = true;
       capture();
-      handle.current?.unmount();
-      if (handle.current) model.widgetUnmounts++;
-      handle.current = null;
-      owner.current = undefined;
+      handleRef.current?.unmount();
+      if (handleRef.current) model.recordWidgetUnmount();
+      handleRef.current = null;
+      ownerRef.current = undefined;
     };
-  }, [capture, model, url]);
+  }, [capture, model, url, urlAllowed]);
   return (
     <div className="rich-dynamic-root" style={{ minHeight: initialHeight }}>
-      <div className="rich-dynamic-host" ref={host} />
+      <div className="rich-dynamic-host" ref={hostRef} />
       {error ? (
         <p role="alert">{error}</p>
       ) : !loaded ? (
@@ -205,7 +228,9 @@ const rendererConfig = { Image: PooledImage, Dynamic: PooledDynamic };
 const extraNodes = [DynamicNode];
 
 function PoolSlot({ slot, model }: { slot: Slot; model: RecyclerModel }) {
-  const row = model.plan.rows[slot.index];
+  const plan = model.plan;
+  const slotIndex = slot.index;
+  const row = plan.rows[slotIndex];
   const binding = `${slot.generation}:${slot.active}`;
   const [settled, setSettled] = useState('');
   useLayoutEffect(() => {
@@ -216,7 +241,7 @@ function PoolSlot({ slot, model }: { slot: Slot; model: RecyclerModel }) {
     return () => cancelAnimationFrame(frame);
   }, [binding]);
   const content = useMemo(() => {
-    model.renders++;
+    model.recordRender();
     const overrides: Record<string, BuiltinNodeRenderer> = {
       details: (node, key, _children, renderDefault) => (
         <PooledDetails
@@ -227,8 +252,8 @@ function PoolSlot({ slot, model }: { slot: Slot; model: RecyclerModel }) {
         />
       ),
     };
-    return stableKeys(model.plan.render(slot.index, overrides));
-  }, [model, model.plan, row]);
+    return stableKeys(plan.render(slotIndex, overrides));
+  }, [model, plan, row, slotIndex]);
   const value = useMemo(
     () => ({ id: row.id, model, active: slot.active }),
     [model, row.id, slot.active],
@@ -238,17 +263,17 @@ function PoolSlot({ slot, model }: { slot: Slot; model: RecyclerModel }) {
     [model, slot],
   );
   useLayoutEffect(() => {
-    slot.beforeRelease = () => {
+    model.setBeforeRelease(slot, () => {
       for (const details of slot.element?.querySelectorAll<HTMLDetailsElement>(
         'details[data-details-path]',
       ) ?? []) {
         if (details.dataset.detailsOwner === row.id)
           model.state(row.id).details[details.dataset.detailsPath!] = details.open;
       }
-    };
+    });
     model.commit(slot);
     return () => {
-      slot.beforeRelease = undefined;
+      model.setBeforeRelease(slot, undefined);
     };
   }, [model, row, slot, slot.active, slot.generation]);
   return (
@@ -277,8 +302,8 @@ export function RecyclerContents({
   model: RecyclerModel;
   theme: 'light' | 'dark';
 }) {
-  const [, update] = useState(0);
-  useLayoutEffect(() => model.subscribe(() => update((value) => value + 1)), [model]);
+  const [, update] = useReducer(bump, 0);
+  useLayoutEffect(() => model.subscribe(update), [model]);
   const nested = useCallback(
     (value: Parameters<typeof RichRenderer>[0]['value']) => (
       <RichRenderer

@@ -17,7 +17,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { $isCodeBlockNode } from '../../nodes/CodeBlockNode';
 import { CODE_BLOCK_NODE_KEY } from '../../types/renderer-keys';
 import {
+  type CodeBlockCursorPlacement,
   consumeCodeBlockCursorIntent,
+  peekCodeBlockCursorIntent,
   setCodeBlockCursorIntent,
 } from '../../utils/codeBlockSelectionIntent';
 import { CodeBlockRenderer } from '../renderers/CodeBlockRenderer';
@@ -29,42 +31,53 @@ interface CodeBlockEditDecoratorProps {
   nodeKey: string;
 }
 
+interface FocusTarget {
+  cursorPlacement: CodeBlockCursorPlacement;
+  editable: boolean;
+  isSelected: boolean;
+  nodeKey: string;
+  shouldFocusEditor: boolean;
+}
+
 export function CodeBlockEditDecorator({ nodeKey, code, language }: CodeBlockEditDecoratorProps) {
   const [editor] = useLexicalComposerContext();
   const [isSelected] = useLexicalNodeSelection(nodeKey);
-  const [shouldFocusEditor, setShouldFocusEditor] = useState(false);
-  const [cursorPlacement, setCursorPlacement] = useState<'start' | 'end'>('start');
   const editable = editor.isEditable();
+  const [focusTarget, setFocusTarget] = useState<FocusTarget>({
+    cursorPlacement: 'start',
+    editable: false,
+    isSelected: false,
+    nodeKey,
+    shouldFocusEditor: false,
+  });
+
+  // Re-evaluate focus whenever selection/editability changes: the renderer takes focus only when
+  // this node is the sole node selection, placing the cursor where the navigation intent asked.
+  if (
+    focusTarget.editable !== editable ||
+    focusTarget.isSelected !== isSelected ||
+    focusTarget.nodeKey !== nodeKey
+  ) {
+    let shouldFocusEditor = false;
+    let { cursorPlacement } = focusTarget;
+    if (editable && isSelected) {
+      editor.getEditorState().read(() => {
+        const selection = $getSelection();
+        const selectedNodes = $isNodeSelection(selection) ? selection.getNodes() : null;
+        shouldFocusEditor =
+          selectedNodes !== null &&
+          selectedNodes.length === 1 &&
+          selectedNodes[0]?.getKey() === nodeKey;
+      });
+      if (shouldFocusEditor) cursorPlacement = peekCodeBlockCursorIntent(nodeKey) ?? 'start';
+    }
+    setFocusTarget({ cursorPlacement, editable, isSelected, nodeKey, shouldFocusEditor });
+  }
+  const { shouldFocusEditor, cursorPlacement } = focusTarget;
 
   useEffect(() => {
-    if (!editable || !isSelected) {
-      setShouldFocusEditor(false);
-      return;
-    }
-
-    let nextShouldFocus = false;
-    let nextCursorPlacement: 'start' | 'end' = 'start';
-
-    editor.getEditorState().read(() => {
-      const selection = $getSelection();
-      const selectedNodes = $isNodeSelection(selection) ? selection.getNodes() : null;
-
-      nextShouldFocus =
-        selectedNodes !== null &&
-        selectedNodes.length === 1 &&
-        selectedNodes[0]?.getKey() === nodeKey;
-
-      if (nextShouldFocus) {
-        nextCursorPlacement = consumeCodeBlockCursorIntent(nodeKey) ?? 'start';
-      }
-    });
-
-    setShouldFocusEditor(nextShouldFocus);
-
-    if (nextShouldFocus) {
-      setCursorPlacement(nextCursorPlacement);
-    }
-  }, [editable, editor, isSelected, nodeKey]);
+    if (focusTarget.shouldFocusEditor) consumeCodeBlockCursorIntent(focusTarget.nodeKey);
+  }, [focusTarget]);
 
   useEffect(() => {
     if (!editable || !isSelected) return;

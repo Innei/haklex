@@ -81,9 +81,9 @@ export function FloatingLinkEditorPlugin({
     linkKey: '',
     linkDom: null,
   });
-  const [draft, setDraftState] = useState<LinkDraft>({ text: '', url: '' });
-  const draftRef = useRef(draft);
-  const [mode, setModeState] = useState<LinkEditorMode>('view');
+  const [draftState, setDraftState] = useState<LinkDraft>({ text: '', url: '' });
+  const draftRef = useRef(draftState);
+  const [modeState, setModeState] = useState<LinkEditorMode>('view');
   const modeRef = useRef<LinkEditorMode>('view');
   const shownKeyRef = useRef('');
 
@@ -151,14 +151,14 @@ export function FloatingLinkEditorPlugin({
   useModClickLinks(editor);
 
   useEffect(() => {
-    if (visible && mode === 'edit') urlInputRef.current?.focus();
-  }, [visible, mode, linkState.linkKey]);
+    if (visible && modeState === 'edit') urlInputRef.current?.focus();
+  }, [visible, modeState, linkState.linkKey]);
 
   useEffect(() => {
-    if (mode !== 'view' || !restoreFocusRef.current) return;
+    if (modeState !== 'view' || !restoreFocusRef.current) return;
     restoreFocusRef.current = false;
     popupRef.current?.querySelector<HTMLElement>('[data-link-action="edit"]')?.focus();
-  }, [mode]);
+  }, [modeState]);
 
   const commitDraft = useCallback(() => {
     const { text, url } = draftRef.current;
@@ -281,8 +281,8 @@ export function FloatingLinkEditorPlugin({
             onFocus={handlePanelFocusIn}
           >
             <LinkEditorPanel
-              draft={draft}
-              mode={mode}
+              draft={draftState}
+              mode={modeState}
               text={linkState.text}
               url={linkState.url}
               urlInputRef={urlInputRef}

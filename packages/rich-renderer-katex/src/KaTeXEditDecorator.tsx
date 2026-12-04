@@ -89,9 +89,11 @@ export function KaTeXEditDecorator({
     }
   }, [autoOpenOnMount, editor, nodeKey]);
 
-  useEffect(() => {
+  const [syncedEquation, setSyncedEquation] = useState(equation);
+  if (syncedEquation !== equation) {
+    setSyncedEquation(equation);
     setValue(equation);
-  }, [equation]);
+  }
 
   useEffect(() => {
     if (open && inputRef.current) {

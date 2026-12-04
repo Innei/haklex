@@ -8,6 +8,7 @@ import { ErrorBubble } from './components/ErrorBubble';
 import { StreamdownBubble } from './components/StreamdownBubble';
 import { ThinkingChain } from './components/ThinkingChain';
 import { ToolCallGroup } from './components/ToolCallGroup';
+import { withOccurrenceKeys } from './occurrence-keys';
 import { bubbleTool, bubbleUser, messageList } from './styles.css';
 
 interface ChatMessageListProps {
@@ -97,6 +98,24 @@ function mergeBubbles(bubbles: ChatBubble[]): MergedBubble[] {
   return result;
 }
 
+/** Bubbles carrying an id key by it; the rest key by type and occurrence order. */
+function bubbleKeyBase(bubble: MergedBubble): string {
+  switch (bubble.type) {
+    case 'thinking': {
+      return bubble.id ? `thinking:${bubble.id}` : 'thinking';
+    }
+    case 'tool_call_group_view': {
+      return `tool-group:${bubble.id}`;
+    }
+    case 'diff_review': {
+      return `diff-review:${bubble.batchId}`;
+    }
+    default: {
+      return bubble.type;
+    }
+  }
+}
+
 export function ChatMessageList({
   bubbles,
   getBatch,
@@ -105,15 +124,15 @@ export function ChatMessageList({
   onRetry,
 }: ChatMessageListProps): ReactElement {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const merged = mergeBubbles(bubbles);
+  const merged = withOccurrenceKeys(mergeBubbles(bubbles), bubbleKeyBase);
 
   return (
     <ScrollArea autoScrollToBottom className={messageList} scrollRef={scrollRef}>
-      {merged.map((item, i) => {
+      {merged.map(({ item, key }, i) => {
         switch (item.type) {
           case 'user': {
             return (
-              <div className={bubbleUser} key={i}>
+              <div className={bubbleUser} key={key}>
                 {item.content}
               </div>
             );
@@ -125,7 +144,7 @@ export function ChatMessageList({
                 <ThinkingChain
                   id={item.id}
                   isStreaming={item.isStreaming ?? false}
-                  key={i}
+                  key={key}
                   rawText={item.rawText ?? item.content}
                   steps={item.steps ?? []}
                 />
@@ -135,7 +154,7 @@ export function ChatMessageList({
               <ThinkingChain
                 id={`legacy-thinking-${i}`}
                 isStreaming={false}
-                key={i}
+                key={key}
                 rawText={item.content}
                 steps={item.content ? item.content.split(/\n{2,}/).filter(Boolean) : []}
               />
@@ -147,22 +166,22 @@ export function ChatMessageList({
               <StreamdownBubble
                 content={item.content}
                 isStreaming={item.streaming ?? false}
-                key={i}
+                key={key}
               />
             );
           }
 
           case 'tool_call_group_view': {
-            return <ToolCallGroup id={item.id} items={item.items} key={i} />;
+            return <ToolCallGroup id={item.id} items={item.items} key={key} />;
           }
 
           case 'error': {
-            return <ErrorBubble key={i} message={item.message} onRetry={onRetry} />;
+            return <ErrorBubble key={key} message={item.message} onRetry={onRetry} />;
           }
 
           case 'diff_summary': {
             return (
-              <div className={bubbleTool} key={i}>
+              <div className={bubbleTool} key={key}>
                 Diff: {item.accepted} accepted, {item.rejected} rejected, {item.pending} pending
               </div>
             );
@@ -174,7 +193,7 @@ export function ChatMessageList({
             return (
               <DiffReviewBubble
                 batch={batch}
-                key={i}
+                key={key}
                 onAccept={onAcceptBatch}
                 onReject={onRejectBatch}
               />

@@ -24,7 +24,7 @@ import {
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $getNearestNodeFromDOMNode, HISTORY_MERGE_TAG, UNDO_COMMAND } from 'lexical';
 import { Ellipsis, ExternalLink, Trash2, Upload, Video } from 'lucide-react';
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useId, useMemo, useRef, useState } from 'react';
 
 import * as styles from './styles.css';
 import { VideoRenderer } from './VideoRenderer';
@@ -83,15 +83,22 @@ function VideoEditRendererInner({ src, poster, width, height }: VideoRendererPro
 
   const { apply, revert } = useLiveEdit(values, open, writeNode);
 
-  useEffect(() => {
-    if (!open) return;
-    setEditSrc(src);
-    setEditPoster(poster || '');
-  }, [open]);
-
-  useEffect(() => {
+  // An empty node always opens its editor.
+  const [prevSrc, setPrevSrc] = useState(src);
+  if (prevSrc !== src) {
+    setPrevSrc(src);
     if (!src) setOpen(true);
-  }, [src]);
+  }
+
+  // Re-seed the fields from the node each time the popover opens.
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (prevOpen !== open) {
+    setPrevOpen(open);
+    if (open) {
+      setEditSrc(src);
+      setEditPoster(poster || '');
+    }
+  }
 
   const handleDelete = useCallback(() => {
     const wrapper = wrapperRef.current;
@@ -118,28 +125,31 @@ function VideoEditRendererInner({ src, poster, width, height }: VideoRendererPro
       if (!file || !videoUpload) return;
       if (!file.type.startsWith('video/')) return;
 
-      setUploading(true);
-      const toastId = toast({ title: `Uploading ${file.name}…`, tone: 'loading' });
+      const upload = async () => {
+        setUploading(true);
+        const toastId = toast({ title: `Uploading ${file.name}…`, tone: 'loading' });
 
-      try {
-        const result = await videoUpload(file, {
-          onProgress: (percent) =>
-            updateToast(toastId, { title: `Uploading ${file.name} · ${Math.round(percent)}%` }),
-        });
-        setEditSrc(result.src);
-        apply({ src: result.src });
-        updateToast(toastId, { title: 'Video uploaded', tone: 'success', duration: 2400 });
-      } catch (err: unknown) {
-        console.error('[VideoEditRenderer]', err);
-        updateToast(toastId, {
-          title: 'Upload failed',
-          tone: 'error',
-          duration: 4000,
-          action: { label: 'Retry', onClick: () => void handleUploadFile(file) },
-        });
-      } finally {
-        setUploading(false);
-      }
+        try {
+          const result = await videoUpload(file, {
+            onProgress: (percent) =>
+              updateToast(toastId, { title: `Uploading ${file.name} · ${Math.round(percent)}%` }),
+          });
+          setEditSrc(result.src);
+          apply({ src: result.src });
+          updateToast(toastId, { title: 'Video uploaded', tone: 'success', duration: 2400 });
+        } catch (err: unknown) {
+          console.error('[VideoEditRenderer]', err);
+          updateToast(toastId, {
+            title: 'Upload failed',
+            tone: 'error',
+            duration: 4000,
+            action: { label: 'Retry', onClick: () => void upload() },
+          });
+        } finally {
+          setUploading(false);
+        }
+      };
+      await upload();
     },
     [apply, videoUpload],
   );

@@ -4,53 +4,18 @@ import { useState } from 'react';
 import { flag } from './focus';
 import { estimateTextWidth, formatChartValue } from './format';
 import type { ChartLayout } from './layout';
-import { rowColor, rowLabel, rowNumber, tint } from './layout';
+import { rowNumber, tint } from './layout';
 import { chartVars } from './palette.css';
 import { type PointEvents, pointOf, pointTarget } from './points';
+import type { SplitSegment } from './sizing';
+import {
+  SPLIT_BAR_H as BAR_H,
+  SPLIT_TOTAL_H as TOTAL_H,
+  splitHeight,
+  splitSegments,
+} from './sizing';
 import * as s from './styles.css';
 import type { ChartSpec } from './types';
-
-const TOTAL_H = 26;
-const BAR_H = 40;
-const GAP = 3;
-const LEADER_H = 36;
-
-interface Segment {
-  color: string;
-  i: number;
-  label: string;
-  pct: string;
-  w: number;
-  x: number;
-}
-
-function layoutSegments(spec: ChartSpec, width: number) {
-  const key = spec.series[0].key;
-  const values = spec.data.map((row) => Math.max(0, rowNumber(row, key) ?? 0));
-  const total = values.reduce((a, b) => a + b, 0);
-  const usable = width - GAP * (spec.data.length - 1);
-  let x = 0;
-  const segments: Segment[] = values.map((v, i) => {
-    const w = total ? Math.max(2, (v / total) * usable) : usable / values.length;
-    const seg = {
-      i,
-      x,
-      w,
-      color: rowColor(spec, i),
-      label: rowLabel(spec.data[i], spec.x),
-      pct: `${total ? ((v / total) * 100).toFixed(1) : '0'}%`,
-    };
-    x += w + GAP;
-    return seg;
-  });
-  const inside = (g: Segment) => g.w >= estimateTextWidth(`${g.label}  ${g.pct}`, 12.5) + 24;
-  return { total, segments, outside: segments.filter((g) => !inside(g)), inside };
-}
-
-export function splitHeight(spec: ChartSpec, layout: ChartLayout): number {
-  const { outside } = layoutSegments(spec, layout.width);
-  return TOTAL_H + BAR_H + (outside.length ? LEADER_H : 4);
-}
 
 export function SplitChart({
   spec,
@@ -63,16 +28,17 @@ export function SplitChart({
 }) {
   const { width: W } = layout;
   const H = splitHeight(spec, layout);
-  const { total, segments, outside, inside } = layoutSegments(spec, W);
+  const { total, segments, outside, inside } = splitSegments(spec, W);
   const barBottom = TOTAL_H + BAR_H;
+  const leaders: { g: SplitSegment; k: number; right: number; w: number }[] = [];
   let cursor = W;
-  const leaders = [...outside].reverse().map((g, k) => {
+  for (const [k, g] of [...outside].reverse().entries()) {
     const text = `${g.label} ${g.pct}`;
     const w = estimateTextWidth(text, 12);
     const right = Math.min(cursor, Math.max(w, g.x + g.w / 2 + w / 2));
     cursor = right - w - 16;
-    return { g, right, w, k };
-  });
+    leaders.push({ g, right, w, k });
+  }
   const clipId = `split-${W}`;
   const [hover, setHover] = useState<number | null>(null);
   const dim = (i: number) => flag(hover != null && hover !== i);

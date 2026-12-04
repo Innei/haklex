@@ -1,7 +1,16 @@
 import type { FC, MouseEvent as ReactMouseEvent, Ref } from 'react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
-import { computeSceneBounds, DARK_SCENE_FILTER, SceneContent } from './Scene';
+import { SceneContent } from './Scene';
+import { computeSceneBounds, DARK_SCENE_FILTER } from './scene-utils';
 import { SceneControls } from './SceneControls';
 import * as css from './styles.css';
 import type { Transform } from './transform';
@@ -51,10 +60,13 @@ export const InteractiveScene: FC<InteractiveSceneProps> = ({
   );
   const transformRef = useRef(transform);
   const sizeRef = useRef(size);
-  const pinnedRef = useRef(!!initialViewport);
-  const userInteractedRef = useRef(!!initialViewport);
-  const viewportListenerRef = useRef(onViewportChange);
-  viewportListenerRef.current = onViewportChange;
+  // `pinned` (an explicit initial viewport) keeps scene changes from re-enabling auto-fit.
+  const [pinned] = useState(() => !!initialViewport);
+  const [interacted, setInteracted] = useState(pinned);
+  const markInteracted = useCallback(() => setInteracted(true), []);
+  const notifyViewport = useEffectEvent((viewport: SceneViewport) => {
+    onViewportChange?.(viewport);
+  });
 
   const elements = useMemo(() => scene.elements.filter((el) => !el.isDeleted), [scene]);
   const bounds = useMemo(() => computeSceneBounds(elements), [elements]);
@@ -63,10 +75,10 @@ export const InteractiveScene: FC<InteractiveSceneProps> = ({
     transformRef.current = transform;
     sizeRef.current = size;
     if (!size.w || !size.h) return;
-    viewportListenerRef.current?.({ ...toViewport(transform), width: size.w, height: size.h });
+    notifyViewport({ ...toViewport(transform), width: size.w, height: size.h });
   }, [transform, size]);
 
-  useSceneFocus(ref, { bounds, elements, setTransform, sizeRef, transformRef, userInteractedRef });
+  useSceneFocus(ref, { bounds, elements, markInteracted, setTransform, sizeRef, transformRef });
 
   useLayoutEffect(() => {
     const node = containerRef.current;
@@ -101,40 +113,53 @@ export const InteractiveScene: FC<InteractiveSceneProps> = ({
 
   const fitToContent = useCallback(() => {
     setTransform(computeFit());
-    userInteractedRef.current = false;
+    setInteracted(false);
   }, [computeFit]);
 
-  useLayoutEffect(() => {
-    if (userInteractedRef.current) return;
-    if (!size.w || !size.h) return;
-    setTransform(computeFit());
-    if (preserveView) userInteractedRef.current = true;
-  }, [size, computeFit, preserveView]);
+  // Auto-fit whenever the container size, scene bounds or preserveView change, until the user
+  // takes over the view; with preserveView the first fit is kept.
+  const [fitInputs, setFitInputs] = useState({ size, bounds, preserveView });
+  if (
+    fitInputs.size !== size ||
+    fitInputs.bounds !== bounds ||
+    fitInputs.preserveView !== preserveView
+  ) {
+    setFitInputs({ size, bounds, preserveView });
+    if (!interacted && size.w && size.h) {
+      setTransform(computeFit());
+      if (preserveView) setInteracted(true);
+    }
+  }
 
-  useEffect(() => {
-    if (pinnedRef.current || preserveView) return;
-    userInteractedRef.current = false;
-  }, [scene, preserveView]);
+  // A new scene re-enables auto-fit for later size/bounds changes (checked after the fit above).
+  const [resetInputs, setResetInputs] = useState({ scene, preserveView });
+  if (resetInputs.scene !== scene || resetInputs.preserveView !== preserveView) {
+    setResetInputs({ scene, preserveView });
+    if (!pinned && !preserveView) setInteracted(false);
+  }
 
-  const zoomAt = useCallback((factor: number, anchorX: number, anchorY: number) => {
-    const t = transformRef.current;
-    const newS = Math.max(MIN_SCALE, Math.min(MAX_SCALE, t.s * factor));
-    const k = newS / t.s;
-    if (k === 1) return;
-    userInteractedRef.current = true;
-    setTransform({
-      s: newS,
-      tx: anchorX - (anchorX - t.tx) * k,
-      ty: anchorY - (anchorY - t.ty) * k,
-    });
-  }, []);
+  const zoomAt = useCallback(
+    (factor: number, anchorX: number, anchorY: number) => {
+      const t = transformRef.current;
+      const newS = Math.max(MIN_SCALE, Math.min(MAX_SCALE, t.s * factor));
+      const k = newS / t.s;
+      if (k === 1) return;
+      markInteracted();
+      setTransform({
+        s: newS,
+        tx: anchorX - (anchorX - t.tx) * k,
+        ty: anchorY - (anchorY - t.ty) * k,
+      });
+    },
+    [markInteracted],
+  );
 
   const gestures = useSceneGestures({
     containerRef,
+    markInteracted,
     mode,
     setTransform,
     transformRef,
-    userInteractedRef,
     wheelPan,
     zoomAt,
   });

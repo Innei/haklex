@@ -11,7 +11,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { UNDO_COMMAND } from 'lexical';
 import { CopyPlus, Download, Ellipsis, ExternalLink, Trash2 } from 'lucide-react';
 
-import { stopMouseDown } from './ToolbarButton';
+import { stopMouseDown } from './stop-mouse-down';
 import { useImageActions } from './useImageActions';
 
 interface ImageActionsMenuProps {

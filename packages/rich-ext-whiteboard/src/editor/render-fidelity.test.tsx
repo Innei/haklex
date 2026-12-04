@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Mounted } from '../../tests/harness';
 import { click, doubleClick, mountEditor } from '../../tests/harness';
 import { newLinearElement, newTextElement } from '../model/create';
-import { DARK_SCENE_FILTER, SceneContent } from '../scene/Scene';
+import { SceneContent } from '../scene/Scene';
+import { DARK_SCENE_FILTER } from '../scene/scene-utils';
 import { createWhiteboardStore } from './store';
 
 let mounted: Mounted | undefined;

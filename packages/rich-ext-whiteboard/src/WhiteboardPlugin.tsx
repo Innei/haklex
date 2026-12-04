@@ -1,10 +1,9 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { $insertNodes, COMMAND_PRIORITY_EDITOR, createCommand } from 'lexical';
+import { $insertNodes, COMMAND_PRIORITY_EDITOR } from 'lexical';
 import { useEffect } from 'react';
 
+import { INSERT_WHITEBOARD_COMMAND } from './whiteboard-commands';
 import { $createWhiteboardEditNode } from './WhiteboardEditNode';
-
-export const INSERT_WHITEBOARD_COMMAND = createCommand<string>('INSERT_WHITEBOARD');
 
 export function WhiteboardPlugin() {
   const [editor] = useLexicalComposerContext();

@@ -1,18 +1,13 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import type { LexicalEditor, LexicalNode } from 'lexical';
-import {
-  $createRangeSelection,
-  $exportNodeJSON,
-  $getNodeByKey,
-  $parseSerializedNode,
-  $setSelection,
-} from 'lexical';
+import type { LexicalEditor } from 'lexical';
+import { $getNodeByKey } from 'lexical';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import type { DocumentBlocks } from '../context/EditorBlockContext';
 import { useEditorBlock } from '../context/EditorBlockContext';
 import * as css from './inline-dnd.css';
+import { $insertAtDOMRange, moveInlineNodeBetweenEditors } from './inline-dnd-move';
 import { INLINE_DRAG_ATTR, INLINE_DRAG_MIME } from './inline-dnd-shared';
 
 interface ActiveInlineDrag {
@@ -73,29 +68,6 @@ function caretRect(range: Range): DOMRect | null {
   const container = range.startContainer;
   const el = container instanceof Element ? container : container.parentElement;
   return el ? el.getBoundingClientRect() : null;
-}
-
-function $insertAtDOMRange(node: LexicalNode, range: Range) {
-  const selection = $createRangeSelection();
-  selection.applyDOMRange(range);
-  $setSelection(selection);
-  selection.insertNodes([node]);
-}
-
-export function moveInlineNodeBetweenEditors(
-  source: LexicalEditor,
-  key: string,
-  target: LexicalEditor,
-  range: Range,
-): boolean {
-  const json = source.read(() => {
-    const node = $getNodeByKey(key);
-    return node ? $exportNodeJSON(node) : null;
-  });
-  if (!json) return false;
-  target.update(() => $insertAtDOMRange($parseSerializedNode(json), range), { discrete: true });
-  source.update(() => $getNodeByKey(key)?.remove(), { discrete: true, tag: 'history-merge' });
-  return true;
 }
 
 export function InlineDndPlugin() {

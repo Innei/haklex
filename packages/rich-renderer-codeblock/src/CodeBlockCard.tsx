@@ -41,11 +41,12 @@ export function CodeBlockCard({
     [lineCount],
   );
 
+  // A non-collapsible card never reports overflow; reset it as soon as
+  // collapsing is disabled so re-enabling starts from a fresh measurement.
+  if (!collapsible && isOverflow) setIsOverflow(false);
+
   useEffect(() => {
-    if (!collapsible) {
-      setIsOverflow(false);
-      return;
-    }
+    if (!collapsible) return;
 
     const el = scrollRef.current;
     if (!el) return;

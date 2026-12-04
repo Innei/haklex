@@ -29,6 +29,6 @@ describe('headless ImageNode', () => {
       }),
     );
 
-    expect(JSON.parse(JSON.stringify(state.toJSON())).root.children[0]).toEqual(image);
+    expect(structuredClone(state.toJSON()).root.children[0]).toEqual(image);
   });
 });

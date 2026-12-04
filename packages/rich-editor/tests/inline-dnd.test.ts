@@ -4,7 +4,7 @@ import { $createParagraphNode, $createTextNode, $getRoot, createEditor } from 'l
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { $createMentionNode, MentionNode } from '../src/nodes/MentionNode';
-import { moveInlineNodeBetweenEditors } from '../src/plugins/InlineDndPlugin';
+import { moveInlineNodeBetweenEditors } from '../src/plugins/inline-dnd-move';
 
 function mount(build: () => void) {
   const editor = createEditor({

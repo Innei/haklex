@@ -92,6 +92,7 @@ function TableRowColumnHandlesInner({ editor }: { editor: LexicalEditor }): Reac
   const [selectionKey, setSelectionKey] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [layout, setLayout] = useState<HandleLayout | null>(null);
+  const [measuredKey, setMeasuredKey] = useState<string | null>(null);
   const [frozenKey, setFrozenKey] = useState<string | null>(null);
   const [editable, setEditable] = useState(() => editor.isEditable());
 
@@ -99,6 +100,13 @@ function TableRowColumnHandlesInner({ editor }: { editor: LexicalEditor }): Reac
   const overHandlesRef = useRef(false);
 
   const activeKey = menuOpen ? frozenKey : (hoverKey ?? selectionKey);
+
+  // Measure when the active cell changes. The cells are Lexical-owned DOM, so
+  // their geometry is already current while this component renders.
+  if (measuredKey !== activeKey) {
+    setMeasuredKey(activeKey);
+    setLayout(activeKey ? measure(editor, activeKey) : null);
+  }
 
   const clearHideTimer = useCallback(() => {
     if (hideTimerRef.current) {
@@ -117,10 +125,6 @@ function TableRowColumnHandlesInner({ editor }: { editor: LexicalEditor }): Reac
   const remeasure = useCallback(() => {
     setLayout(activeKey ? measure(editor, activeKey) : null);
   }, [activeKey, editor]);
-
-  useEffect(() => {
-    remeasure();
-  }, [remeasure]);
 
   useEffect(() => {
     const rootElement = editor.getRootElement();

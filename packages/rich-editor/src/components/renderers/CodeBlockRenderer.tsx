@@ -4,6 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useColorScheme } from '../../context/ColorSchemeContext';
 import { useVariant } from '../../context/RendererConfigContext';
+import { occurrenceKeys } from '../../utils/occurrence-keys';
+
+interface HighlightResult {
+  code: string;
+  html: string;
+  language: string;
+  theme: 'dark' | 'light';
+}
 
 export interface CodeBlockRendererProps {
   code: string;
@@ -26,30 +34,34 @@ export function CodeBlockRenderer({
   const variant = useVariant();
   const showLineNumbers = showLineNumbersProp ?? (variant !== 'comment' && variant !== 'chat');
   const colorScheme = useColorScheme();
-  const [highlightedHtml, setHighlightedHtml] = useState<string | null>(null);
+  const theme = colorScheme === 'dark' ? 'dark' : 'light';
+  const [highlighted, setHighlighted] = useState<HighlightResult | null>(null);
+  const highlightedHtml =
+    highlighted?.code === code && highlighted.language === language && highlighted.theme === theme
+      ? highlighted.html
+      : null;
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     let cancelled = false;
-    setHighlightedHtml(null);
 
-    highlightCode(code, language, colorScheme === 'dark' ? 'dark' : 'light')
+    highlightCode(code, language, theme)
       .then((html: string) => {
         if (!cancelled) {
-          setHighlightedHtml(html);
+          setHighlighted({ code, language, theme, html });
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setHighlightedHtml(null);
+          setHighlighted(null);
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [code, language, colorScheme]);
+  }, [code, language, theme]);
 
   useEffect(() => {
     return () => clearTimeout(copyTimerRef.current);
@@ -100,13 +112,14 @@ export function CodeBlockRenderer({
   }
 
   const lines = code.split('\n');
+  const lineKeys = occurrenceKeys(lines);
   return (
     <div className={wrapperClass} style={gutterStyle}>
       {header}
       <pre>
         <code>
           {lines.map((line, i) => (
-            <span className="line" key={i}>
+            <span className="line" key={lineKeys[i]}>
               {line}
               {i < lines.length - 1 ? '\n' : ''}
             </span>

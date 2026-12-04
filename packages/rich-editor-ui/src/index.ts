@@ -1,5 +1,6 @@
 export type { ActionBarProps, ActionButtonProps } from './components/action-button';
-export { ActionBar, ActionButton, getActionButtonClassName } from './components/action-button';
+export { ActionBar, ActionButton } from './components/action-button';
+export { getActionButtonClassName } from './components/action-button/class-name';
 export type { AlertProps } from './components/alert';
 export { Alert } from './components/alert';
 export type { AnimatedTabsProps, Tab as AnimatedTabsTab } from './components/animated-tabs';
@@ -16,12 +17,10 @@ export type {
   CodeLanguage,
   HighlightColorScheme,
 } from './components/code-block';
-export {
-  CodeBlock,
-  codeLanguages,
-  highlightCode,
-  streamdownCodePlugin,
-} from './components/code-block';
+export { CodeBlock } from './components/code-block';
+export { highlightCode } from './components/code-block/highlight';
+export { codeLanguages } from './components/code-block/languages';
+export { streamdownCodePlugin } from './components/code-block/streamdown-plugin';
 export type {
   CollapsiblePanelProps,
   CollapsibleProps,
@@ -121,7 +120,9 @@ export { EditableGate } from './components/editable-gate';
 export type { FieldProps } from './components/field';
 export { Field } from './components/field';
 export type { KbdIcon, KbdPlatform, KbdProps, KeyDisplay } from './components/kbd';
-export { detectPlatform, Kbd, keyDisplay, parseShortcut, useKbdPlatform } from './components/kbd';
+export { Kbd } from './components/kbd';
+export { detectPlatform, keyDisplay, parseShortcut } from './components/kbd/keys';
+export { useKbdPlatform } from './components/kbd/use-kbd-platform';
 export type {
   ModalShellBodyProps,
   ModalShellFooterProps,
@@ -163,8 +164,8 @@ export {
   PopoverPositioner,
   PopoverTitle,
   PopoverTrigger,
-  usePopover,
 } from './components/popover';
+export { usePopover } from './components/popover/context';
 export { QuoteAttributionPlugin } from './components/quote-attribution';
 export type { ScrollAreaProps } from './components/scroll-area';
 export { ScrollArea } from './components/scroll-area';
@@ -195,9 +196,11 @@ export { Spinner } from './components/spinner';
 export type { StatusDotProps } from './components/status-dot';
 export { StatusDot } from './components/status-dot';
 export type { TextInputProps } from './components/text-input';
-export { TextInput, textInputClassName } from './components/text-input';
+export { TextInput } from './components/text-input';
+export { textInputClassName } from './components/text-input/class-name';
 export type { ToastItem, ToastOptions, ToastTone } from './components/toast';
-export { dismissToast, toast, ToastViewport, updateToast } from './components/toast';
+export { ToastViewport } from './components/toast';
+export { dismissToast, toast, updateToast } from './components/toast/store';
 export type {
   TooltipContentProps,
   TooltipPopupProps,
@@ -208,7 +211,6 @@ export type {
   TooltipTriggerProps,
 } from './components/tooltip';
 export {
-  createTooltipHandle,
   TooltipContent,
   TooltipPopup,
   TooltipPortal,
@@ -217,6 +219,7 @@ export {
   TooltipRoot,
   TooltipTrigger,
 } from './components/tooltip';
+export { createTooltipHandle } from './components/tooltip/handle';
 export type { ViewportGateProps } from './components/viewport-gate';
 export { ViewportGate } from './components/viewport-gate';
 export type { LiveApply } from './hooks/use-live-edit';

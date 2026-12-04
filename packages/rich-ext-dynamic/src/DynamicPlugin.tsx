@@ -1,13 +1,9 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { $insertNodes, COMMAND_PRIORITY_EDITOR, createCommand } from 'lexical';
+import { $insertNodes, COMMAND_PRIORITY_EDITOR } from 'lexical';
 import { useEffect } from 'react';
 
+import { INSERT_DYNAMIC_COMMAND } from './commands';
 import { $createDynamicEditNode } from './DynamicEditNode';
-import type { DynamicNodePayload } from './DynamicNode';
-
-export const INSERT_DYNAMIC_COMMAND = createCommand<Partial<DynamicNodePayload> | undefined>(
-  'INSERT_DYNAMIC',
-);
 
 export function DynamicPlugin() {
   const [editor] = useLexicalComposerContext();

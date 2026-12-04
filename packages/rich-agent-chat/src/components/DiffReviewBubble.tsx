@@ -3,6 +3,7 @@ import { computeDiff } from '@haklex/rich-diff-core';
 import type { ReactElement } from 'react';
 import { useMemo } from 'react';
 
+import { withOccurrenceKeys } from '../occurrence-keys';
 import * as css from './diff-review-bubble.css';
 
 const REVIEW_BATCH_STATUS_LABEL: Record<ReviewBatchStatus, string | undefined> = {
@@ -30,10 +31,14 @@ export function DiffReviewBubble({
   onAccept,
   onReject,
 }: DiffReviewBubbleProps): ReactElement {
-  const hunks = useMemo(
-    () => computeDiff(batch.baseSnapshot, batch.previewSnapshot),
-    [batch.baseSnapshot, batch.previewSnapshot],
-  );
+  const changedRows = useMemo(() => {
+    const rows = computeDiff(batch.baseSnapshot, batch.previewSnapshot).flatMap((hunk) => {
+      if (hunk.type === 'equal') return [];
+      const text = hunk.nodes.map(extractText).join('\n');
+      return text.trim() ? [{ type: hunk.type, text }] : [];
+    });
+    return withOccurrenceKeys(rows, (row) => `${row.type}:${row.text}`);
+  }, [batch.baseSnapshot, batch.previewSnapshot]);
 
   const isActionable = batch.status !== 'accepted' && batch.status !== 'rejected';
   const n = batch.entries.length;
@@ -62,22 +67,15 @@ export function DiffReviewBubble({
           </div>
         )}
       </div>
-      {hunks.map((hunk, i) => {
-        if (hunk.type === 'equal') return null;
-        const text = hunk.nodes.map(extractText).join('\n');
-        if (!text.trim()) return null;
-        const rowClass =
-          hunk.type === 'insert'
-            ? `${css.diffHunkRow} ${css.diffHunkInsert}`
-            : `${css.diffHunkRow} ${css.diffHunkDelete}`;
-        const prefix = hunk.type === 'insert' ? '+ ' : '- ';
-        return (
-          <div className={rowClass} key={i}>
-            {prefix}
-            {text}
-          </div>
-        );
-      })}
+      {changedRows.map(({ item: { type, text }, key }) => (
+        <div
+          className={`${css.diffHunkRow} ${type === 'insert' ? css.diffHunkInsert : css.diffHunkDelete}`}
+          key={key}
+        >
+          {type === 'insert' ? '+ ' : '- '}
+          {text}
+        </div>
+      ))}
     </div>
   );
 }

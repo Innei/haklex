@@ -4,6 +4,7 @@ import { use, useId } from 'react';
 import { SceneDarkContext, SceneExportContext, SceneHandFontContext } from './context';
 import { fontFamilyToCss, isHandFontFamily } from './fonts';
 import { freedrawOutline } from './freedraw';
+import { uniqueKeys } from './keys';
 import { RichTextBody } from './richtext/RichTextBody';
 import { RichTextSvgBody } from './richtext/RichTextSvgBody';
 import {
@@ -92,6 +93,7 @@ const PathSet: FC<{
   strokeWidth: number;
 }> = ({ drawable, fillColor, strokeColor, strokeWidth }) => {
   const opSets = drawableToOpSets(drawable);
+  const keys = uniqueKeys(opSets.map((set) => `${set.type}:${set.d}`));
   return (
     <>
       {opSets.map((set, i) => {
@@ -100,7 +102,7 @@ const PathSet: FC<{
             <path
               d={set.d}
               fill="none"
-              key={i}
+              key={keys[i]}
               stroke={strokeColor}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -114,7 +116,7 @@ const PathSet: FC<{
               d={set.d}
               fill={fillColor || 'none'}
               fillRule={EVENODD_SHAPES.has(drawable.shape) ? 'evenodd' : undefined}
-              key={i}
+              key={keys[i]}
               stroke="none"
             />
           );
@@ -124,7 +126,7 @@ const PathSet: FC<{
           <path
             d={set.d}
             fill="none"
-            key={i}
+            key={keys[i]}
             stroke={fillColor || strokeColor}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -334,6 +336,7 @@ const DEFAULT_LINE_HEIGHT = 1.25;
 const TextRender: FC<{ el: TextElement }> = ({ el }) => {
   const lineHeight = el.lineHeight ?? DEFAULT_LINE_HEIGHT;
   const lines = el.text.split('\n');
+  const lineKeys = uniqueKeys(lines);
   const fontSize = el.fontSize;
   const handFont = use(SceneHandFontContext);
   const family =
@@ -355,7 +358,7 @@ const TextRender: FC<{ el: TextElement }> = ({ el }) => {
       y={baseline}
     >
       {lines.map((line, i) => (
-        <tspan dy={i === 0 ? 0 : dy} key={i} x={ax}>
+        <tspan dy={i === 0 ? 0 : dy} key={lineKeys[i]} x={ax}>
           {line || ' '}
         </tspan>
       ))}

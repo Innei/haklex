@@ -14,7 +14,7 @@ import {
 } from '@haklex/rich-editor-ui';
 import { ImageIcon } from 'lucide-react';
 import type { KeyboardEvent, ReactElement, ReactNode, RefObject } from 'react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import * as styles from './styles.css';
 
@@ -41,7 +41,7 @@ export interface ImageInspectorProps {
 
 const UNSAFE_SRC_RE = /^(?:javascript\s*:|vbscript\s*:|data\s*:(?!image\/))/i;
 
-export function isSafeImageSrc(src: string): boolean {
+function isSafeImageSrc(src: string): boolean {
   return src.trim() !== '' && !UNSAFE_SRC_RE.test(src.trim());
 }
 
@@ -64,12 +64,16 @@ export function ImageInspector({
   const [src, setSrc] = useState(values.src);
   const { apply, revert } = useLiveEdit(values, open, onApply);
 
-  useEffect(() => {
-    if (!open) return;
-    setAltText(values.altText);
-    setCaption(values.caption);
-    setSrc(values.src);
-  }, [open]);
+  // Re-seed the fields from the node each time the inspector opens.
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (prevOpen !== open) {
+    setPrevOpen(open);
+    if (open) {
+      setAltText(values.altText);
+      setCaption(values.caption);
+      setSrc(values.src);
+    }
+  }
 
   const srcInvalid = !isSafeImageSrc(src);
   const initialFocus: RefObject<HTMLInputElement | null> | undefined =

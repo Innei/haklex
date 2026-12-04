@@ -4,6 +4,5 @@ import { CodeSnippetRenderer } from './CodeSnippetRenderer';
 
 export * from './augment';
 
-export { CodeSnippetRenderer };
+export { CodeSnippetRenderer, CodeSnippetRenderer as default };
 export type { CodeFile, CodeSnippetRendererProps } from './types';
-export default CodeSnippetRenderer;

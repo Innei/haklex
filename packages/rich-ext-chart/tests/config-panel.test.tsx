@@ -32,8 +32,15 @@ let current = '';
 
 function Harness({ initial }: { initial: string }) {
   const [spec, setSpec] = useState(initial);
-  current = spec;
-  return <ChartConfigPanel spec={spec} onChange={setSpec} />;
+  return (
+    <ChartConfigPanel
+      spec={spec}
+      onChange={(next) => {
+        current = next;
+        setSpec(next);
+      }}
+    />
+  );
 }
 
 async function mount(spec = SPEC) {

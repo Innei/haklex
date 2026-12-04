@@ -186,6 +186,22 @@ export class RecyclerModel {
       this.observer.observe(element);
     }
   }
+  /** Installs (or clears) the hook a slot runs before the pool releases it. */
+  setBeforeRelease(slot: Slot, beforeRelease: (() => void) | undefined) {
+    slot.beforeRelease = beforeRelease;
+  }
+  recordRender() {
+    this.renders++;
+  }
+  recordWidgetMount() {
+    this.widgetMounts++;
+  }
+  recordWidgetBind() {
+    this.widgetBinds++;
+  }
+  recordWidgetUnmount() {
+    this.widgetUnmounts++;
+  }
   commit(slot: Slot) {
     slot.committed = slot.generation;
     if (slot.active) this.queueMeasure(slot);

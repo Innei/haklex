@@ -35,7 +35,12 @@ function Section({
   );
 }
 
-function SpecTable({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
+interface SpecRow {
+  cells: ReactNode[];
+  key: string;
+}
+
+function SpecTable({ head, rows }: { head: string[]; rows: SpecRow[] }) {
   return (
     <table className="doc-table">
       <thead>
@@ -46,10 +51,10 @@ function SpecTable({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
         </tr>
       </thead>
       <tbody>
-        {rows.map((cells, i) => (
-          <tr key={i}>
-            {cells.map((cell, j) => (
-              <td key={j}>{cell}</td>
+        {rows.map((row) => (
+          <tr key={row.key}>
+            {head.map((column, j) => (
+              <td key={column}>{row.cells[j]}</td>
             ))}
           </tr>
         ))}
@@ -105,20 +110,29 @@ export function ComponentPage({ kind }: { kind: ComponentKind }) {
           <Section title="Keyboard">
             <SpecTable
               head={['Keys', 'Action']}
-              rows={demo.keyboard.map(([keys, action]) => [<kbd key={keys}>{keys}</kbd>, action])}
+              rows={demo.keyboard.map(([keys, action]) => ({
+                key: keys,
+                cells: [<kbd key={keys}>{keys}</kbd>, action],
+              }))}
             />
           </Section>
         )}
         <Section note="What each part should read from Quiet Ink." title="Anatomy">
           <SpecTable
             head={['Part', 'Spec', 'Token']}
-            rows={meta.anatomy.map((r) => [r.part, r.spec, <code key="t">{r.token}</code>])}
+            rows={meta.anatomy.map((r) => ({
+              key: r.part,
+              cells: [r.part, r.spec, <code key="t">{r.token}</code>],
+            }))}
           />
         </Section>
         <Section note={`Exports from @haklex/${meta.packageName}.`} title="Parts">
           <SpecTable
             head={['Export', 'Props worth knowing']}
-            rows={meta.parts.map((r) => [<code key="n">{r.name}</code>, r.props])}
+            rows={meta.parts.map((r) => ({
+              key: r.name,
+              cells: [<code key="n">{r.name}</code>, r.props],
+            }))}
           />
         </Section>
         <Section

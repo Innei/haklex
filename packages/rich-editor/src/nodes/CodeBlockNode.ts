@@ -11,7 +11,7 @@ import { Code } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { createElement } from 'react';
 
-import { createRendererDecoration } from '../components/RendererWrapper';
+import { createRendererDecoration } from '../components/renderer-decoration';
 import { CODE_BLOCK_NODE_KEY } from '../types/renderer-keys';
 import type { CommandItemConfig } from '../types/slash-menu';
 

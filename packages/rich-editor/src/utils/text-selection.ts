@@ -11,7 +11,7 @@ import {
   $setSelection,
 } from 'lexical';
 
-import { blockIdState } from '../plugins/BlockIdPlugin';
+import { blockIdState } from '../plugins/block-id-state';
 import { $getRootBlock, $getTextOffsetInBlock, $resolveSelectionPoint } from './comment-anchor';
 
 export { TEXT_SELECTION_HIGHLIGHT_NAME } from './text-selection-constants';

@@ -19,7 +19,9 @@ export const LinearHandles: FC<{ store: WhiteboardStore }> = ({ store }) => {
       end: i === 0 || i === all.length - 1,
     }))
     .filter(({ end }) => end || !el.elbowed);
-  const mids = el.elbowed ? [] : getMidpoints(el).map((p) => sceneToScreen(p, state.viewport));
+  const mids = el.elbowed
+    ? []
+    : getMidpoints(el).map((p, segment) => ({ segment, p: sceneToScreen(p, state.viewport) }));
   const segments = el.elbowed
     ? getElbowSegmentHandles(el).map((h) => ({
         ...h,
@@ -28,14 +30,14 @@ export const LinearHandles: FC<{ store: WhiteboardStore }> = ({ store }) => {
     : [];
   return (
     <g data-linear-handles>
-      {mids.map(([x, y], i) => (
+      {mids.map(({ segment, p: [x, y] }) => (
         <circle
           cx={x}
           cy={y}
-          data-midpoint={i}
+          data-midpoint={segment}
           fill={css.accentStroke}
           fillOpacity={0.25}
-          key={`m${i}`}
+          key={`m${segment}`}
           r={3.5}
         />
       ))}

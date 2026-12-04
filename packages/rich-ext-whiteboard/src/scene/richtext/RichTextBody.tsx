@@ -5,7 +5,8 @@ import { RICHTEXT_PADDING } from '../../model/richtext';
 import { SceneHandFontContext } from '../context';
 import { fontFamilyToCss, isHandFontFamily } from '../fonts';
 import type { RichTextElement } from '../types';
-import { RICHTEXT_BASE_STYLE, RichTextContent } from './RichTextContent';
+import { RICHTEXT_BASE_STYLE } from './base-style';
+import { RichTextContent } from './RichTextContent';
 
 const XHTML_NS = { xmlns: 'http://www.w3.org/1999/xhtml' } as Record<string, string>;
 

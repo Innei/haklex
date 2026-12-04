@@ -60,10 +60,10 @@ describe('renderer custom scroll container', () => {
       vi.spyOn(document, 'elementFromPoint').mockReturnValue(null);
       const estimated: string[] = [];
       function Fixture() {
-        const viewport = useRef<HTMLDivElement>(null);
+        const viewportRef = useRef<HTMLDivElement>(null);
         const options = useMemo(
           () => ({
-            scrollContainer: viewport,
+            scrollContainer: viewportRef,
             overscan: 0,
             estimateBlockHeight: (block: { type: string }) => {
               if (!['paragraph', 'heading'].includes(block.type))
@@ -82,7 +82,7 @@ describe('renderer custom scroll container', () => {
           [options],
         );
         return (
-          <div data-viewport="" ref={viewport}>
+          <div data-viewport="" ref={viewportRef}>
             <Renderer
               value={value}
               variant="note"

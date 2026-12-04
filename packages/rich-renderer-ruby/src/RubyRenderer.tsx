@@ -16,5 +16,3 @@ export function RubyRenderer({ reading, children }: RubyRendererProps) {
     </ruby>
   );
 }
-
-export default RubyRenderer;

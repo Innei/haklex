@@ -79,14 +79,14 @@ function mountDecorator() {
   const context = createLexicalComposerContext(null, null);
   act(() =>
     root.render(
-      <LexicalComposerContext.Provider value={[editor, context]}>
+      <LexicalComposerContext value={[editor, context]}>
         <ChatEditDecorator
           messages={editor.read(() => node.getMessages())}
           nodeKey={nodeKey}
           participants={editor.read(() => node.getParticipants())}
           variant="user-agent"
         />
-      </LexicalComposerContext.Provider>,
+      </LexicalComposerContext>,
     ),
   );
 }

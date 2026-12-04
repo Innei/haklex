@@ -20,28 +20,31 @@ function hasImageData(dataTransfer: DataTransfer | null): boolean {
   return [...dataTransfer.items].some((item) => item.type.startsWith('image/'));
 }
 
+interface UrlPreviewResult {
+  state: UrlState;
+  url: string;
+}
+
 function useUrlPreview(url: string): UrlState {
-  const [state, setState] = useState<UrlState>({ status: 'idle' });
+  // Only the asynchronous load outcome is state; idle/error/loading derive from the url itself.
+  const [result, setResult] = useState<UrlPreviewResult | null>(null);
+  const trimmed = url.trim();
+  const valid = trimmed !== '' && isSafeImageUrl(trimmed);
 
   useEffect(() => {
-    const trimmed = url.trim();
-    if (!trimmed) {
-      setState({ status: 'idle' });
-      return;
-    }
-    if (!isSafeImageUrl(trimmed)) {
-      setState({ message: 'Unsupported URL scheme', status: 'error' });
-      return;
-    }
-    setState({ status: 'loading' });
+    if (!valid) return;
     let active = true;
     const timer = setTimeout(() => {
       loadImageByUrl(trimmed).then(
         ({ height, width }) => {
-          if (active) setState({ height, status: 'loaded', width });
+          if (active) setResult({ url, state: { height, status: 'loaded', width } });
         },
         () => {
-          if (active) setState({ message: 'Could not load this image URL', status: 'error' });
+          if (active)
+            setResult({
+              url,
+              state: { message: 'Could not load this image URL', status: 'error' },
+            });
         },
       );
     }, PREVIEW_DEBOUNCE_MS);
@@ -49,9 +52,11 @@ function useUrlPreview(url: string): UrlState {
       active = false;
       clearTimeout(timer);
     };
-  }, [url]);
+  }, [trimmed, url, valid]);
 
-  return state;
+  if (!trimmed) return { status: 'idle' };
+  if (!valid) return { message: 'Unsupported URL scheme', status: 'error' };
+  return result?.url === url ? result.state : { status: 'loading' };
 }
 
 export interface ImageDialogSourceProps {

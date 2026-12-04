@@ -11,8 +11,8 @@ import { ImageIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { createElement } from 'react';
 
+import { createRendererDecoration } from '../components/renderer-decoration';
 import { ImageRenderer } from '../components/renderers/ImageRenderer';
-import { createRendererDecoration } from '../components/RendererWrapper';
 import { OPEN_IMAGE_UPLOAD_DIALOG_COMMAND } from '../plugins/image-upload-command';
 import { IMAGE_NODE_KEY } from '../types/renderer-keys';
 import type { CommandItemConfig } from '../types/slash-menu';

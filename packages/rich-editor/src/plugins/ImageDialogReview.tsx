@@ -14,19 +14,19 @@ interface ImageInfo {
 
 function useFileImageInfo(file: File): { failed: boolean; info: ImageInfo | null } {
   const [info, setInfo] = useState<ImageInfo | null>(null);
-  const [failed, setFailed] = useState(false);
+  // The file whose decode failed; a new file starts out not failed.
+  const [failedFile, setFailedFile] = useState<File | null>(null);
 
   useEffect(() => {
     if (typeof URL.createObjectURL !== 'function') return;
     const url = URL.createObjectURL(file);
     let active = true;
-    setFailed(false);
     const image = new Image();
     image.onload = () => {
       if (active) setInfo({ height: image.naturalHeight, url, width: image.naturalWidth });
     };
     image.onerror = () => {
-      if (active) setFailed(true);
+      if (active) setFailedFile(file);
     };
     image.src = url;
     return () => {
@@ -35,7 +35,7 @@ function useFileImageInfo(file: File): { failed: boolean; info: ImageInfo | null
     };
   }, [file]);
 
-  return { failed, info };
+  return { failed: failedFile === file, info };
 }
 
 interface RowActionsProps {

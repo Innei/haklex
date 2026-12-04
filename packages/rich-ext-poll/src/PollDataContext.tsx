@@ -1,17 +1,9 @@
 import type { ReactNode } from 'react';
-import { createContext, use, useMemo } from 'react';
+import { useMemo } from 'react';
 
+import type { PollDataContextValue } from './poll-data-context';
+import { PollDataContext } from './poll-data-context';
 import type { PollDataAdapter, PollState } from './types';
-
-interface PollDataContextValue {
-  adapter: PollDataAdapter | null;
-  initialStates: Record<string, PollState>;
-}
-
-const PollDataContext = createContext<PollDataContextValue>({
-  adapter: null,
-  initialStates: {},
-});
 
 export interface PollDataProviderProps {
   adapter: PollDataAdapter;
@@ -24,13 +16,5 @@ export function PollDataProvider({ adapter, initialStates, children }: PollDataP
     () => ({ adapter, initialStates: initialStates ?? {} }),
     [adapter, initialStates],
   );
-  return <PollDataContext.Provider value={value}>{children}</PollDataContext.Provider>;
-}
-
-export function usePollDataAdapter(): PollDataAdapter | null {
-  return use(PollDataContext).adapter;
-}
-
-export function useInitialPollState(pollId: string): PollState | undefined {
-  return use(PollDataContext).initialStates[pollId];
+  return <PollDataContext value={value}>{children}</PollDataContext>;
 }

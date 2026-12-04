@@ -85,13 +85,13 @@ export function ExcalidrawDetail() {
     delta: {},
   }));
 
-  const [WhiteboardEditRenderer, setEditRenderer] =
+  const [WhiteboardEditRenderer, setWhiteboardEditRenderer] =
     useState<FC<WhiteboardEditRendererProps> | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   if (!loaded) {
     import('@haklex/rich-ext-whiteboard').then((mod) => {
-      setEditRenderer(() => mod.WhiteboardEditRenderer);
+      setWhiteboardEditRenderer(() => mod.WhiteboardEditRenderer);
       setLoaded(true);
     });
   }

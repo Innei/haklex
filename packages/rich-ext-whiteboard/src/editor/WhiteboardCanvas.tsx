@@ -2,7 +2,8 @@ import type { FC, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import type { Point } from '../model/geometry';
-import { DARK_SCENE_FILTER, SceneContent } from '../scene/Scene';
+import { SceneContent } from '../scene/Scene';
+import { DARK_SCENE_FILTER } from '../scene/scene-utils';
 import type { ExcalidrawElement, ExcalidrawScene } from '../scene/types';
 import { copySelection, cutSelection, pasteFromClipboard } from './clipboard-actions';
 import * as css from './editor.css';

@@ -1,17 +1,18 @@
 import { useMemo, useState } from 'react';
 
 import { BarChart } from './BarChart';
-import { BeeswarmChart, beeswarmHeight } from './BeeswarmChart';
+import { BeeswarmChart } from './BeeswarmChart';
 import { ChartErrorCard } from './ChartErrorCard';
 import { ChartFocusContext, dimmedBy, flag, groupFocus, seriesFocus, useChartFocus } from './focus';
 import { formatChartValue } from './format';
-import { HBarChart, hbarHeight } from './HBarChart';
+import { HBarChart } from './HBarChart';
 import type { ChartLayout } from './layout';
 import {
   COMPACT_LAYOUT,
   describeChart,
   groupColor,
   groupNames,
+  rowKeys,
   rowLabel,
   rowNumber,
   seriesColor,
@@ -19,18 +20,29 @@ import {
   WIDE_LAYOUT,
 } from './layout';
 import { LineChart } from './LineChart';
-import { PieChart, pieHeight } from './PieChart';
+import { PieChart } from './PieChart';
 import type { PointEvents } from './points';
-import { RadarChart, radarHeight } from './RadarChart';
+import { RadarChart } from './RadarChart';
 import { ScatterChart } from './ScatterChart';
-import { SlopeChart, slopeHeight } from './SlopeChart';
-import { SplitChart, splitHeight } from './SplitChart';
+import {
+  beeswarmHeight,
+  hbarHeight,
+  pieHeight,
+  radarHeight,
+  slopeHeight,
+  splitHeight,
+  sunburstHeight,
+  treemapHeight,
+  waffleHeight,
+} from './sizing';
+import { SlopeChart } from './SlopeChart';
+import { SplitChart } from './SplitChart';
 import * as s from './styles.css';
-import { SunburstChart, sunburstHeight } from './SunburstChart';
-import { TreemapChart, treemapHeight } from './TreemapChart';
+import { SunburstChart } from './SunburstChart';
+import { TreemapChart } from './TreemapChart';
 import type { ChartSpec } from './types';
 import { parseChartSource, validateChartSpec } from './validate';
-import { WaffleChart, waffleHeight } from './WaffleChart';
+import { WaffleChart } from './WaffleChart';
 
 export type ChartViewMode = 'chart' | 'table';
 
@@ -147,6 +159,7 @@ function ChartKey({ spec, compact }: { spec: ChartSpec; compact: boolean }) {
 
 function ChartTable({ spec }: { spec: ChartSpec }) {
   const format = { ...spec.format, compact: false };
+  const keys = rowKeys(spec);
   return (
     <table className={s.table}>
       <thead>
@@ -162,7 +175,7 @@ function ChartTable({ spec }: { spec: ChartSpec }) {
       </thead>
       <tbody>
         {spec.data.map((row, i) => (
-          <tr key={i}>
+          <tr key={keys[i]}>
             {spec.group && <td>{rowLabel(row, spec.group)}</td>}
             <td>{rowLabel(row, spec.x)}</td>
             {spec.series.map((se) => (

@@ -2,7 +2,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { $getRoot, $nodesOfType, $parseSerializedNode } from 'lexical';
 import { useEffect, useRef, useState } from 'react';
 
-import { FootnoteDefinitionsProvider } from '../context/FootnoteDefinitionsContext';
+import { FootnoteDefinitionsProvider } from '../context/FootnoteDefinitionsProvider';
 import { FootnoteNode } from '../nodes/FootnoteNode';
 import { FootnoteSectionNode } from '../nodes/FootnoteSectionNode';
 

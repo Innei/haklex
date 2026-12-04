@@ -19,6 +19,7 @@ import { CommitInput } from './CommitInput';
 import * as s from './config.css';
 import type { ChartDraft } from './spec-edit';
 import { addSeries, dataFields, patchDraft, removeSeries, renameField } from './spec-edit';
+import { useStableKeys } from './useStableKeys';
 
 const TYPE_ITEMS: { label: string; value: ChartType }[] = [
   { value: 'bar', label: 'Bar' },
@@ -44,6 +45,7 @@ export function SetupTab({ draft, onChange }: ChartTabProps) {
   const id = useId();
   const seriesKeys = new Set(draft.series.map((series) => series.key));
   const fields = dataFields(draft).filter((name) => name === draft.x || !seriesKeys.has(name));
+  const seriesRows = useStableKeys(draft.series.length);
   const xOptions = draft.x && !fields.includes(draft.x) ? [draft.x, ...fields] : fields;
 
   return (
@@ -131,13 +133,26 @@ export function SetupTab({ draft, onChange }: ChartTabProps) {
       <div className={s.field}>
         <span className={s.fieldLabel}>Series</span>
         {draft.series.map((series, index) => (
-          <SeriesRow draft={draft} index={index} key={index} series={series} onChange={onChange} />
+          <SeriesRow
+            draft={draft}
+            index={index}
+            key={seriesRows.keys[index]}
+            series={series}
+            onChange={onChange}
+            onRemove={() => {
+              seriesRows.remove(index);
+              onChange(removeSeries(draft, series.key));
+            }}
+          />
         ))}
         <ActionButton
           disabled={draft.series.length >= CHART_PALETTE_SIZE}
           size="md"
           variant="outline"
-          onClick={() => onChange(addSeries(draft))}
+          onClick={() => {
+            seriesRows.append();
+            onChange(addSeries(draft));
+          }}
         >
           <Plus />
           Add series
@@ -149,10 +164,11 @@ export function SetupTab({ draft, onChange }: ChartTabProps) {
 
 interface SeriesRowProps extends ChartTabProps {
   index: number;
+  onRemove: () => void;
   series: ChartSeries;
 }
 
-function SeriesRow({ draft, index, series, onChange }: SeriesRowProps) {
+function SeriesRow({ draft, index, series, onChange, onRemove }: SeriesRowProps) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const n = index + 1;
   const color = series.color ?? n;
@@ -201,7 +217,7 @@ function SeriesRow({ draft, index, series, onChange }: SeriesRowProps) {
           aria-label={`Remove series ${n}`}
           disabled={draft.series.length <= 1}
           size="md"
-          onClick={() => onChange(removeSeries(draft, series.key))}
+          onClick={onRemove}
         >
           <X />
         </ActionButton>

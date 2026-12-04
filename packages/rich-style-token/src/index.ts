@@ -1,13 +1,8 @@
 export type { ThemeTokens } from './create-theme-style';
 export { createThemeStyle } from './create-theme-style';
-export type { PortalTheme } from './portal-theme';
-export {
-  PortalContainerProvider,
-  PortalThemeProvider,
-  PortalThemeWrapper,
-  usePortalContainer,
-  usePortalTheme,
-} from './portal-theme';
+export type { PortalTheme } from './portal-context';
+export { PortalContainerProvider, usePortalContainer, usePortalTheme } from './portal-context';
+export { PortalThemeProvider, PortalThemeWrapper } from './portal-theme';
 export {
   articleLayout,
   chatLayout,

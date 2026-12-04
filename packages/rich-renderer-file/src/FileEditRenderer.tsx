@@ -21,13 +21,14 @@ import {
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $createParagraphNode, $getNodeByKey, HISTORY_MERGE_TAG, UNDO_COMMAND } from 'lexical';
 import { Paperclip } from 'lucide-react';
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 
 import { FileActionsMenu } from './FileActionsMenu';
 import { FileCardContent, FileChipContent, FileRenderer } from './FileRenderer';
-import { FileReplaceButton, useFileReplace } from './FileReplaceButton';
+import { FileReplaceButton } from './FileReplaceButton';
 import { FileUploadCard } from './FileUploadCard';
 import * as styles from './styles.css';
+import { useFileReplace } from './useFileReplace';
 
 const DISPLAY_ITEMS: { label: string; value: FileDisplay }[] = [
   { value: 'block', label: 'Block' },
@@ -78,9 +79,12 @@ function FileEditRendererInner({
   );
   const { apply, revert } = useLiveEdit(values, open, applyName);
 
-  useEffect(() => {
+  // Re-seed the name field from the node each time the popover opens.
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (prevOpen !== open) {
+    setPrevOpen(open);
     if (open) setEditName(name);
-  }, [open]);
+  }
 
   const handleDelete = useCallback(() => {
     editor.update(() => {

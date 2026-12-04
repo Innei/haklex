@@ -1,15 +1,20 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 export function Lines({ widths, strongFirst }: { strongFirst?: boolean; widths: string[] }) {
+  const seen = new Map<string, number>();
   return (
     <div className="sk-stack">
-      {widths.map((w, i) => (
-        <div
-          className={strongFirst && i === 0 ? 'sk-line sk-line-strong' : 'sk-line'}
-          key={`${w}-${i}`}
-          style={{ width: w }}
-        />
-      ))}
+      {widths.map((w, i) => {
+        const occurrence = (seen.get(w) ?? 0) + 1;
+        seen.set(w, occurrence);
+        return (
+          <div
+            className={strongFirst && i === 0 ? 'sk-line sk-line-strong' : 'sk-line'}
+            key={`${w}#${occurrence}`}
+            style={{ width: w }}
+          />
+        );
+      })}
     </div>
   );
 }

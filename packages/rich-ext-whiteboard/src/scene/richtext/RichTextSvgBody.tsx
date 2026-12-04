@@ -15,6 +15,7 @@ import { childIndent, hasBlockChildren, richTextFont } from '../../model/richtex
 import { wrapText } from '../../model/text-layout';
 import { SceneHandFontContext } from '../context';
 import { fontFamilyToCss, isHandFontFamily } from '../fonts';
+import { uniqueKeys } from '../keys';
 import type { FontFamilyId, RichTextElement } from '../types';
 
 const BASELINE_RATIO = 0.8;
@@ -45,6 +46,7 @@ function drawBlock(
   const font = richTextFont(node, fontFamilyId);
   const indent = childIndent(node);
   const lines = wrapText(richTextPlainText(node), font, Math.max(1, width - indent)).split('\n');
+  const lineKeys = uniqueKeys(lines);
   const step = fontSizeOf(font) * lineHeight;
   const top = cursor.y;
   const baseline = top + (step - fontSize) / 2 + fontSize * BASELINE_RATIO;
@@ -86,7 +88,7 @@ function drawBlock(
       y={baseline}
     >
       {lines.map((line, i) => (
-        <tspan dy={i === 0 ? 0 : step} key={i} x={x + indent}>
+        <tspan dy={i === 0 ? 0 : step} key={lineKeys[i]} x={x + indent}>
           {line || ' '}
         </tspan>
       ))}

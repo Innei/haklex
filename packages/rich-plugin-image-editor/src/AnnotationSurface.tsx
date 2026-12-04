@@ -1,7 +1,7 @@
 import type { AnnotationState, MarkerBaseEditor } from '@markerjs/markerjs3';
 import { MarkerArea, TextMarkerEditor } from '@markerjs/markerjs3';
 import type { FC, RefObject } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type { AnnotationTool } from './annotation';
 import { MARKER_TYPE_BY_TOOL } from './annotation';
@@ -44,37 +44,39 @@ export const AnnotationSurface: FC<AnnotationSurfaceProps> = ({
   const [ready, setReady] = useState(false);
 
   const settingsRef = useRef({ strokeColor, strokeWidth, tool });
-  settingsRef.current = { strokeColor, strokeWidth, tool };
-
   const callbacksRef = useRef({ onDecodeError, onHistoryChange });
-  callbacksRef.current = { onDecodeError, onHistoryChange };
 
   const styleEditorRef = useRef((editor: MarkerBaseEditor, isNew: boolean) => {
     void editor;
     void isNew;
   });
-  styleEditorRef.current = (editor: MarkerBaseEditor, isNew: boolean) => {
-    const settings = settingsRef.current;
-    if (settings.tool === 'cover') {
-      editor.fillColor = settings.strokeColor;
-    } else if (editor.is(TextMarkerEditor)) {
-      editor.color = settings.strokeColor;
-      if (isNew && settings.tool === 'counter') {
-        editor.marker.text = String(counterRef.current);
-      }
-    } else {
-      editor.strokeColor = settings.strokeColor;
-      editor.strokeWidth = settings.strokeWidth;
-    }
-  };
 
   const armRef = useRef(() => {});
-  armRef.current = () => {
-    const area = areaRef.current;
-    if (!area) return;
-    const editor = area.createMarker(MARKER_TYPE_BY_TOOL[settingsRef.current.tool]);
-    if (editor) styleEditorRef.current(editor, true);
-  };
+
+  useLayoutEffect(() => {
+    settingsRef.current = { strokeColor, strokeWidth, tool };
+    callbacksRef.current = { onDecodeError, onHistoryChange };
+    styleEditorRef.current = (editor: MarkerBaseEditor, isNew: boolean) => {
+      const settings = settingsRef.current;
+      if (settings.tool === 'cover') {
+        editor.fillColor = settings.strokeColor;
+      } else if (editor.is(TextMarkerEditor)) {
+        editor.color = settings.strokeColor;
+        if (isNew && settings.tool === 'counter') {
+          editor.marker.text = String(counterRef.current);
+        }
+      } else {
+        editor.strokeColor = settings.strokeColor;
+        editor.strokeWidth = settings.strokeWidth;
+      }
+    };
+    armRef.current = () => {
+      const area = areaRef.current;
+      if (!area) return;
+      const editor = area.createMarker(MARKER_TYPE_BY_TOOL[settingsRef.current.tool]);
+      if (editor) styleEditorRef.current(editor, true);
+    };
+  });
 
   useEffect(() => {
     const container = containerRef.current;
@@ -105,6 +107,13 @@ export const AnnotationSurface: FC<AnnotationSurfaceProps> = ({
     // Track the gesture so deselect-triggered re-arms wait for pointer release.
     let pointerActive = false;
     let armPending = false;
+    let armTimer: number | undefined;
+    const scheduleArm = () => {
+      // tryArm is a no-op once a marker is armed, so a pending re-arm can be
+      // replaced instead of queued.
+      window.clearTimeout(armTimer);
+      armTimer = window.setTimeout(tryArm, 0);
+    };
     const tryArm = () => {
       if (disposed) return;
       if (area.currentMarkerEditor || area.selectedMarkerEditors.length > 0) return;
@@ -122,7 +131,7 @@ export const AnnotationSurface: FC<AnnotationSurfaceProps> = ({
       if (!armPending) return;
       armPending = false;
       // markerjs3's own window pointerup handler must finish first.
-      setTimeout(tryArm, 0);
+      scheduleArm();
     };
     container.addEventListener('pointerdown', handlePointerDown, true);
     window.addEventListener('pointerup', handlePointerRelease);
@@ -130,7 +139,7 @@ export const AnnotationSurface: FC<AnnotationSurfaceProps> = ({
 
     const handleDeselect = () => {
       if (!TEXT_TOOLS.has(settingsRef.current.tool)) return;
-      setTimeout(tryArm, 0);
+      scheduleArm();
     };
 
     img
@@ -157,6 +166,12 @@ export const AnnotationSurface: FC<AnnotationSurfaceProps> = ({
       });
 
     return () => {
+      window.clearTimeout(armTimer);
+      area.removeEventListener('markercreate', handleCreate);
+      area.removeEventListener('markerchange', sync);
+      area.removeEventListener('markerdelete', sync);
+      area.removeEventListener('areastatechange', sync);
+      area.removeEventListener('markerdeselect', handleDeselect);
       disposed = true;
       container.removeEventListener('pointerdown', handlePointerDown, true);
       window.removeEventListener('pointerup', handlePointerRelease);

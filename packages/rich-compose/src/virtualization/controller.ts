@@ -192,6 +192,13 @@ export class RendererRecycler {
       ?.querySelectorAll('details')
       .forEach((panel, index) => (panel.open = saved?.[index] ?? defaults[index] ?? false));
   }
+  /** Commit a rendered slot: mount its portal host, bind or invalidate it, set its release hook. */
+  commitSlot(slot: Slot, host: HTMLElement, mounted: boolean) {
+    this.mount(slot, host);
+    if (mounted) this.bind(slot);
+    else slot.committed = -1;
+    slot.beforeRelease = () => this.capturePanels(slot);
+  }
   private get leadingMargin() {
     return this.metrics.get(this.rows[0]?.id)?.top ?? 0;
   }

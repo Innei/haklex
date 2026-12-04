@@ -8,14 +8,13 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactElement } from 'react';
-import { useSyncExternalStore } from 'react';
 
 import type { KbdIcon, KbdPlatform } from './keys';
-import { detectPlatform, keyDisplay, parseShortcut } from './keys';
+import { keyDisplay, parseShortcut } from './keys';
 import * as css from './styles.css';
+import { useKbdPlatform } from './use-kbd-platform';
 
 export type { KbdIcon, KbdPlatform, KeyDisplay } from './keys';
-export { detectPlatform, keyDisplay, parseShortcut } from './keys';
 
 export interface KbdProps {
   className?: string;
@@ -36,15 +35,6 @@ const icons: Record<KbdIcon, LucideIcon> = {
   right: ArrowRight,
 };
 
-const subscribe = () => () => {};
-const clientPlatform = () =>
-  detectPlatform(typeof navigator === 'undefined' ? undefined : navigator);
-const serverPlatform = (): KbdPlatform => 'other';
-
-export function useKbdPlatform(): KbdPlatform {
-  return useSyncExternalStore(subscribe, clientPlatform, serverPlatform);
-}
-
 export function Kbd({
   className,
   keys,
@@ -55,7 +45,13 @@ export function Kbd({
   const detected = useKbdPlatform();
   const resolved = platform ?? detected;
   const list = typeof keys === 'string' ? parseShortcut(keys) : keys;
-  const displays = list.map((key) => keyDisplay(key, resolved));
+  const seen = new Map<string, number>();
+  const displays = list.map((key) => {
+    const display = keyDisplay(key, resolved);
+    const occurrence = seen.get(display.name) ?? 0;
+    seen.set(display.name, occurrence + 1);
+    return { ...display, key: `${display.name}-${occurrence}` };
+  });
   const iconSize = size === 'sm' ? 11 : 12;
   const capClass = `${css.cap} ${css.size[size]} ${css.tone[tone]}`;
 
@@ -64,10 +60,10 @@ export function Kbd({
       <span className={css.visuallyHidden} data-slot="kbd-label">
         {displays.map((d) => d.name).join(' ')}
       </span>
-      {displays.map((d, i) => {
+      {displays.map((d) => {
         const Icon = d.icon ? icons[d.icon] : undefined;
         return (
-          <kbd aria-hidden="true" className={capClass} key={`${d.name}-${i}`}>
+          <kbd aria-hidden="true" className={capClass} key={d.key}>
             {Icon ? (
               <Icon
                 className={d.icon === 'delete' ? `${css.icon} ${css.mirrored}` : css.icon}

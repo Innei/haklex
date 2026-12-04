@@ -74,7 +74,7 @@ export function ImageDialog({
   const [inserting, setInserting] = useState(false);
   const [keepOriginal, setKeepOriginal] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const detections = useRef(new Map<string, Promise<GpsInfo | null>>());
+  const detectionsRef = useRef(new Map<string, Promise<GpsInfo | null>>());
   const privacy = editor?.privacy;
   const copy = imageDialogCopy(mode, step === 'review' ? rows.length : 1);
   const dirty =
@@ -92,9 +92,9 @@ export function ImageDialog({
   useEffect(() => {
     if (!privacy) return;
     for (const row of rows) {
-      if (row.kind !== 'file' || detections.current.has(row.id)) continue;
+      if (row.kind !== 'file' || detectionsRef.current.has(row.id)) continue;
       const detection = privacy.detectGps(row.original).catch(() => null);
-      detections.current.set(row.id, detection);
+      detectionsRef.current.set(row.id, detection);
       void detection.then((gps) => {
         setRows((current) => withGps(current, new Map([[row.id, gps]])));
       });
@@ -162,8 +162,8 @@ export function ImageDialog({
   const insert = async () => {
     if (inserting || blocked || rows.length === 0) return;
     setInserting(true);
-    const ids = [...detections.current.keys()];
-    const found = await Promise.all(ids.map((id) => detections.current.get(id)!));
+    const ids = [...detectionsRef.current.keys()];
+    const found = await Promise.all(ids.map((id) => detectionsRef.current.get(id)!));
     const merged = withGps(rows, new Map(ids.map((id, index) => [id, found[index]])));
     const result = await finalizeRows(merged, privacy?.stripGps);
     setInserting(false);

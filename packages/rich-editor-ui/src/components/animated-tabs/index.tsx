@@ -35,11 +35,11 @@ export function AnimatedTabs({ tabs, defaultTab, value, onChange, className }: A
     left: 0,
     width: 0,
   });
-  const tabRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const tabElementsRef = useRef<Map<string, HTMLButtonElement>>(new Map());
   const containerRef = useRef<HTMLDivElement>(null);
 
   const updateIndicator = useCallback(() => {
-    const activeEl = tabRefs.current.get(activeTab);
+    const activeEl = tabElementsRef.current.get(activeTab);
     const container = containerRef.current;
     if (activeEl && container) {
       const containerRect = container.getBoundingClientRect();
@@ -79,9 +79,9 @@ export function AnimatedTabs({ tabs, defaultTab, value, onChange, className }: A
             type="button"
             ref={(el) => {
               if (el) {
-                tabRefs.current.set(tab.id, el);
+                tabElementsRef.current.set(tab.id, el);
               } else {
-                tabRefs.current.delete(tab.id);
+                tabElementsRef.current.delete(tab.id);
               }
             }}
             onClick={() => handleTabClick(tab.id)}

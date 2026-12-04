@@ -1,12 +1,11 @@
 import type { FC, KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 
 import { getCommonBounds } from '../model/bounds';
 import type { Point } from '../model/geometry';
 import { SceneHandFontContext } from '../scene/context';
 import * as chromeCss from './chrome.css';
 import type { ContextMenuItemsFn, ContextMenuRequest } from './context-menu';
-import { useContextMenu } from './ContextMenu';
 import * as css from './editor.css';
 import { FrameNameEditor } from './FrameNameEditor';
 import type { ImageInsertOptions } from './image-actions';
@@ -25,6 +24,7 @@ import { WhiteboardToolbar } from './Toolbar';
 import { createToolHandlers, getToolHandler } from './tools';
 import type { ToolContext } from './tools/types';
 import type { ToolType } from './types';
+import { useContextMenu } from './useContextMenu';
 import { fitToContent, screenToScene } from './viewport';
 import { WhiteboardCanvas } from './WhiteboardCanvas';
 import { ZoomControls } from './ZoomControls';
@@ -73,11 +73,13 @@ export const WhiteboardEditor: FC<WhiteboardEditorProps> = ({
   onUploadError,
 }) => {
   const allowedTools = useMemo(() => (tools ? new Set(tools) : undefined), [tools]);
-  const handlers = useMemo(createToolHandlers, []);
+  const handlers = useMemo(() => createToolHandlers(), []);
   const inputRef = useRef<HTMLInputElement>(null);
   const pickAtRef = useRef<Point | null>(null);
   const optionsRef = useRef<ImageInsertOptions>({});
-  optionsRef.current = { uploadFile, onUploadError };
+  useLayoutEffect(() => {
+    optionsRef.current = { uploadFile, onUploadError };
+  });
 
   const context = useMemo<ToolContext>(() => {
     const onFiles = (files: File[], at: Point) => {

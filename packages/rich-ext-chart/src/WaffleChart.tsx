@@ -5,23 +5,17 @@ import { flag } from './focus';
 import { formatChartValue } from './format';
 import { waffleCells } from './geometry';
 import type { ChartLayout } from './layout';
-import { rowColor, rowLabel, rowNumber } from './layout';
+import { rowColor, rowKeys, rowLabel, rowNumber } from './layout';
 import { ChartTooltip } from './parts';
 import { type PointEvents, pointOf, pointTarget } from './points';
+import {
+  WAFFLE_GAP as GAP,
+  WAFFLE_ROW_H as ROW_H,
+  waffleCellSize as cellSize,
+  waffleHeight,
+} from './sizing';
 import * as s from './styles.css';
 import type { ChartSpec } from './types';
-
-const GAP = 4;
-const ROW_H = 30;
-
-function cellSize(layout: ChartLayout): number {
-  return layout.compact ? Math.min(24, (layout.width - 9 * GAP) / 10) : 22;
-}
-
-export function waffleHeight(spec: ChartSpec, layout: ChartLayout): number {
-  const grid = 10 * cellSize(layout) + 9 * GAP;
-  return layout.compact ? grid + 16 + spec.data.length * ROW_H : grid;
-}
 
 export function WaffleChart({
   spec,
@@ -38,6 +32,7 @@ export function WaffleChart({
   const grid = 10 * size + 9 * GAP;
   const key = spec.series[0].key;
   const values = spec.data.map((row) => Math.max(0, rowNumber(row, key) ?? 0));
+  const keys = rowKeys(spec);
   const cells = waffleCells(values, 100);
   const starts = cells.map((_, i) => cells.slice(0, i).reduce((a, b) => a + b, 0));
   const lx = compact ? 0 : grid + 56;
@@ -81,7 +76,7 @@ export function WaffleChart({
               data-dim={dim(i)}
               data-rest={rest}
               data-waffle-row={i}
-              key={i}
+              key={keys[i]}
               {...pointTarget(events, pointOf(spec, 0, i), track(i))}
             >
               {Array.from({ length: cells[i] }, (_, k) => {
@@ -91,7 +86,7 @@ export function WaffleChart({
                     data-waffle-cell={i}
                     fill={rowColor(spec, i)}
                     height={size}
-                    key={k}
+                    key={n}
                     rx={size / 4.4}
                     width={size}
                     {...cellAt(n)}
@@ -109,7 +104,7 @@ export function WaffleChart({
               data-dim={dim(i)}
               data-rest={spec.rest === rowLabel(row, spec.x) ? '' : undefined}
               data-waffle-key={i}
-              key={i}
+              key={keys[i]}
               onPointerEnter={() => setHover(i)}
               onPointerLeave={() => setHover(null)}
             >

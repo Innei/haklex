@@ -1,38 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { Lines } from './primitives';
-
-function Pop({ children, width = 96 }: { children: ReactNode; width?: number }) {
-  return (
-    <div className="sk-card sk-pop" style={{ width }}>
-      {children}
-    </div>
-  );
-}
-
-function MenuRows({ n, hl = 1 }: { hl?: number; n: number }) {
-  return (
-    <div className="sk-stack" style={{ gap: 2 }}>
-      {Array.from({ length: n }, (_, i) => (
-        <div className={i === hl ? 'sk-mi sk-mi-hl' : 'sk-mi'} key={i}>
-          <div className="sk-line" style={{ width: `${70 - i * 8}%` }} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-const Btn = ({ label, solid }: { label: string; solid?: boolean }) => (
-  <span className={solid ? 'sk-btn sk-btn-solid' : 'sk-btn'}>{label}</span>
-);
-
-const Field = ({ width = 96 }: { width?: number }) => (
-  <span className="sk-field" style={{ width }}>
-    <span className="sk-line" style={{ width: '50%' }} />
-  </span>
-);
-
-const EditorLines = () => <Lines strongFirst widths={['55%', '90%', '75%']} />;
+import { Btn, EditorLines, Field, MenuRows, Pop } from './sketch-parts';
 
 export const uiSketches: Record<string, ReactNode> = {
   'dialog': (

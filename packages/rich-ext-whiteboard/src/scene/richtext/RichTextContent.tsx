@@ -9,11 +9,10 @@ import {
   RICHTEXT_LIST_INDENT,
   RICHTEXT_QUOTE_BORDER,
   RICHTEXT_QUOTE_INDENT,
-  RICHTEXT_TEXT_COLOR,
   richTextPlainText,
   TEXT_FORMAT,
 } from '../../model/richtext';
-import { HAND_FONT_STACK } from '../fonts';
+import { richNodeKeys } from '../keys';
 
 const SAFE_URL = /^(?:https?:|mailto:|#|\/)/i;
 
@@ -30,7 +29,7 @@ function parseStyle(style: string | undefined): CSSProperties {
   return out;
 }
 
-function renderText(node: RichNode, key: number): ReactNode {
+function renderText(node: RichNode, key: string): ReactNode {
   let out: ReactNode = node.text ?? '';
   const style = parseStyle(node.style);
   if (Object.keys(style).length > 0) out = <span style={style}>{out}</span>;
@@ -44,16 +43,18 @@ function renderText(node: RichNode, key: number): ReactNode {
 }
 
 function renderInline(nodes: readonly RichNode[] = []): ReactNode[] {
+  const keys = richNodeKeys(nodes);
   return nodes.map((node, i) => {
+    const key = keys[i];
     switch (node.type) {
       case 'text': {
-        return renderText(node, i);
+        return renderText(node, key);
       }
       case 'linebreak': {
-        return <br key={i} />;
+        return <br key={key} />;
       }
       case 'tab': {
-        return <span key={i}>{'\t'}</span>;
+        return <span key={key}>{'\t'}</span>;
       }
       case 'link':
       case 'autolink': {
@@ -61,7 +62,7 @@ function renderInline(nodes: readonly RichNode[] = []): ReactNode[] {
         return (
           <a
             href={href}
-            key={i}
+            key={key}
             rel="noopener noreferrer"
             style={{ color: RICHTEXT_LINK_COLOR }}
             target="_blank"
@@ -71,7 +72,7 @@ function renderInline(nodes: readonly RichNode[] = []): ReactNode[] {
         );
       }
       default: {
-        return <span key={i}>{richTextPlainText(node)}</span>;
+        return <span key={key}>{richTextPlainText(node)}</span>;
       }
     }
   });
@@ -84,7 +85,7 @@ function blockStyle(node: RichNode): CSSProperties {
 
 const HEADING_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 
-function renderBlock(node: RichNode, key: number): ReactNode {
+function renderBlock(node: RichNode, key: string): ReactNode {
   switch (node.type) {
     case 'paragraph': {
       return (
@@ -117,14 +118,13 @@ function renderBlock(node: RichNode, key: number): ReactNode {
     }
     case 'list': {
       const List = node.listType === 'number' ? 'ol' : 'ul';
+      const items = (node.children ?? []).map((item): RichNode =>
+        item.type === 'listitem' ? item : { type: 'listitem', children: [item] },
+      );
+      const keys = richNodeKeys(items);
       return (
         <List key={key} style={{ margin: 0, paddingLeft: RICHTEXT_LIST_INDENT }}>
-          {(node.children ?? []).map((item, i) =>
-            renderListItem(
-              item.type === 'listitem' ? item : { type: 'listitem', children: [item] },
-              i,
-            ),
-          )}
+          {items.map((item, i) => renderListItem(item, keys[i]))}
         </List>
       );
     }
@@ -138,25 +138,21 @@ function renderBlock(node: RichNode, key: number): ReactNode {
   }
 }
 
-function renderListItem(node: RichNode, key: number): ReactNode {
+function renderListItem(node: RichNode, key: string): ReactNode {
   const children = node.children ?? [];
   const nested = children.filter((child) => child.type === 'list');
   const inline = children.filter((child) => child.type !== 'list');
+  const nestedKeys = richNodeKeys(nested);
   return (
     <li key={key} style={blockStyle({ type: 'paragraph' })}>
       {renderInline(inline)}
-      {nested.map((list, i) => renderBlock(list, i))}
+      {nested.map((list, i) => renderBlock(list, nestedKeys[i]))}
     </li>
   );
 }
 
-export const RICHTEXT_BASE_STYLE: CSSProperties = {
-  color: RICHTEXT_TEXT_COLOR,
-  fontFamily: HAND_FONT_STACK,
-  overflowWrap: 'break-word',
-  whiteSpace: 'pre-wrap',
+export const RichTextContent: FC<{ content: unknown }> = ({ content }) => {
+  const blocks = contentRoot(content).children ?? [];
+  const keys = richNodeKeys(blocks);
+  return <>{blocks.map((node, i) => renderBlock(node, keys[i]))}</>;
 };
-
-export const RichTextContent: FC<{ content: unknown }> = ({ content }) => (
-  <>{(contentRoot(content).children ?? []).map((node, i) => renderBlock(node, i))}</>
-);

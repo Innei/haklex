@@ -15,8 +15,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
-import { TextSelectionStoreProvider } from '../src/context/TextSelectionContext';
-import { blockIdState } from '../src/plugins/BlockIdPlugin';
+import { TextSelectionStoreProvider } from '../src/context/TextSelectionStoreProvider';
+import { blockIdState } from '../src/plugins/block-id-state';
 import * as css from '../src/plugins/text-selection.css';
 import { TextSelectionPlugin } from '../src/plugins/TextSelectionPlugin';
 

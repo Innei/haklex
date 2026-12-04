@@ -50,11 +50,10 @@ export function CodeBlockCard({
   const [isOverflow, setIsOverflow] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  if (!collapsible && isOverflow) setIsOverflow(false);
+
   useEffect(() => {
-    if (!collapsible) {
-      setIsOverflow(false);
-      return;
-    }
+    if (!collapsible) return;
 
     const el = scrollRef.current;
     if (!el) return;

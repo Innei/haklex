@@ -5,6 +5,7 @@ import type { Klass, LexicalNode } from 'lexical';
 import { NestedDocEditNode } from './NestedDocEditNode';
 import { NestedDocNode } from './NestedDocNode';
 
+export { INSERT_NESTED_DOC_COMMAND } from './commands';
 export type {
   NestedDocDialogEditorComponent,
   NestedDocDialogEditorProps,
@@ -21,7 +22,7 @@ export {
 } from './NestedDocEditNode';
 export type { SerializedNestedDocNode } from './NestedDocNode';
 export { $createNestedDocNode, $isNestedDocNode, NestedDocNode } from './NestedDocNode';
-export { INSERT_NESTED_DOC_COMMAND, NestedDocPlugin } from './NestedDocPlugin';
+export { NestedDocPlugin } from './NestedDocPlugin';
 export { NestedDocRenderer } from './NestedDocRenderer';
 export type { NestedDocPreviewCardProps } from './NestedDocStaticDecorator';
 export { NestedDocPreviewCard, NestedDocStaticDecorator } from './NestedDocStaticDecorator';

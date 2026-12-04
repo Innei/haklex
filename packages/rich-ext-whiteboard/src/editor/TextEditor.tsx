@@ -5,7 +5,7 @@ import { angleOf } from '../model/geometry';
 import { getLineHeight } from '../model/measure';
 import { SceneHandFontContext } from '../scene/context';
 import { fontFamilyToCss, isHandFontFamily } from '../scene/fonts';
-import { DARK_SCENE_FILTER } from '../scene/Scene';
+import { DARK_SCENE_FILTER } from '../scene/scene-utils';
 import type { TextElement } from '../scene/types';
 import type { WhiteboardStore } from './store';
 import { useStore } from './store';

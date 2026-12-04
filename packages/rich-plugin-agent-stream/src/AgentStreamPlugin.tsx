@@ -1,5 +1,5 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 import {
   type AgentStreamMode,
@@ -31,19 +31,21 @@ export function AgentStreamPlugin({
   scrollContainer,
 }: AgentStreamPluginProps) {
   const [editor] = useLexicalComposerContext();
-  const options = useRef<() => PlayerOptions>(null!);
-  options.current = () => ({
-    agentName,
-    backlogSeconds,
-    charsPerSecond,
-    maxSeconds,
-    mode,
-    onPlaybackChange,
-    scrollContainer: resolveContainer(scrollContainer),
+  const optionsRef = useRef<() => PlayerOptions>(null!);
+  useLayoutEffect(() => {
+    optionsRef.current = () => ({
+      agentName,
+      backlogSeconds,
+      charsPerSecond,
+      maxSeconds,
+      mode,
+      onPlaybackChange,
+      scrollContainer: resolveContainer(scrollContainer),
+    });
   });
 
   useEffect(() => {
-    const player = createAgentStreamPlayer(editor, () => options.current());
+    const player = createAgentStreamPlayer(editor, () => optionsRef.current());
     return player.dispose;
   }, [editor]);
 

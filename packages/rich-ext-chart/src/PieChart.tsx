@@ -7,15 +7,9 @@ import type { ChartLayout } from './layout';
 import { rowLabel, rowNumber } from './layout';
 import { chartVars, seriesColors } from './palette.css';
 import { type PointEvents, pointOf, pointTarget } from './points';
+import { PIE_ROW_H as ROW_H, pieHeight } from './sizing';
 import * as s from './styles.css';
 import type { ChartSpec } from './types';
-
-const ROW_H = 28;
-
-export function pieHeight(spec: ChartSpec, layout: ChartLayout): number {
-  if (!layout.compact) return 260;
-  return 200 + 16 + spec.data.length * ROW_H;
-}
 
 export function PieChart({
   spec,
@@ -96,7 +90,7 @@ export function PieChart({
           const y = ly0 + i * ROW_H;
           return (
             <g
-              key={i}
+              key={row.i}
               style={{ opacity: hover == null || hover === i ? 1 : 0.4 }}
               onPointerEnter={() => setHover(i)}
               onPointerLeave={() => setHover(null)}

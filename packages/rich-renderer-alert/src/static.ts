@@ -1,1 +1,1 @@
-export { AlertRenderer, default } from './AlertRenderer'
+export { AlertRenderer, AlertRenderer as default } from './AlertRenderer';

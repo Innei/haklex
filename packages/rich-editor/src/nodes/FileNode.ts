@@ -11,8 +11,8 @@ import { Paperclip } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { createElement } from 'react';
 
+import { createRendererDecoration } from '../components/renderer-decoration';
 import { FileRenderer } from '../components/renderers/FileRenderer';
-import { createRendererDecoration } from '../components/RendererWrapper';
 import { OPEN_FILE_PICKER_COMMAND } from '../plugins/file-upload-command';
 import { markInlineDraggable } from '../plugins/inline-dnd-shared';
 import { FILE_NODE_KEY } from '../types/renderer-keys';

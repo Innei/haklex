@@ -5,12 +5,21 @@ import {
   recyclerSlot,
   type Slot,
 } from '@haklex/rich-editor/recycler';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 import type { RendererSurfaceProps } from '../static-renderer/surface';
 import { RendererRecycler } from './controller';
-import { InitialRows, type RendererVirtualizationOptions } from './plugin';
+import { InitialRows } from './InitialRows';
+import type { RendererVirtualizationOptions } from './plugin';
 
 function RendererSlot({ controller, slot }: { controller: RendererRecycler; slot: Slot }) {
   const row = controller.rows[slot.index];
@@ -24,7 +33,7 @@ function RendererSlot({ controller, slot }: { controller: RendererRecycler; slot
   const [settled, setSettled] = useState('');
   const content = useMemo(
     () => controller.document.render(slot.index, slot.id),
-    [controller, slot.generation, slot.id],
+    [controller, slot.id, slot.index],
   );
   const context = useMemo(
     () => ({
@@ -45,18 +54,13 @@ function RendererSlot({ controller, slot }: { controller: RendererRecycler; slot
         };
       },
     }),
-    [controller, row.id, slot.active, slot.generation, slot.id],
+    [controller, row.id, slot.active, slot.id],
   );
   const ref = useCallback(
     (element: HTMLDivElement | null) => controller.attach(slot, element),
     [controller, slot],
   );
-  useLayoutEffect(() => {
-    controller.mount(slot, host);
-    if (mounted) controller.bind(slot);
-    else slot.committed = -1;
-    slot.beforeRelease = () => controller.capturePanels(slot);
-  });
+  useLayoutEffect(() => controller.commitSlot(slot, host, mounted));
   useLayoutEffect(() => () => host.remove(), [host]);
   useEffect(() => {
     let frame = requestAnimationFrame(() => {
@@ -87,8 +91,8 @@ function RendererSlot({ controller, slot }: { controller: RendererRecycler; slot
 }
 
 function Contents({ controller }: { controller: RendererRecycler }) {
-  const [, update] = useState(0);
-  useLayoutEffect(() => controller.subscribe(() => update((value) => value + 1)), [controller]);
+  const [, forceUpdate] = useReducer((version: number) => version + 1, 0);
+  useLayoutEffect(() => controller.subscribe(forceUpdate), [controller]);
   useLayoutEffect(() => controller.commitLayout());
   return (
     <>
@@ -99,26 +103,35 @@ function Contents({ controller }: { controller: RendererRecycler }) {
   );
 }
 
+type RecyclerState = { controller: RendererRecycler } | { error: string };
+
+function createRecycler(
+  model: RendererSurfaceProps['document'],
+  element: HTMLElement,
+  options: RendererVirtualizationOptions,
+): RecyclerState {
+  try {
+    return { controller: new RendererRecycler(model, element, options) };
+  } catch (reason) {
+    return { error: String(reason) };
+  }
+}
+
 export function VirtualizedRenderer({
   document: model,
   options,
 }: RendererSurfaceProps & { options: RendererVirtualizationOptions }) {
-  const canvas = useRef<HTMLDivElement>(null);
-  const [controller, setController] = useState<RendererRecycler | null>(null);
-  const [error, setError] = useState('');
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const [recycler, setRecycler] = useState<RecyclerState | null>(null);
+  const controller = recycler && 'controller' in recycler ? recycler.controller : null;
+  const error = recycler && 'error' in recycler ? recycler.error : '';
   useEffect(() => {
-    const element = canvas.current!;
-    let instance: RendererRecycler;
-    try {
-      instance = new RendererRecycler(model, element, options);
-      setError('');
-      setController(instance);
-      Object.assign(element, { virtualRenderer: instance });
-    } catch (reason) {
-      setError(String(reason));
-      setController(null);
-      return;
-    }
+    const element = canvasRef.current!;
+    const result = createRecycler(model, element, options);
+    setRecycler(result);
+    if (!('controller' in result)) return;
+    const instance = result.controller;
+    Object.assign(element, { virtualRenderer: instance });
     return () => {
       instance.dispose();
       Reflect.deleteProperty(element, 'virtualRenderer');
@@ -127,7 +140,7 @@ export function VirtualizedRenderer({
   return (
     <>
       {error && <p role="alert">{error}</p>}
-      <div className={recyclerCanvas} data-virtual-renderer="" ref={canvas}>
+      <div className={recyclerCanvas} data-virtual-renderer="" ref={canvasRef}>
         {controller ? <Contents controller={controller} /> : <InitialRows document={model} />}
       </div>
     </>

@@ -11,8 +11,8 @@ import { Video } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { createElement } from 'react';
 
+import { createRendererDecoration } from '../components/renderer-decoration';
 import { VideoRenderer } from '../components/renderers/VideoRenderer';
-import { createRendererDecoration } from '../components/RendererWrapper';
 import { VIDEO_NODE_KEY } from '../types/renderer-keys';
 import type { CommandItemConfig } from '../types/slash-menu';
 

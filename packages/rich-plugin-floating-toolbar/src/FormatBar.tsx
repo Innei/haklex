@@ -27,7 +27,7 @@ import type { ReactNode } from 'react';
 
 import type { ToolbarState } from './selection-state';
 import * as css from './styles.css';
-import type { ToolbarTooltipHandle } from './ToolbarButton';
+import type { ToolbarTooltipHandle } from './toolbar-tooltip';
 import { ToolbarButton } from './ToolbarButton';
 
 const ICON = { size: 16, strokeWidth: 2 } as const;

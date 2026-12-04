@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act } from 'react';
+import { act, useLayoutEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -30,7 +30,10 @@ let state: ImageEditorState;
 const area = { height: 10, width: 10, x: 0, y: 0 };
 
 function Harness() {
-  state = useImageEditorState('blob:original');
+  const current = useImageEditorState('blob:original');
+  useLayoutEffect(() => {
+    state = current;
+  });
   return null;
 }
 

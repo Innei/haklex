@@ -21,7 +21,8 @@ import { LexicalEditor } from '../lexical';
 import type { ColorPreset, ColorSet } from './editor/EditorInspector';
 import { EditorInspector } from './editor/EditorInspector';
 import { ImportPanel } from './editor/ImportPanel';
-import { LiveJsonPanel, LiveRendererPanel, useLiveEditorState } from './editor/live-editor-state';
+import { LiveJsonPanel, LiveRendererPanel } from './editor/live-editor-state';
+import { useLiveEditorState } from './editor/live-editor-store';
 
 const insertItemOrder = [
   'Image',
@@ -96,7 +97,7 @@ export function EditorPage() {
   const [source, setSource] = useState({ value: initialContent, version: 0 });
   const [selectedPreset, setSelectedPreset] = useState('Default');
   const [customAccent, setCustomAccent] = useState('');
-  const [enabledPlatforms, setEnabledPlatforms] = useState<Set<string>>(new Set());
+  const [enabledPlatforms, setEnabledPlatforms] = useState<Set<string>>(() => new Set());
 
   const activePlatforms = useMemo(
     () => extraMentionPlatforms.filter((p) => enabledPlatforms.has(p.key)),

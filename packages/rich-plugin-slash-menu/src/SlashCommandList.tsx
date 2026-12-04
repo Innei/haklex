@@ -2,6 +2,7 @@ import { Kbd } from '@haklex/rich-editor-ui';
 import type { CSSProperties, ReactElement, Ref } from 'react';
 import { useMemo } from 'react';
 
+import { slashCommandItemId } from './slash-command-id';
 import type { SlashMenuItem } from './SlashMenuItem';
 import * as css from './styles.css';
 
@@ -37,10 +38,6 @@ function groupBySection(options: SlashMenuItem[]): SectionGroup[] {
     group.items.push({ item, globalIndex: index });
   });
   return groups;
-}
-
-export function slashCommandItemId(listId: string, index: number): string {
-  return `${listId}-option-${index}`;
 }
 
 export function SlashCommandList({

@@ -14,7 +14,7 @@ import { buildEditSummary } from './edit-summary';
 import type { MosaicMode } from './mosaic';
 import { clampMosaicStrength, MOSAIC_DEFAULT_STRENGTH } from './mosaic';
 import { MosaicOptionsBar } from './MosaicOptionsBar';
-import { OutputSizeControl, useOutputSize } from './OutputSizeControl';
+import { OutputSizeControl } from './OutputSizeControl';
 import { exportResult } from './pipeline';
 import { scaleToLongEdge } from './resize';
 import * as css from './styles.css';
@@ -23,6 +23,7 @@ import { ToolRail } from './ToolRail';
 import { useEscapeDismissesTopDialog } from './useEscapeDismissesTopDialog';
 import type { EditorTool } from './useImageEditorState';
 import { useImageEditorState } from './useImageEditorState';
+import { useOutputSize } from './useOutputSize';
 
 // ReactCrop fires onComplete when `crop` turns from undefined to defined, which
 // would end a mosaic drag on pointerdown; an empty rect keeps it always defined.
@@ -62,6 +63,7 @@ export const ImageEditModal: FC<ImageEditModalProps> = ({ file, onCancel, onConf
   // after the probe cleanup revokes the previous one.
   useEffect(() => {
     const url = URL.createObjectURL(file);
+    // oxlint-disable-next-line react/set-state-in-effect -- the URL is an external resource minted per effect run (StrictMode-safe revoke); state publishes it to render
     setObjectUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [file]);

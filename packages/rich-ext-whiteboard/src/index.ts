@@ -4,8 +4,10 @@ export { whiteboardFullscreenPopup } from './styles.css';
 export { EXCALIDRAW_BLOCK_TRANSFORMER } from './transformer';
 export type { WhiteboardSnapshot } from './types';
 export { isLocalScenePath, parseSnapshot, serializeSnapshot } from './types';
-export type { WhiteboardConfig } from './WhiteboardConfigContext';
-export { useWhiteboardConfig, WhiteboardConfigProvider } from './WhiteboardConfigContext';
+export { INSERT_WHITEBOARD_COMMAND } from './whiteboard-commands';
+export type { WhiteboardConfig } from './whiteboard-config';
+export { useWhiteboardConfig } from './whiteboard-config';
+export { WhiteboardConfigProvider } from './WhiteboardConfigContext';
 export type {
   OnWhiteboardExpand,
   WhiteboardStaticRendererProps as WhiteboardDisplayRendererProps,
@@ -23,7 +25,7 @@ export type { WhiteboardExpandShellProps } from './WhiteboardExpandShell';
 export { WhiteboardExpandShell } from './WhiteboardExpandShell';
 export type { SerializedWhiteboardNode } from './WhiteboardNode';
 export { $createWhiteboardNode, $isWhiteboardNode, WhiteboardNode } from './WhiteboardNode';
-export { INSERT_WHITEBOARD_COMMAND, WhiteboardPlugin } from './WhiteboardPlugin';
+export { WhiteboardPlugin } from './WhiteboardPlugin';
 export type { WhiteboardSSRRendererProps } from './WhiteboardSSRRenderer';
 export { WhiteboardSSRRenderer } from './WhiteboardSSRRenderer';
 

@@ -7,7 +7,7 @@ import {
   type LexicalEditor,
   PASTE_COMMAND,
 } from 'lexical';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { useEditorBlock } from '../context/EditorBlockContext';
 import { useImagePreprocess } from '../context/ImagePreprocessContext';
@@ -15,55 +15,19 @@ import { $createImageNode } from '../nodes/ImageNode';
 import { $withAdaptiveImageDisplayWidth } from '../utils/image-insertion';
 import { resolvePreprocessTargets } from '../utils/image-preprocess';
 import { computeImageMeta } from '../utils/thumbhash';
-import { getImageEditor, isImageFile, keepsOriginal } from './image-dialog-model';
+import { getImageEditor, isImageFile } from './image-dialog-model';
 import * as css from './image-upload.css';
 import { OPEN_IMAGE_UPLOAD_DIALOG_COMMAND } from './image-upload-command';
+import { type ImageUploadFn, uploadImageFile } from './image-upload-fn';
 import { reportImageUploads } from './image-upload-toast';
 import { $insertAtCursor, type InsertionCursor, readInsertionCursor } from './insertion-cursor';
 import { presentImageDialog } from './present-image-dialog';
-
-export interface ImageUploadResult {
-  altText?: string;
-  height?: number;
-  src: string;
-  thumbhash?: string;
-  width?: number;
-}
-
-export interface ImageUploadOptions {
-  keepOriginal?: boolean;
-}
-
-export type ImageUploadFn = (
-  file: File,
-  options?: ImageUploadOptions,
-) => Promise<ImageUploadResult>;
-
-export function uploadImageFile(upload: ImageUploadFn, file: File): Promise<ImageUploadResult> {
-  return keepsOriginal(file) ? upload(file, { keepOriginal: true }) : upload(file);
-}
 
 function hasImageData(dataTransfer: DataTransfer | null): boolean {
   if (!dataTransfer) return false;
 
   if ([...dataTransfer.files].some(isImageFile)) return true;
   return [...dataTransfer.items].some((item) => item.type.startsWith('image/'));
-}
-
-function readAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error ?? new Error('File read failed'));
-    reader.readAsDataURL(file);
-  });
-}
-
-export async function defaultImageUpload(file: File): Promise<ImageUploadResult> {
-  return {
-    src: await readAsDataUrl(file),
-    altText: file.name,
-  };
 }
 
 interface ImageUploadPluginProps {
@@ -73,16 +37,18 @@ interface ImageUploadPluginProps {
 export function ImageUploadPlugin({ onUpload }: ImageUploadPluginProps) {
   const block = useEditorBlock();
   const blockRef = useRef(block);
-  blockRef.current = block;
   const [editor] = useLexicalComposerContext();
   const uploadRef = useRef(onUpload);
-  uploadRef.current = onUpload;
   const preprocessContext = useImagePreprocess();
   const preprocessContextRef = useRef(preprocessContext);
-  preprocessContextRef.current = preprocessContext;
   const portalTheme = usePortalTheme();
   const portalThemeRef = useRef(portalTheme);
-  portalThemeRef.current = portalTheme;
+  useLayoutEffect(() => {
+    blockRef.current = block;
+    uploadRef.current = onUpload;
+    preprocessContextRef.current = preprocessContext;
+    portalThemeRef.current = portalTheme;
+  });
 
   const uploadAndInsert = useCallback(
     async (file: File, target: LexicalEditor, cursor: InsertionCursor, after: Promise<unknown>) => {

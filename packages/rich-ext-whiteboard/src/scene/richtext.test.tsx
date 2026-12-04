@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import { newRichTextElement } from '../model/create';
 import { paragraphs } from '../model/richtext';
-import { computeSceneBounds, Scene, SceneContent } from './Scene';
+import { Scene, SceneContent } from './Scene';
+import { computeSceneBounds } from './scene-utils';
 import type { ExcalidrawElement } from './types';
 
 const BREW = {

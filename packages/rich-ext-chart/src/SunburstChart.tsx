@@ -7,27 +7,16 @@ import { estimateTextWidth, formatChartValue } from './format';
 import type { ChartLayout } from './layout';
 import { fitText, groupColor, groupNames, rowGroup, rowLabel, rowNumber, tint } from './layout';
 import { type PointEvents, pointOf, pointTarget } from './points';
+import { SUNBURST_ROW_H as ROW_H, sunburstHeight, sunburstRings as ringSize } from './sizing';
 import * as s from './styles.css';
 import type { ChartSpec } from './types';
 
-const ROW_H = 28;
 const SHADES = [46, 38, 32, 27, 23, 20];
 const PAD = 0.008;
 
 interface Angles {
   endAngle: number;
   startAngle: number;
-}
-
-function ringSize(layout: ChartLayout) {
-  const outer = layout.compact ? 130 : 140;
-  return { outer, mid: outer * 0.64, inner: outer * 0.36 };
-}
-
-export function sunburstHeight(spec: ChartSpec, layout: ChartLayout): number {
-  const { outer } = ringSize(layout);
-  if (!layout.compact) return outer * 2 + 16;
-  return outer * 2 + 8 + 16 + groupNames(spec).length * ROW_H;
 }
 
 function buildRings(spec: ChartSpec) {

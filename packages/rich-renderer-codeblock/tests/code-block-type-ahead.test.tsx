@@ -15,7 +15,7 @@ import {
   $getRoot,
   $setSelection,
 } from 'lexical';
-import { act } from 'react';
+import { act, useLayoutEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -46,7 +46,10 @@ function dropSelectionChange(event: Event) {
 }
 
 function CaptureEditor() {
-  [editor] = useLexicalComposerContext();
+  const [current] = useLexicalComposerContext();
+  useLayoutEffect(() => {
+    editor = current;
+  });
   return null;
 }
 

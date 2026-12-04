@@ -13,7 +13,8 @@ import { serializeClipboard } from '../model/clipboard';
 import { richTextPlainText } from '../model/richtext';
 import { toEditableContent } from '../model/richtext-editable';
 import { measureRichTextHeight } from '../model/richtext-layout';
-import { computeSceneBounds, SceneContent } from '../scene/Scene';
+import { SceneContent } from '../scene/Scene';
+import { computeSceneBounds } from '../scene/scene-utils';
 import type { ExcalidrawElement, RichTextElement } from '../scene/types';
 
 let mounted: Mounted | undefined;

@@ -1,5 +1,5 @@
 import { ArrowLeft, Pipette } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 
 import { ActionButton } from '../action-button';
 import {
@@ -33,31 +33,35 @@ function seedHsva(input: string): HSVA {
   return hexToHsva(input) ?? FALLBACK;
 }
 
+const subscribeNoop = () => () => {};
+const getHasEyeDropper = () => 'EyeDropper' in (window as unknown as object);
+const getServerHasEyeDropper = () => false;
+
 export function PickerView({ initialColor, onApply, onCancel, onBack }: PickerViewProps) {
   const [hsva, setHsva] = useState<HSVA>(() => seedHsva(initialColor));
   const [hexDraft, setHexDraft] = useState<string>(() => hsvaToHex(seedHsva(initialColor)));
   const [hexInvalid, setHexInvalid] = useState(false);
-  const [hasEyeDropper, setHasEyeDropper] = useState(false);
+  const hasEyeDropper = useSyncExternalStore(
+    subscribeNoop,
+    getHasEyeDropper,
+    getServerHasEyeDropper,
+  );
 
-  const oldColorRef = useRef(initialColor);
+  const [oldColor] = useState(initialColor);
   const satRef = useRef<HTMLDivElement | null>(null);
   const hueRef = useRef<HTMLDivElement | null>(null);
   const alphaRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    setHasEyeDropper(
-      typeof window !== 'undefined' && 'EyeDropper' in (window as unknown as object),
-    );
-  }, []);
+  const currentHex = hsvaToHex(hsva);
 
-  useEffect(() => {
+  // Keep the hex field in sync with picker changes unless the user is typing in it.
+  const applyHsva = (next: HSVA) => {
+    setHsva(next);
     if (document.activeElement?.tagName !== 'INPUT') {
-      setHexDraft(hsvaToHex(hsva));
+      setHexDraft(hsvaToHex(next));
       setHexInvalid(false);
     }
-  }, [hsva]);
-
-  const currentHex = hsvaToHex(hsva);
+  };
 
   const updateFromPointer = (target: PointerTarget, ev: PointerEvent | React.PointerEvent) => {
     const el =
@@ -67,11 +71,9 @@ export function PickerView({ initialColor, onApply, onCancel, onBack }: PickerVi
     const x = clamp((ev.clientX - rect.left) / rect.width, 0, 1);
     const y = clamp((ev.clientY - rect.top) / rect.height, 0, 1);
 
-    setHsva((prev) => {
-      if (target === 'sat') return { ...prev, s: x, v: 1 - y };
-      if (target === 'hue') return { ...prev, h: x * 360 };
-      return { ...prev, a: x };
-    });
+    if (target === 'sat') applyHsva({ ...hsva, s: x, v: 1 - y });
+    else if (target === 'hue') applyHsva({ ...hsva, h: x * 360 });
+    else applyHsva({ ...hsva, a: x });
   };
 
   const startDrag = (target: PointerTarget) => (ev: React.PointerEvent) => {
@@ -112,7 +114,7 @@ export function PickerView({ initialColor, onApply, onCancel, onBack }: PickerVi
       const parsed = parseHex(result.sRGBHex);
       if (!parsed) return;
       const { h, s, v } = rgbToHsv(parsed.r, parsed.g, parsed.b);
-      setHsva((prev) => ({ h, s, v, a: prev.a }));
+      applyHsva({ h, s, v, a: hsva.a });
     } catch {
       // User cancelled — ignore
     }
@@ -122,8 +124,7 @@ export function PickerView({ initialColor, onApply, onCancel, onBack }: PickerVi
 
   const hueHex = huePreviewHex(hsva.h);
   const previewNewCss = hsvaToHex(hsva);
-  const previewOldCss =
-    oldColorRef.current === 'inherit' || !oldColorRef.current ? 'transparent' : oldColorRef.current;
+  const previewOldCss = oldColor === 'inherit' || !oldColor ? 'transparent' : oldColor;
 
   return (
     <div className={css.pickerView}>

@@ -17,7 +17,7 @@ import {
 import { nanoid } from 'nanoid';
 import { flushSync } from 'react-dom';
 
-import { blockIdState } from '../plugins/BlockIdPlugin';
+import { blockIdState } from '../plugins/block-id-state';
 import { DocumentBlockSelection } from './blocks';
 import { type SerializedBlock, VirtualDocument } from './document';
 import {
@@ -434,6 +434,29 @@ export class EditorRecycler {
       .map((other) => this.preserve.host(other.id))
       .find((element) => element?.parentElement === this.canvas);
     this.preserve.mount(slot.id, host, slot.active ? this.canvas : null, next ?? null);
+  }
+  /** Commit a rendered slot: mount its portal host, bind or invalidate its island, set its release hook. */
+  commitSlot(
+    slot: Slot,
+    host: HTMLElement,
+    mounted: boolean,
+    onRelease: (editor: LexicalEditor) => void,
+  ) {
+    const island = this.island(slot);
+    this.mount(slot, host);
+    if (mounted) this.bind(slot);
+    else island.generation = -1;
+    slot.beforeRelease = () => {
+      this.capturePanels(slot);
+      onRelease(island.editor);
+    };
+  }
+  /** Pin an island against recycling; the returned function releases the pin. */
+  retainIsland(island: Island) {
+    island.retained++;
+    return () => {
+      island.retained--;
+    };
   }
   state(id: string) {
     let state = this.states.get(id);

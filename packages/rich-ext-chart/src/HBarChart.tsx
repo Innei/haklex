@@ -2,7 +2,6 @@ import { vars } from '@haklex/rich-style-token';
 import { scaleLinear } from '@visx/scale';
 import { useMemo, useState } from 'react';
 
-import { buildSegments } from './BarChart';
 import { estimateTextWidth, formatChartValue } from './format';
 import type { ChartLayout } from './layout';
 import {
@@ -13,25 +12,18 @@ import {
   rowNumber,
   seriesColor,
   seriesName,
+  uniqueKeys,
 } from './layout';
 import { chartVars } from './palette.css';
 import type { TooltipState } from './parts';
 import { ChartTooltip } from './parts';
 import { type PointEvents, pointOf, pointTarget } from './points';
+import { buildSegments } from './segments';
+import { hbarHeight, hbarRowHeight as rowHeight } from './sizing';
 import * as s from './styles.css';
 import type { ChartSpec } from './types';
 
-const AXIS_H = 24;
 const GAP = 2;
-
-function rowHeight(spec: ChartSpec): number {
-  const k = spec.stacked ? 1 : spec.series.length;
-  return k === 1 ? 26 : 10 + k * 12;
-}
-
-export function hbarHeight(spec: ChartSpec): number {
-  return MARGIN_TOP + spec.data.length * rowHeight(spec) + AXIS_H;
-}
 
 function hbarPath(x0: number, x1: number, y: number, h: number, radius: number): string {
   const r = Math.min(radius, h / 2, Math.abs(x1 - x0));
@@ -78,10 +70,10 @@ export function HBarChart({
       Math.min(Math.max(...labels.map((l) => estimateTextWidth(l, 12))), compact ? 110 : 200) + 14;
     const valueRoom = !segments && k <= 2 ? 48 : 12;
     const x = scaleLinear<number>({ domain: axis.domain, range: [labelW, W - valueRoom] });
-    return { axis, labels, labelW, x, segments };
+    return { axis, labels, keys: uniqueKeys(labels), labelW, x, segments };
   }, [spec, W, compact, k]);
 
-  const { axis, labels, labelW, x, segments } = geo;
+  const { axis, labels, keys, labelW, x, segments } = geo;
   const xv = (v: number) => x(v) ?? 0;
   const bodyBottom = MARGIN_TOP + spec.data.length * rowH;
   const showValues = !segments && k <= 2;
@@ -120,7 +112,7 @@ export function HBarChart({
           const top = MARGIN_TOP + i * rowH;
           const hover = { enter: () => showTip(i), leave: () => setTip(null) };
           return (
-            <g key={i}>
+            <g key={keys[i]}>
               {tip?.title === labels[i] && (
                 <rect
                   fill={chartVars.hoverWash}

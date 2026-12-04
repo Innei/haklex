@@ -29,6 +29,8 @@ export type {
   SceneViewport,
 } from './scene/InteractiveScene';
 export { InteractiveScene } from './scene/InteractiveScene';
-export type { ElementPropsFn, SceneBounds, SceneContentProps } from './scene/Scene';
-export { computeSceneBounds, DARK_SCENE_FILTER, Scene, SceneContent } from './scene/Scene';
+export type { ElementPropsFn, SceneContentProps } from './scene/Scene';
+export { Scene, SceneContent } from './scene/Scene';
+export type { SceneBounds } from './scene/scene-utils';
+export { computeSceneBounds, DARK_SCENE_FILTER } from './scene/scene-utils';
 export type * from './scene/types';

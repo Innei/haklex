@@ -2,14 +2,14 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { Replace } from 'lucide-react';
 import { useState } from 'react';
 
-import { metaOpenAtom, toolbarVisibleAtom } from './atoms';
+import { inspectorFocusAtom, metaOpenAtom, toolbarVisibleAtom } from './atoms';
 import { ImageActionsMenu } from './ImageActionsMenu';
 import { ImageLayoutControl } from './ImageLayoutControls';
-import { ImageSizeControl, inspectorFocusAtom } from './ImageSizeControl';
-import { useReplaceImageDialog } from './ReplacePanel';
+import { ImageSizeControl } from './ImageSizeControl';
 import * as styles from './styles.css';
 import { ToolbarButton } from './ToolbarButton';
 import { useImageSelected } from './useImageSelection';
+import { useReplaceImageDialog } from './useReplaceImageDialog';
 
 function ToolbarSeparator() {
   return <span aria-hidden className={styles.toolbarSeparator} />;

@@ -10,7 +10,7 @@ import { DecoratorNode } from 'lexical';
 import type { ReactElement } from 'react';
 import { createElement } from 'react';
 
-import { createRendererDecoration } from '../components/RendererWrapper';
+import { createRendererDecoration } from '../components/renderer-decoration';
 import { markInlineDraggable } from '../plugins/inline-dnd-shared';
 import { KATEX_NODE_KEY } from '../types/renderer-keys';
 import { getRegisteredNodeKlass } from '../utils/getRegisteredNodeKlass';

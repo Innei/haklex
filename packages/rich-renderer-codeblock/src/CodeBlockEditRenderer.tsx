@@ -10,7 +10,7 @@ import {
 import type { CodeBlockRendererProps } from '@haklex/rich-editor/renderers';
 import { useColorScheme, useVariant } from '@haklex/rich-editor/static';
 import type { ComponentType } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { CodeBlockCard } from './CodeBlockCard';
 import { normalizeLanguage } from './constants';
@@ -46,92 +46,90 @@ export const CodeBlockEditRenderer: ComponentType<CodeBlockRendererProps> = ({
   const suppressChangeRef = useRef(false);
 
   const editableRef = useRef(editable);
-  editableRef.current = editable;
-
   const onCodeChangeRef = useRef(onCodeChange);
-  onCodeChangeRef.current = onCodeChange;
   const onDeleteRef = useRef(onDelete);
-  onDeleteRef.current = onDelete;
   const onExitBlockRef = useRef(onExitBlock);
-  onExitBlockRef.current = onExitBlock;
+  useLayoutEffect(() => {
+    editableRef.current = editable;
+    onCodeChangeRef.current = onCodeChange;
+    onDeleteRef.current = onDelete;
+    onExitBlockRef.current = onExitBlock;
+  });
 
-  const languageCompartmentRef = useRef<Compartment>(null!);
-  const editableCompartmentRef = useRef<Compartment>(null!);
-  const lineNumbersCompartmentRef = useRef<Compartment>(null!);
-  const themeCompartmentRef = useRef<Compartment>(null!);
-  if (!languageCompartmentRef.current) languageCompartmentRef.current = new Compartment();
-  if (!editableCompartmentRef.current) editableCompartmentRef.current = new Compartment();
-  if (!lineNumbersCompartmentRef.current) lineNumbersCompartmentRef.current = new Compartment();
-  if (!themeCompartmentRef.current) themeCompartmentRef.current = new Compartment();
+  const [languageCompartment] = useState(() => new Compartment());
+  const [editableCompartment] = useState(() => new Compartment());
+  const [lineNumbersCompartment] = useState(() => new Compartment());
+  const [themeCompartment] = useState(() => new Compartment());
 
-  const keyboardBoundaryHandler = useMemo(
-    () =>
-      Prec.high(
-        EditorView.domEventHandlers({
-          keydown: (event, view) => {
-            if (!editableRef.current) return false;
+  // The view is created once; later prop changes are applied by the
+  // reconfigure effects below, so only the values at mount are read here.
+  const createEditor = useEffectEvent(
+    (container: HTMLDivElement) =>
+      new EditorView({
+        parent: container,
+        state: EditorState.create({
+          doc: code,
+          extensions: [
+            history(),
+            keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+            EditorView.updateListener.of((update) => {
+              if (!update.docChanged || suppressChangeRef.current) return;
+              onCodeChangeRef.current?.(update.state.doc.toString());
+            }),
+            Prec.high(
+              EditorView.domEventHandlers({
+                keydown: (event, view) => {
+                  if (!editableRef.current) return false;
 
-            // Prevent Lexical root key commands from handling keystrokes while
-            // focus is inside CodeMirror.
-            event.stopPropagation();
+                  // Prevent Lexical root key commands from handling keystrokes while
+                  // focus is inside CodeMirror.
+                  event.stopPropagation();
 
-            if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
-              stopHandledEvent(event);
-              onExitBlockRef.current?.('after');
-              return true;
-            }
+                  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+                    stopHandledEvent(event);
+                    onExitBlockRef.current?.('after');
+                    return true;
+                  }
 
-            if (event.key === 'Backspace' && view.state.doc.length === 0) {
-              stopHandledEvent(event);
-              onDeleteRef.current?.();
-              return true;
-            }
+                  if (event.key === 'Backspace' && view.state.doc.length === 0) {
+                    stopHandledEvent(event);
+                    onDeleteRef.current?.();
+                    return true;
+                  }
 
-            if (event.key === 'ArrowUp' && isOnFirstLine(view)) {
-              stopHandledEvent(event);
-              onExitBlockRef.current?.('before');
-              return true;
-            }
+                  if (event.key === 'ArrowUp' && isOnFirstLine(view)) {
+                    stopHandledEvent(event);
+                    onExitBlockRef.current?.('before');
+                    return true;
+                  }
 
-            if (event.key === 'ArrowDown' && isOnLastLine(view)) {
-              stopHandledEvent(event);
-              onExitBlockRef.current?.('after');
-              return true;
-            }
+                  if (event.key === 'ArrowDown' && isOnLastLine(view)) {
+                    stopHandledEvent(event);
+                    onExitBlockRef.current?.('after');
+                    return true;
+                  }
 
-            return false;
-          },
+                  return false;
+                },
+              }),
+            ),
+            editableCompartment.of([
+              EditorView.editable.of(editable),
+              EditorState.readOnly.of(!editable),
+            ]),
+            lineNumbersCompartment.of(showLineNumbers ? lineNumbers() : []),
+            themeCompartment.of(getThemeExtensions(colorScheme)),
+            languageCompartment.of([]),
+          ],
         }),
-      ),
-    [],
+      }),
   );
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    const editor = new EditorView({
-      parent: container,
-      state: EditorState.create({
-        doc: code,
-        extensions: [
-          history(),
-          keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
-          EditorView.updateListener.of((update) => {
-            if (!update.docChanged || suppressChangeRef.current) return;
-            onCodeChangeRef.current?.(update.state.doc.toString());
-          }),
-          keyboardBoundaryHandler,
-          editableCompartmentRef.current.of([
-            EditorView.editable.of(editable),
-            EditorState.readOnly.of(!editable),
-          ]),
-          lineNumbersCompartmentRef.current.of(showLineNumbers ? lineNumbers() : []),
-          themeCompartmentRef.current.of(getThemeExtensions(colorScheme)),
-          languageCompartmentRef.current.of([]),
-        ],
-      }),
-    });
+    const editor = createEditor(container);
 
     editorRef.current = editor;
     setMounted(true);
@@ -148,30 +146,30 @@ export const CodeBlockEditRenderer: ComponentType<CodeBlockRendererProps> = ({
     if (!editor) return;
 
     editor.dispatch({
-      effects: editableCompartmentRef.current.reconfigure([
+      effects: editableCompartment.reconfigure([
         EditorView.editable.of(editable),
         EditorState.readOnly.of(!editable),
       ]),
     });
-  }, [editable]);
+  }, [editable, editableCompartment]);
 
   useEffect(() => {
     const editor = editorRef.current;
     if (!editor) return;
 
     editor.dispatch({
-      effects: lineNumbersCompartmentRef.current.reconfigure(showLineNumbers ? lineNumbers() : []),
+      effects: lineNumbersCompartment.reconfigure(showLineNumbers ? lineNumbers() : []),
     });
-  }, [showLineNumbers]);
+  }, [lineNumbersCompartment, showLineNumbers]);
 
   useEffect(() => {
     const editor = editorRef.current;
     if (!editor) return;
 
     editor.dispatch({
-      effects: themeCompartmentRef.current.reconfigure(getThemeExtensions(colorScheme)),
+      effects: themeCompartment.reconfigure(getThemeExtensions(colorScheme)),
     });
-  }, [colorScheme]);
+  }, [colorScheme, themeCompartment]);
 
   useEffect(() => {
     const editor = editorRef.current;
@@ -202,14 +200,14 @@ export const CodeBlockEditRenderer: ComponentType<CodeBlockRendererProps> = ({
       if (cancelled) return;
 
       editor.dispatch({
-        effects: languageCompartmentRef.current.reconfigure(extension),
+        effects: languageCompartment.reconfigure(extension),
       });
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [normalizedLanguage]);
+  }, [languageCompartment, normalizedLanguage]);
 
   useEffect(() => {
     if (!editable || !selected) return;
@@ -230,7 +228,14 @@ export const CodeBlockEditRenderer: ComponentType<CodeBlockRendererProps> = ({
     return () => cancelAnimationFrame(raf);
   }, [cursorPlacement, editable, mounted, selected]);
 
-  const fallbackLines = useMemo(() => code.split('\n'), [code]);
+  const fallbackLines = useMemo(() => {
+    const occurrences = new Map<string, number>();
+    return code.split('\n').map((line) => {
+      const occurrence = occurrences.get(line) ?? 0;
+      occurrences.set(line, occurrence + 1);
+      return { key: `${occurrence}:${line}`, line };
+    });
+  }, [code]);
 
   const fallbackClassName = [
     showLineNumbers && styles.lined,
@@ -264,8 +269,8 @@ export const CodeBlockEditRenderer: ComponentType<CodeBlockRendererProps> = ({
       {!mounted && (
         <pre className={fallbackClassName}>
           <code>
-            {fallbackLines.map((line, i) => (
-              <span className="line" key={`${line}-${i}`}>
+            {fallbackLines.map(({ key, line }) => (
+              <span className="line" key={key}>
                 {line}
               </span>
             ))}

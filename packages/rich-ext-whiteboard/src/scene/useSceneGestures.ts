@@ -6,20 +6,20 @@ import { MAX_SCALE, MIN_SCALE } from './transform';
 
 interface GestureOptions {
   containerRef: RefObject<HTMLDivElement | null>;
+  markInteracted: () => void;
   mode: 'inline' | 'fullscreen';
   setTransform: Dispatch<SetStateAction<Transform>>;
   transformRef: RefObject<Transform>;
-  userInteractedRef: RefObject<boolean>;
   wheelPan: boolean;
   zoomAt: (factor: number, anchorX: number, anchorY: number) => void;
 }
 
 export function useSceneGestures({
   containerRef,
+  markInteracted,
   mode,
   setTransform,
   transformRef,
-  userInteractedRef,
   wheelPan,
   zoomAt,
 }: GestureOptions) {
@@ -32,7 +32,7 @@ export function useSceneGestures({
       if (!e.ctrlKey && !e.metaKey) {
         if (!wheelPan) return;
         e.preventDefault();
-        userInteractedRef.current = true;
+        markInteracted();
         const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
         const dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
         setTransform((t) => ({ s: t.s, tx: t.tx - dx, ty: t.ty - dy }));
@@ -44,7 +44,7 @@ export function useSceneGestures({
     };
     node.addEventListener('wheel', onWheel, { passive: false });
     return () => node.removeEventListener('wheel', onWheel);
-  }, [containerRef, setTransform, userInteractedRef, wheelPan, zoomAt]);
+  }, [containerRef, markInteracted, setTransform, wheelPan, zoomAt]);
 
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
   const panRef = useRef<{ origTx: number; origTy: number; startX: number; startY: number } | null>(
@@ -103,7 +103,7 @@ export function useSceneGestures({
 
     const pinch = pinchRef.current;
     if (pinch && pointersRef.current.size === 2) {
-      userInteractedRef.current = true;
+      markInteracted();
       const pts = [...pointersRef.current.values()];
       const ratio = (Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1) / pinch.distance;
       const newS = Math.max(MIN_SCALE, Math.min(MAX_SCALE, pinch.origScale * ratio));
@@ -118,7 +118,7 @@ export function useSceneGestures({
 
     const pan = panRef.current;
     if (pan && pointersRef.current.size === 1) {
-      userInteractedRef.current = true;
+      markInteracted();
       setTransform((t) => ({
         s: t.s,
         tx: pan.origTx + e.clientX - pan.startX,

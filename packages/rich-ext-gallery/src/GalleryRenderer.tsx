@@ -26,18 +26,6 @@ const GALLERY_ASPECT_RATIO_CSS: Record<GalleryAspect, string | undefined> = {
   '3:4': '3 / 4',
 };
 
-function throttle<T extends (...args: any[]) => void>(func: T, wait: number): T {
-  let timeout: ReturnType<typeof setTimeout> | null = null;
-  return ((...args: Parameters<T>) => {
-    if (!timeout) {
-      timeout = setTimeout(() => {
-        func(...args);
-        timeout = null;
-      }, wait);
-    }
-  }) as T;
-}
-
 function clsx(...classes: (string | false | undefined | null)[]): string {
   return classes.filter(Boolean).join(' ');
 }
@@ -51,6 +39,16 @@ function useThumbhashStyle(image: GalleryImage): React.CSSProperties | undefined
   }, [image.thumbhash]);
 }
 
+/** Pairs each image with a key derived from its src; repeated srcs get an occurrence suffix. */
+function keyImages(images: GalleryImage[]): { image: GalleryImage; key: string }[] {
+  const seen = new Map<string, number>();
+  return images.map((image) => {
+    const count = seen.get(image.src) ?? 0;
+    seen.set(image.src, count + 1);
+    return { image, key: count === 0 ? image.src : `${image.src}#${count}` };
+  });
+}
+
 export const GalleryRenderer: ComponentType<GalleryRendererProps> = ({
   aspect = 'auto',
   fit = 'cover',
@@ -60,14 +58,13 @@ export const GalleryRenderer: ComponentType<GalleryRendererProps> = ({
   onImageClick,
 }) => {
   const [containerRef, setContainerRef] = useState<HTMLDivElement | null>(null);
-  const [, setUpdated] = useState({});
   const memoedChildContainerWidthRef = useRef(0);
+  const keyedImages = useMemo(() => keyImages(images), [images]);
 
   useEffect(() => {
     if (!containerRef) return;
 
     const ob = new ResizeObserver(() => {
-      setUpdated({});
       calChild(containerRef);
     });
 
@@ -87,17 +84,18 @@ export const GalleryRenderer: ComponentType<GalleryRendererProps> = ({
 
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  const handleOnScroll: UIEventHandler<HTMLDivElement> = useCallback(
-    throttle<UIEventHandler<HTMLDivElement>>((e) => {
-      const $ = e.target as HTMLDivElement;
-
+  const scrollThrottleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const handleOnScroll = useCallback<UIEventHandler<HTMLDivElement>>((e) => {
+    if (scrollThrottleTimerRef.current) return;
+    const $ = e.target as HTMLDivElement;
+    scrollThrottleTimerRef.current = setTimeout(() => {
+      scrollThrottleTimerRef.current = null;
       const index = Math.floor(
         ($.scrollLeft + IMAGE_CONTAINER_MARGIN_INSET + 15) / memoedChildContainerWidthRef.current,
       );
       setCurrentIndex(index);
-    }, 60),
-    [],
-  );
+    }, 60);
+  }, []);
 
   const handleScrollTo = useCallback(
     (i: number) => {
@@ -112,7 +110,7 @@ export const GalleryRenderer: ComponentType<GalleryRendererProps> = ({
   );
 
   const autoplayTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const isForward = useRef(true);
+  const isForwardRef = useRef(true);
   const autoplayRef = useRef(true);
 
   const handleCancelAutoplay = useCallback(() => {
@@ -133,14 +131,14 @@ export const GalleryRenderer: ComponentType<GalleryRendererProps> = ({
       if (inView) {
         autoplayTimerRef.current = setInterval(() => {
           setCurrentIndex((prev) => {
-            if (prev + 1 > images.length - 1 && isForward.current) {
-              isForward.current = false;
+            if (prev + 1 > images.length - 1 && isForwardRef.current) {
+              isForwardRef.current = false;
             }
-            if (prev - 1 < 0 && !isForward.current) {
-              isForward.current = true;
+            if (prev - 1 < 0 && !isForwardRef.current) {
+              isForwardRef.current = true;
             }
 
-            const index = prev + (isForward.current ? 1 : -1);
+            const index = prev + (isForwardRef.current ? 1 : -1);
             handleScrollTo(index);
             return index;
           });
@@ -158,6 +156,7 @@ export const GalleryRenderer: ComponentType<GalleryRendererProps> = ({
       if (autoplayTimerRef.current) {
         clearInterval(autoplayTimerRef.current);
       }
+      clearTimeout(scrollThrottleTimerRef.current ?? undefined);
     },
     [],
   );
@@ -174,14 +173,14 @@ export const GalleryRenderer: ComponentType<GalleryRendererProps> = ({
   if (images.length === 1 || layout === 'grid' || layout === 'masonry') {
     return (
       <div className={clsx(css.gallery, layoutClass)}>
-        {images.map((image, index) => (
+        {keyedImages.map(({ image, key }, index) => (
           <GalleryFigure
             aspect={aspect}
             fit={fit}
             image={image}
             images={images}
             index={index}
-            key={index}
+            key={key}
             layout={layout}
             maxItemHeight={maxItemHeight}
             onImageClick={onImageClick}
@@ -204,14 +203,14 @@ export const GalleryRenderer: ComponentType<GalleryRendererProps> = ({
         onScroll={handleOnScroll}
         onTouchStart={handleCancelAutoplay}
       >
-        {images.map((image, index) => (
+        {keyedImages.map(({ image, key }, index) => (
           <GalleryFigure
             aspect={aspect}
             fit={fit}
             image={image}
             images={images}
             index={index}
-            key={index}
+            key={key}
             layout={layout}
             maxItemHeight={maxItemHeight}
             style={{
@@ -241,10 +240,10 @@ export const GalleryRenderer: ComponentType<GalleryRendererProps> = ({
       )}
 
       <div className={css.galleryIndicators}>
-        {images.map((_, i) => (
+        {keyedImages.map(({ key }, i) => (
           <div
             className={clsx(css.galleryIndicator, currentIndex === i && css.galleryIndicatorActive)}
-            key={i}
+            key={key}
             onClick={() => handleScrollTo(i)}
           />
         ))}
@@ -330,4 +329,6 @@ const GalleryFigure = memo(
   },
 );
 
-export default memo(GalleryRenderer);
+const MemoGalleryRenderer = memo(GalleryRenderer);
+
+export { MemoGalleryRenderer as default };

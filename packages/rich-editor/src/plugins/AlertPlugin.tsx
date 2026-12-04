@@ -1,25 +1,23 @@
-import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
-import { $insertNodes, COMMAND_PRIORITY_EDITOR, createCommand } from 'lexical'
-import { useEffect } from 'react'
+import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
+import { $insertNodes, COMMAND_PRIORITY_EDITOR } from 'lexical';
+import { useEffect } from 'react';
 
-import { $createAlertQuoteEditNode } from '../nodes/AlertQuoteEditNode'
-import type { AlertType } from '../nodes/AlertQuoteNode'
-
-export const INSERT_ALERT_COMMAND = createCommand<AlertType>('INSERT_ALERT')
+import { $createAlertQuoteEditNode } from '../nodes/AlertQuoteEditNode';
+import { INSERT_ALERT_COMMAND } from './insert-commands';
 
 export function AlertPlugin() {
-  const [editor] = useLexicalComposerContext()
+  const [editor] = useLexicalComposerContext();
 
   useEffect(() => {
     return editor.registerCommand(
       INSERT_ALERT_COMMAND,
       (alertType) => {
-        $insertNodes([$createAlertQuoteEditNode(alertType)])
-        return true
+        $insertNodes([$createAlertQuoteEditNode(alertType)]);
+        return true;
       },
       COMMAND_PRIORITY_EDITOR,
-    )
-  }, [editor])
+    );
+  }, [editor]);
 
-  return null
+  return null;
 }

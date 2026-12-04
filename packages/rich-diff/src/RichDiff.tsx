@@ -28,6 +28,8 @@ export interface RichDiffProps {
 }
 
 interface DiffRow {
+  /** Built from the indices of the row's hunks in the diff; each hunk belongs to exactly one row. */
+  key: string;
   left: DiffHunk | null;
   right: DiffHunk | null;
 }
@@ -38,23 +40,26 @@ function buildRows(hunks: DiffHunk[]): DiffRow[] {
   while (i < hunks.length) {
     const hunk = hunks[i];
     if (hunk.type === 'equal') {
-      rows.push({ left: hunk, right: hunk });
+      rows.push({ key: `${i}:${i}`, left: hunk, right: hunk });
       i++;
     } else {
       // Collect consecutive non-equal hunks into deletes/inserts
-      const deletes: DiffHunk[] = [];
-      const inserts: DiffHunk[] = [];
+      const deletes: number[] = [];
+      const inserts: number[] = [];
       while (i < hunks.length && hunks[i].type !== 'equal') {
-        if (hunks[i].type === 'delete') deletes.push(hunks[i]);
-        else inserts.push(hunks[i]);
+        if (hunks[i].type === 'delete') deletes.push(i);
+        else inserts.push(i);
         i++;
       }
       // Pair by position — surplus hunks render with empty opposite side
       const maxLen = Math.max(deletes.length, inserts.length);
       for (let k = 0; k < maxLen; k++) {
+        const left = k < deletes.length ? deletes[k] : undefined;
+        const right = k < inserts.length ? inserts[k] : undefined;
         rows.push({
-          left: k < deletes.length ? deletes[k] : null,
-          right: k < inserts.length ? inserts[k] : null,
+          key: `${left ?? '-'}:${right ?? '-'}`,
+          left: left === undefined ? null : hunks[left],
+          right: right === undefined ? null : hunks[right],
         });
       }
     }
@@ -135,16 +140,16 @@ function InlineDiffBody({
 
   return (
     <div className={diffStyles.body}>
-      {segments.map((segment, i) =>
+      {segments.map((segment) =>
         segment.kind === 'collapsed' ? (
-          <div className={diffStyles.collapsed} key={i}>
+          <div className={diffStyles.collapsed} key={segment.start}>
             {renderCollapsed(segment.count)}
           </div>
         ) : (
           <div
             className={`${diffStyles.inlineCell} ${segmentClass[segment.type] ?? ''}`.trim()}
             data-diff-type={segment.type}
-            key={i}
+            key={segment.start}
           >
             <HunkRenderer nodes={segment.nodes} {...rendererProps} />
           </div>
@@ -173,8 +178,8 @@ function SplitDiffBody({
         <div className={diffStyles.headerCell}>New</div>
       </div>
       <div className={diffStyles.body}>
-        {rows.map((row, i) => (
-          <div className={diffStyles.row} key={i}>
+        {rows.map((row) => (
+          <div className={diffStyles.row} key={row.key}>
             <div
               className={`${diffStyles.cell} ${diffStyles.cellOld} ${
                 row.left ? (row.left.type === 'delete' ? diffStyles.delete_ : '') : diffStyles.empty

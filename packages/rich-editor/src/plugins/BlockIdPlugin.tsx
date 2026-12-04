@@ -4,16 +4,13 @@ import {
   $getRoot,
   $getState,
   $setState,
-  createState,
   type EditorState,
   type LexicalNode,
 } from 'lexical';
 import { nanoid } from 'nanoid';
 import { useEffect } from 'react';
 
-export const blockIdState = createState('blockId', {
-  parse: (v: unknown) => (typeof v === 'string' ? v : ''),
-});
+import { blockIdState } from './block-id-state';
 
 const NORMALIZATION_TAG = 'block-id-normalization';
 

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { useWhiteboardConfig } from './WhiteboardConfigContext';
+import { useWhiteboardConfig } from './whiteboard-config';
 
 export const DEFAULT_FONT_CSS_HREF =
   'https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont/style.css';

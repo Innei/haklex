@@ -1,28 +1,31 @@
 // Static entry point for SSR engine - includes editorTheme (has Lexical types)
 export { LinkFavicon } from './components/LinkFavicon';
+export { createRendererDecoration } from './components/renderer-decoration';
 export type { RubyRendererProps } from './components/renderers/RubyRenderer';
 export { RubyRenderer } from './components/renderers/RubyRenderer';
 export type { TagRendererProps } from './components/renderers/TagRenderer';
-export { getTagBgColor, TagRenderer } from './components/renderers/TagRenderer';
+export { TagRenderer } from './components/renderers/TagRenderer';
 export type { RendererKey } from './components/RendererWrapper';
-export { createRendererDecoration, RendererWrapper } from './components/RendererWrapper';
+export { RendererWrapper } from './components/RendererWrapper';
 export { getVariantClass } from './components/utils';
 export { allNodes, builtinNodes, customNodes } from './config';
 export type { ColorScheme } from './context/ColorSchemeContext';
-export { ColorSchemeProvider, useColorScheme } from './context/ColorSchemeContext';
+export { useColorScheme } from './context/ColorSchemeContext';
+export { ColorSchemeProvider } from './context/ColorSchemeProvider';
 export type { DocumentBlocks } from './context/EditorBlockContext';
 export {
   useEditorBlock,
   useEditorBlock as useVirtualizedBlock,
 } from './context/EditorBlockContext';
-export { ExtraNodesProvider, useExtraNodes } from './context/ExtraNodesContext';
+export { useExtraNodes } from './context/ExtraNodesContext';
+export { ExtraNodesProvider } from './context/ExtraNodesProvider';
 export type { FootnoteDefinitionsContextValue } from './context/FootnoteDefinitionsContext';
 export {
-  FootnoteDefinitionsProvider,
   useFootnoteContent,
   useFootnoteDefinitions,
   useFootnoteDisplayNumber,
 } from './context/FootnoteDefinitionsContext';
+export { FootnoteDefinitionsProvider } from './context/FootnoteDefinitionsProvider';
 export type { RenderEditorStateFn } from './context/NestedContentRendererContext';
 export {
   NestedContentRendererProvider,
@@ -30,12 +33,8 @@ export {
   useOptionalNestedContentRenderer,
 } from './context/NestedContentRendererContext';
 export type { RendererMode } from './context/RendererConfigContext';
-export {
-  RendererConfigProvider,
-  useRendererConfig,
-  useRendererMode,
-  useVariant,
-} from './context/RendererConfigContext';
+export { useRendererConfig, useRendererMode, useVariant } from './context/RendererConfigContext';
+export { RendererConfigProvider } from './context/RendererConfigProvider';
 export { articleVariant } from './styles/article.css';
 export { chatVariant } from './styles/chat.css';
 export { commentVariant } from './styles/comment.css';
@@ -69,6 +68,7 @@ export {
 } from './types/renderer-keys';
 export { extractTextContent } from './utils/extractTextContent';
 export { normalizeSerializedEditorState } from './utils/normalizeSerializedEditorState';
+export { getTagBgColor } from './utils/tag-color';
 export {
   articleTheme,
   chatTheme,

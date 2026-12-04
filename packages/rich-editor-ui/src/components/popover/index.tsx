@@ -2,39 +2,33 @@ import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import { PortalThemeWrapper } from '@haklex/rich-style-token';
 import type { chromeWidth } from '@haklex/rich-style-token/styles';
 import type { ComponentProps, ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 
-import { getStrictContext } from '../../lib/get-strict-context';
+import { PopoverProvider } from './context';
 import * as css from './styles.css';
-
-// -- Context --
-
-type PopoverContextType = {
-  isOpen: boolean;
-};
-
-const [PopoverProvider, usePopover] = getStrictContext<PopoverContextType>('PopoverContext');
-
-export { usePopover };
 
 // -- Root --
 
 type PopoverProps = ComponentProps<typeof PopoverPrimitive.Root>;
 
 export function Popover(props: PopoverProps) {
-  const [isOpen, setIsOpen] = useState(props?.defaultOpen ?? false);
+  const [isOpen, setIsOpen] = useState(props.open ?? props.defaultOpen ?? false);
+  const [syncedOpen, setSyncedOpen] = useState(props.open);
 
-  useEffect(() => {
+  if (props.open !== syncedOpen) {
+    setSyncedOpen(props.open);
     if (props.open !== undefined) setIsOpen(props.open);
-  }, [props.open]);
+  }
 
   const handleOpenChange: PopoverProps['onOpenChange'] = (open, details) => {
     setIsOpen(open);
     props.onOpenChange?.(open, details);
   };
 
+  const contextValue = useMemo(() => ({ isOpen }), [isOpen]);
+
   return (
-    <PopoverProvider value={{ isOpen }}>
+    <PopoverProvider value={contextValue}>
       <PopoverPrimitive.Root {...props} onOpenChange={handleOpenChange} />
     </PopoverProvider>
   );

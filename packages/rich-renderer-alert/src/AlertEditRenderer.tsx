@@ -9,7 +9,8 @@ import {
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 
-import { ALERT_ICONS, ALERT_LABELS, AlertRenderer, ALL_TYPES } from './AlertRenderer';
+import { ALERT_ICONS, ALERT_LABELS, ALL_TYPES } from './alert-types';
+import { AlertRenderer } from './AlertRenderer';
 import * as css from './styles.css';
 
 export const AlertEditRenderer: FC<AlertRendererProps> = ({ type, editable, onTypeChange }) => {

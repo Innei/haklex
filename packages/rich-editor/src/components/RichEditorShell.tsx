@@ -12,14 +12,14 @@ import type {
 import { type ReactNode, useMemo } from 'react';
 
 import type { ColorScheme } from '../context/ColorSchemeContext';
-import { ColorSchemeProvider } from '../context/ColorSchemeContext';
+import { ColorSchemeProvider } from '../context/ColorSchemeProvider';
 import {
   ActiveEditorScope,
   EditorSurfacePlugins,
   EditorSurfaceProvider,
-} from '../context/EditorSurfaceContext';
-import { RendererConfigProvider } from '../context/RendererConfigContext';
-import { TextSelectionStoreProvider } from '../context/TextSelectionContext';
+} from '../context/EditorSurface';
+import { RendererConfigProvider } from '../context/RendererConfigProvider';
+import { TextSelectionStoreProvider } from '../context/TextSelectionStoreProvider';
 import { setResolvedEditNodes } from '../node-registry';
 import { EditorRefPlugin } from '../plugins/EditorRefPlugin';
 import { FootnotePlugin } from '../plugins/FootnotePlugin';

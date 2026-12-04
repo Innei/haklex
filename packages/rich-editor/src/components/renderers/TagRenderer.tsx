@@ -16,4 +16,3 @@ export function TagRenderer({ text }: TagRendererProps) {
     </span>
   );
 }
-export { getTagBgColor } from '../../utils/tag-color';

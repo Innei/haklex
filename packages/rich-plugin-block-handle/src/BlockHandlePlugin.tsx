@@ -453,8 +453,8 @@ function BlockHandleInner({ editor }: { editor: LexicalEditor }): ReactElement |
         dragStartedRef.current = false;
         return;
       }
-      if (!handle.nodeKey) return;
-      const { nodeKey } = handle;
+      const nodeKey = handle.nodeKey;
+      if (!nodeKey) return;
       const { shiftKey } = event;
       editor.focus(() => selectBlock(nodeKey, shiftKey));
       if (!shiftKey) onGripOpenChange(true);

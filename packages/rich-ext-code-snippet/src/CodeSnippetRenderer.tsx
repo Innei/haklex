@@ -9,6 +9,10 @@ import * as styles from './styles.css';
 import type { CodeSnippetRendererProps } from './types';
 import { getLanguageFromFilename } from './utils';
 
+function toNumberedLines(code: string): { lineNumber: number; text: string }[] {
+  return code.split('\n').map((text, offset) => ({ lineNumber: offset + 1, text }));
+}
+
 const CopyButton: FC<{ text: string }> = ({ text }) => {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -134,9 +138,9 @@ export const CodeSnippetRenderer: ComponentType<CodeSnippetRendererProps> = ({ f
                 ) : (
                   <pre className={`${styles.codeBody} ${styles.semanticClassNames.codeBody}`}>
                     <code>
-                      {file.code.split('\n').map((line, i) => (
-                        <span className="line" key={i}>
-                          {line}
+                      {toNumberedLines(file.code).map(({ lineNumber, text }) => (
+                        <span className="line" key={lineNumber}>
+                          {text}
                         </span>
                       ))}
                     </code>

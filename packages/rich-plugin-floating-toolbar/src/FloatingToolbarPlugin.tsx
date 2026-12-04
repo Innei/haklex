@@ -22,8 +22,8 @@ import { moveToolbarFocus, syncRovingTabIndex } from './roving';
 import type { ToolbarState } from './selection-state';
 import { getSelectionState, INITIAL_STATE } from './selection-state';
 import * as css from './styles.css';
-import type { ToolbarTooltipPayload } from './ToolbarButton';
-import { createToolbarTooltipHandle } from './ToolbarButton';
+import type { ToolbarTooltipPayload } from './toolbar-tooltip';
+import { createToolbarTooltipHandle } from './toolbar-tooltip';
 import { useEditorBindings } from './use-editor-bindings';
 import { useInlineModes } from './use-inline-modes';
 import { useToolbarPosition } from './use-toolbar-position';
@@ -51,11 +51,21 @@ export function FloatingToolbarPlugin({
   const [handle] = useState(createToolbarTooltipHandle);
   const [visible, setVisible] = useState(false);
   const [state, setState] = useState<ToolbarState>(INITIAL_STATE);
-  const [pendingFocus, setPendingFocus] = useState<{ target: string } | null>(null);
+  const pendingFocusRef = useRef<string | null>(null);
+  const [focusRequest, setFocusRequest] = useState(0);
   const lastAnchorRef = useRef<Box | null>(null);
 
+  // Hide when the text selection goes away.
+  const hasSelectionSnapshot = selectionSnapshot != null;
+  const [hadSelectionSnapshot, setHadSelectionSnapshot] = useState(hasSelectionSnapshot);
+  if (hadSelectionSnapshot !== hasSelectionSnapshot) {
+    setHadSelectionSnapshot(hasSelectionSnapshot);
+    if (!hasSelectionSnapshot) setVisible(false);
+  }
+
   const onClose = useCallback((target: string | null) => {
-    setPendingFocus(target ? { target } : null);
+    pendingFocusRef.current = target;
+    if (target) setFocusRequest((request) => request + 1);
   }, []);
   const modes = useInlineModes(editor, onClose);
   const { mode, modeRef, openLink, openRuby, editRuby, commitOnOutsideClick, cancel } = modes;
@@ -73,23 +83,20 @@ export function FloatingToolbarPlugin({
   useEditorBindings({ editor, editRuby, modeRef, openLink, toolbarRef, updateToolbar });
 
   useEffect(() => {
-    if (!selectionSnapshot) setVisible(false);
-  }, [selectionSnapshot]);
-
-  useEffect(() => {
     if (!editable) cancel(false);
   }, [cancel, editable]);
 
   useEffect(() => {
-    if (!pendingFocus) return;
+    const target = pendingFocusRef.current;
+    if (!target) return;
+    pendingFocusRef.current = null;
     const button =
-      pendingFocus.target === 'editor'
+      target === 'editor'
         ? null
-        : toolbarRef.current?.querySelector<HTMLElement>(`[aria-label="${pendingFocus.target}"]`);
+        : toolbarRef.current?.querySelector<HTMLElement>(`[aria-label="${target}"]`);
     if (button) button.focus();
     else editor.focus();
-    setPendingFocus(null);
-  }, [editor, pendingFocus]);
+  }, [editor, focusRequest]);
 
   useEffect(() => {
     if (mode.kind === 'format') return;

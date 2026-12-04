@@ -3,7 +3,7 @@ import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import type { LexicalEditor } from 'lexical';
 import { COMMAND_PRIORITY_CRITICAL } from 'lexical';
-import { act } from 'react';
+import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -31,7 +31,10 @@ afterEach(() => {
 });
 
 function Capture() {
-  [editor] = useLexicalComposerContext();
+  const [composerEditor] = useLexicalComposerContext();
+  useEffect(() => {
+    editor = composerEditor;
+  }, [composerEditor]);
   return null;
 }
 

@@ -14,16 +14,13 @@ import * as styles from './styles.css';
 import { ToolbarButton } from './ToolbarButton';
 import { useImageActions } from './useImageActions';
 
-export { ImageSizeControl } from './ImageSizeControl';
-
-export const LAYOUT_OPTIONS: { value: ImageLayout | undefined; label: string; Icon: LucideIcon }[] =
-  [
-    { value: undefined, label: 'Center', Icon: AlignCenterVertical },
-    { value: 'align-left', label: 'Align left', Icon: AlignStartVertical },
-    { value: 'align-right', label: 'Align right', Icon: AlignEndVertical },
-    { value: 'float-left', label: 'Wrap left', Icon: ArrowLeftToLine },
-    { value: 'float-right', label: 'Wrap right', Icon: ArrowRightToLine },
-  ];
+const LAYOUT_OPTIONS: { value: ImageLayout | undefined; label: string; Icon: LucideIcon }[] = [
+  { value: undefined, label: 'Center', Icon: AlignCenterVertical },
+  { value: 'align-left', label: 'Align left', Icon: AlignStartVertical },
+  { value: 'align-right', label: 'Align right', Icon: AlignEndVertical },
+  { value: 'float-left', label: 'Wrap left', Icon: ArrowLeftToLine },
+  { value: 'float-right', label: 'Wrap right', Icon: ArrowRightToLine },
+];
 
 export function ImageLayoutControl() {
   const layout = useAtomValue(layoutAtom);

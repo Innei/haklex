@@ -97,7 +97,7 @@ async function openDialog() {
   const context = createLexicalComposerContext(null, null);
   act(() =>
     root.render(
-      <LexicalComposerContext.Provider value={[parentEditor, context]}>
+      <LexicalComposerContext value={[parentEditor, context]}>
         <NestedDocDialogEditorProvider value={FakeDialogEditor}>
           <NestedDocEditDecorator
             contentEditor={contentEditor}
@@ -105,7 +105,7 @@ async function openDialog() {
             nodeKey={nodeKey}
           />
         </NestedDocDialogEditorProvider>
-      </LexicalComposerContext.Provider>,
+      </LexicalComposerContext>,
     ),
   );
   await act(async () => {

@@ -2,6 +2,7 @@ import { ChevronRight, Sparkles } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useState } from 'react';
 
+import { withOccurrenceKeys } from '../occurrence-keys';
 import {
   pulseDot,
   thinkingRow,
@@ -58,8 +59,8 @@ export function ThinkingChain({
       <div className={toolCallDetail} data-open={expanded}>
         <div className={toolCallDetailInner}>
           <div className={thinkingSteps}>
-            {steps.map((step, i) => (
-              <p key={i} style={{ margin: 0 }}>
+            {withOccurrenceKeys(steps, (step) => step).map(({ item: step, key }) => (
+              <p key={key} style={{ margin: 0 }}>
                 {step}
               </p>
             ))}

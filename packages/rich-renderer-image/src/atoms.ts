@@ -3,6 +3,8 @@ import { decodeThumbHash } from '@haklex/rich-editor/renderers';
 import { atom } from 'jotai';
 import type { CSSProperties, RefObject } from 'react';
 
+import type { ImageInspectorFocus } from './EditMetaPopover';
+
 export type ImageLoadState = 'loading' | 'loaded' | 'error';
 
 function getCaptionText(altText: string, caption?: string): string | undefined {
@@ -85,3 +87,5 @@ export const frameStyleAtom = atom<CSSProperties>((get) => {
     ...(width && height ? { aspectRatio: `${width} / ${height}` } : {}),
   };
 });
+
+export const inspectorFocusAtom = atom<ImageInspectorFocus | null>(null);

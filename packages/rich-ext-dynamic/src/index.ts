@@ -1,4 +1,5 @@
 export * from './augment';
+export { INSERT_DYNAMIC_COMMAND } from './commands';
 export { $createDynamicEditNode, $isDynamicEditNode, DynamicEditNode } from './DynamicEditNode';
 export type { DynamicEditRendererProps } from './DynamicEditRenderer';
 export { DynamicEditRenderer } from './DynamicEditRenderer';
@@ -11,7 +12,7 @@ export {
   DEFAULT_DYNAMIC_HEIGHT,
   DynamicNode,
 } from './DynamicNode';
-export { DynamicPlugin, INSERT_DYNAMIC_COMMAND } from './DynamicPlugin';
+export { DynamicPlugin } from './DynamicPlugin';
 export type { DynamicSSRRendererProps } from './DynamicSSRRenderer';
 export { DynamicSSRRenderer } from './DynamicSSRRenderer';
 export type { DynamicSlotProps } from './slot';

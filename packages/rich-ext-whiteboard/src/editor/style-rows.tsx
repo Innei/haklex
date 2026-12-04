@@ -1,4 +1,4 @@
-import { ActionButton, SegmentedControl } from '@haklex/rich-editor-ui';
+import { ActionButton } from '@haklex/rich-editor-ui';
 import {
   ArrowDown,
   ArrowDownToLine,
@@ -9,8 +9,7 @@ import {
   Trash2,
   Ungroup,
 } from 'lucide-react';
-import type { FC, ReactNode } from 'react';
-import { Children } from 'react';
+import type { ReactNode } from 'react';
 
 import { newElement, newLinearElement, newTextElement } from '../model/create';
 import type { ElementStyle } from '../model/defaults';
@@ -29,7 +28,6 @@ import * as css from './chrome.css';
 import { getSelectedElements } from './selection-utils';
 import type { WhiteboardStore } from './store';
 import { useStore } from './store';
-import type { Choice } from './style-options';
 import {
   ARROW_TYPES,
   ARROWHEADS,
@@ -46,6 +44,7 @@ import {
   TEXT_ALIGNS,
 } from './style-options';
 import { applyStyle, getApplicableProps, getCommonValue } from './style-props';
+import { Row, Segment } from './StyleControls';
 import type { EditorState } from './types';
 
 function previewElements(state: EditorState): ExcalidrawElement[] {
@@ -73,44 +72,6 @@ function previewElements(state: EditorState): ExcalidrawElement[] {
       return [];
     }
   }
-}
-
-const Row: FC<{ children: ReactNode; label: string; name?: string }> = ({
-  children,
-  label,
-  name,
-}) => (
-  <div className={css.row} data-style-row={name ?? ''}>
-    <span className={css.rowLabel}>{label}</span>
-    {children}
-  </div>
-);
-
-function Segment<K extends keyof ElementStyle>({
-  choices,
-  current,
-  onPick,
-}: {
-  choices: Choice<K>[];
-  current: unknown;
-  onPick: (value: ElementStyle[K]) => void;
-}) {
-  const items = choices.map((c) => ({
-    value: String(c.value),
-    label: c.icon ? <c.icon aria-label={c.label} size={15} /> : c.label,
-  }));
-  return (
-    <SegmentedControl
-      fullWidth
-      items={items}
-      size="sm"
-      value={String(current)}
-      onChange={(v) => {
-        const choice = choices.find((c) => String(c.value) === v);
-        if (choice) onPick(choice.value);
-      }}
-    />
-  );
 }
 
 export function useStyleRows(store: WhiteboardStore): ReactNode[] | null {
@@ -153,145 +114,163 @@ export function useStyleRows(store: WhiteboardStore): ReactNode[] | null {
   );
   const grouped = elements.some((el) => (el.groupIds ?? []).length > 0);
 
-  const rows = (
-    <>
-      {props.has('stroke') && <Row label="Stroke">{swatches('strokeColor', STROKE_COLORS)}</Row>}
-      {props.has('background') && (
-        <Row label="Background">{swatches('backgroundColor', BACKGROUND_COLORS)}</Row>
-      )}
-      {props.has('fillStyle') && (
-        <Row label="Fill">
-          <Segment
-            choices={FILL_STYLES}
-            current={value('fillStyle')}
-            onPick={(v) => set({ fillStyle: v })}
-          />
-        </Row>
-      )}
-      {props.has('strokeWidth') && (
-        <Row label="Stroke width">
-          <Segment
-            choices={STROKE_WIDTHS}
-            current={value('strokeWidth')}
-            onPick={(v) => set({ strokeWidth: v })}
-          />
-        </Row>
-      )}
-      {props.has('strokeStyle') && (
-        <Row label="Stroke style">
-          <Segment
-            choices={STROKE_STYLES}
-            current={value('strokeStyle')}
-            onPick={(v) => set({ strokeStyle: v })}
-          />
-        </Row>
-      )}
-      {props.has('roughness') && (
-        <Row label="Sloppiness">
-          <Segment
-            choices={ROUGHNESS}
-            current={value('roughness')}
-            onPick={(v) => set({ roughness: v })}
-          />
-        </Row>
-      )}
-      {props.has('roundness') && (
-        <Row label="Edges">
-          <Segment
-            choices={ROUNDNESS}
-            current={value('roundness')}
-            onPick={(v) => set({ roundness: v })}
-          />
-        </Row>
-      )}
-      {props.has('shadow') && (
-        <Row label="Shadow" name="shadow">
-          <Segment choices={SHADOWS} current={value('shadow')} onPick={(v) => set({ shadow: v })} />
-        </Row>
-      )}
-      {props.has('arrowType') && (
-        <Row label="Arrow type">
-          <Segment
-            choices={ARROW_TYPES}
-            current={value('arrowType')}
-            onPick={(v) => set({ arrowType: v })}
-          />
-        </Row>
-      )}
-      {props.has('arrowheads') && (
-        <Row label="Arrowheads">
-          <Segment
-            choices={ARROWHEADS}
-            current={value('startArrowhead')}
-            onPick={(v) => set({ startArrowhead: v })}
-          />
-          <Segment
-            choices={ARROWHEADS}
-            current={value('endArrowhead')}
-            onPick={(v) => set({ endArrowhead: v })}
-          />
-        </Row>
-      )}
-      {props.has('fontSize') && (
-        <Row label="Font size">
-          <Segment
-            choices={FONT_SIZES}
-            current={value('fontSize')}
-            onPick={(v) => set({ fontSize: v })}
-          />
-        </Row>
-      )}
-      {props.has('fontFamily') && (
-        <Row label="Font">
-          <Segment
-            choices={FONT_FAMILIES}
-            current={value('fontFamily')}
-            onPick={(v) => set({ fontFamily: v })}
-          />
-        </Row>
-      )}
-      {props.has('textAlign') && (
-        <Row label="Align">
-          <Segment
-            choices={TEXT_ALIGNS}
-            current={value('textAlign')}
-            onPick={(v) => set({ textAlign: v })}
-          />
-        </Row>
-      )}
-      <Row label="Opacity">
-        <input
-          aria-label="Opacity"
-          className={css.range}
-          max={100}
-          min={0}
-          step={10}
-          type="range"
-          value={typeof value('opacity') === 'number' ? (value('opacity') as number) : 100}
-          onChange={(e) => set({ opacity: Number(e.target.value) })}
+  const rows: ReactNode[] = [];
+  if (props.has('stroke'))
+    rows.push(
+      <Row key="stroke" label="Stroke">
+        {swatches('strokeColor', STROKE_COLORS)}
+      </Row>,
+    );
+  if (props.has('background'))
+    rows.push(
+      <Row key="background" label="Background">
+        {swatches('backgroundColor', BACKGROUND_COLORS)}
+      </Row>,
+    );
+  if (props.has('fillStyle'))
+    rows.push(
+      <Row key="fillStyle" label="Fill">
+        <Segment
+          choices={FILL_STYLES}
+          current={value('fillStyle')}
+          onPick={(v) => set({ fillStyle: v })}
         />
-      </Row>
-      {hasSelection && (
-        <Row label="Layers">
-          <div className={css.options}>
-            {action('Send to back', <ArrowDownToLine />, sendToBack)}
-            {action('Send backward', <ArrowDown />, sendBackward)}
-            {action('Bring forward', <ArrowUp />, bringForward)}
-            {action('Bring to front', <ArrowUpToLine />, bringToFront)}
-          </div>
-        </Row>
-      )}
-      {hasSelection && (
-        <Row label="Actions">
-          <div className={css.options}>
-            {action('Duplicate', <Copy />, duplicateSelection)}
-            {elements.length > 1 && action('Group', <Group />, groupSelection)}
-            {grouped && action('Ungroup', <Ungroup />, ungroupSelection)}
-            {action('Delete', <Trash2 />, deleteSelection)}
-          </div>
-        </Row>
-      )}
-    </>
+      </Row>,
+    );
+  if (props.has('strokeWidth'))
+    rows.push(
+      <Row key="strokeWidth" label="Stroke width">
+        <Segment
+          choices={STROKE_WIDTHS}
+          current={value('strokeWidth')}
+          onPick={(v) => set({ strokeWidth: v })}
+        />
+      </Row>,
+    );
+  if (props.has('strokeStyle'))
+    rows.push(
+      <Row key="strokeStyle" label="Stroke style">
+        <Segment
+          choices={STROKE_STYLES}
+          current={value('strokeStyle')}
+          onPick={(v) => set({ strokeStyle: v })}
+        />
+      </Row>,
+    );
+  if (props.has('roughness'))
+    rows.push(
+      <Row key="roughness" label="Sloppiness">
+        <Segment
+          choices={ROUGHNESS}
+          current={value('roughness')}
+          onPick={(v) => set({ roughness: v })}
+        />
+      </Row>,
+    );
+  if (props.has('roundness'))
+    rows.push(
+      <Row key="roundness" label="Edges">
+        <Segment
+          choices={ROUNDNESS}
+          current={value('roundness')}
+          onPick={(v) => set({ roundness: v })}
+        />
+      </Row>,
+    );
+  if (props.has('shadow'))
+    rows.push(
+      <Row key="shadow" label="Shadow" name="shadow">
+        <Segment choices={SHADOWS} current={value('shadow')} onPick={(v) => set({ shadow: v })} />
+      </Row>,
+    );
+  if (props.has('arrowType'))
+    rows.push(
+      <Row key="arrowType" label="Arrow type">
+        <Segment
+          choices={ARROW_TYPES}
+          current={value('arrowType')}
+          onPick={(v) => set({ arrowType: v })}
+        />
+      </Row>,
+    );
+  if (props.has('arrowheads'))
+    rows.push(
+      <Row key="arrowheads" label="Arrowheads">
+        <Segment
+          choices={ARROWHEADS}
+          current={value('startArrowhead')}
+          onPick={(v) => set({ startArrowhead: v })}
+        />
+        <Segment
+          choices={ARROWHEADS}
+          current={value('endArrowhead')}
+          onPick={(v) => set({ endArrowhead: v })}
+        />
+      </Row>,
+    );
+  if (props.has('fontSize'))
+    rows.push(
+      <Row key="fontSize" label="Font size">
+        <Segment
+          choices={FONT_SIZES}
+          current={value('fontSize')}
+          onPick={(v) => set({ fontSize: v })}
+        />
+      </Row>,
+    );
+  if (props.has('fontFamily'))
+    rows.push(
+      <Row key="fontFamily" label="Font">
+        <Segment
+          choices={FONT_FAMILIES}
+          current={value('fontFamily')}
+          onPick={(v) => set({ fontFamily: v })}
+        />
+      </Row>,
+    );
+  if (props.has('textAlign'))
+    rows.push(
+      <Row key="textAlign" label="Align">
+        <Segment
+          choices={TEXT_ALIGNS}
+          current={value('textAlign')}
+          onPick={(v) => set({ textAlign: v })}
+        />
+      </Row>,
+    );
+  rows.push(
+    <Row key="opacity" label="Opacity">
+      <input
+        aria-label="Opacity"
+        className={css.range}
+        max={100}
+        min={0}
+        step={10}
+        type="range"
+        value={typeof value('opacity') === 'number' ? (value('opacity') as number) : 100}
+        onChange={(e) => set({ opacity: Number(e.target.value) })}
+      />
+    </Row>,
   );
-  return Children.toArray((rows.props as { children: ReactNode }).children);
+  if (hasSelection) {
+    rows.push(
+      <Row key="layers" label="Layers">
+        <div className={css.options}>
+          {action('Send to back', <ArrowDownToLine />, sendToBack)}
+          {action('Send backward', <ArrowDown />, sendBackward)}
+          {action('Bring forward', <ArrowUp />, bringForward)}
+          {action('Bring to front', <ArrowUpToLine />, bringToFront)}
+        </div>
+      </Row>,
+      <Row key="actions" label="Actions">
+        <div className={css.options}>
+          {action('Duplicate', <Copy />, duplicateSelection)}
+          {elements.length > 1 && action('Group', <Group />, groupSelection)}
+          {grouped && action('Ungroup', <Ungroup />, ungroupSelection)}
+          {action('Delete', <Trash2 />, deleteSelection)}
+        </div>
+      </Row>,
+    );
+  }
+  return rows;
 }

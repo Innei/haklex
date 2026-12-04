@@ -4,7 +4,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { createStore, Provider } from 'jotai';
 import { $getNearestNodeFromDOMNode, HISTORY_MERGE_TAG, SKIP_SCROLL_INTO_VIEW_TAG } from 'lexical';
 import type { ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   accentAtom,
@@ -32,8 +32,6 @@ export function ImageEditProvider({
   children: ReactNode;
 }) {
   const [editor] = useLexicalComposerContext();
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [store] = useState(() => {
     const s = createStore();
@@ -48,8 +46,10 @@ export function ImageEditProvider({
     s.set(fixedWidthAtom, props.fixedWidth);
     s.set(fixedHeightAtom, props.fixedHeight);
     s.set(layoutAtom, props.layout);
-    s.set(wrapperRefAtom, wrapperRef);
-    s.set(fileInputRefAtom, fileInputRef);
+    // Each store owns its DOM ref holders; the atoms' defaults would be shared
+    // across every image.
+    s.set(wrapperRefAtom, { current: null });
+    s.set(fileInputRefAtom, { current: null });
     s.set(loadStateAtom, props.src ? 'loading' : 'error');
     s.set(replaceOpenAtom, !props.src && !!props.autoOpenOnMount);
     return s;
@@ -88,7 +88,7 @@ export function ImageEditProvider({
 
   useEffect(() => {
     if (!props.autoOpenOnMount) return;
-    const wrapper = wrapperRef.current;
+    const wrapper = store.get(wrapperRefAtom).current;
     if (!wrapper) return;
     editor.update(
       () => {
@@ -97,7 +97,7 @@ export function ImageEditProvider({
       },
       { tag: [HISTORY_MERGE_TAG, SKIP_SCROLL_INTO_VIEW_TAG] },
     );
-  }, [editor, props.autoOpenOnMount]);
+  }, [editor, props.autoOpenOnMount, store]);
 
   return <Provider store={store}>{children}</Provider>;
 }

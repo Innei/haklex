@@ -1,7 +1,6 @@
-import type { PointerEvent } from 'react';
-
 import { estimateTextWidth } from './format';
 import type { YAxis } from './layout';
+import { uniqueKeys } from './layout';
 import * as s from './styles.css';
 
 export interface TooltipRow {
@@ -86,39 +85,41 @@ export function XLabels({
   y: number;
   rotate: boolean;
 }) {
-  let lastRight = -Infinity;
-  return (
-    <g>
-      {labels.map((label, i) => {
-        if (rotate) {
-          return (
-            <text
-              className={s.xLabel}
-              key={i}
-              textAnchor="end"
-              transform={`rotate(-38 ${centers[i]} ${y - 4})`}
-              x={centers[i]}
-              y={y}
-            >
-              {label}
-            </text>
-          );
-        }
-        const half = estimateTextWidth(label, 12) / 2;
-        if (centers[i] - half < lastRight + 14) return null;
-        lastRight = centers[i] + half;
-        return (
-          <text className={s.xLabel} key={i} textAnchor="middle" x={centers[i]} y={y}>
+  const keys = uniqueKeys(labels);
+  if (rotate) {
+    return (
+      <g>
+        {labels.map((label, i) => (
+          <text
+            className={s.xLabel}
+            key={keys[i]}
+            textAnchor="end"
+            transform={`rotate(-38 ${centers[i]} ${y - 4})`}
+            x={centers[i]}
+            y={y}
+          >
             {label}
           </text>
-        );
-      })}
+        ))}
+      </g>
+    );
+  }
+  // Skip labels that would overlap the previous visible one.
+  const visible: number[] = [];
+  let lastRight = -Infinity;
+  for (const [i, label] of labels.entries()) {
+    const half = estimateTextWidth(label, 12) / 2;
+    if (centers[i] - half < lastRight + 14) continue;
+    lastRight = centers[i] + half;
+    visible.push(i);
+  }
+  return (
+    <g>
+      {visible.map((i) => (
+        <text className={s.xLabel} key={keys[i]} textAnchor="middle" x={centers[i]} y={y}>
+          {labels[i]}
+        </text>
+      ))}
     </g>
   );
-}
-
-export function svgPoint(event: PointerEvent<SVGElement>, width: number) {
-  const svgEl = event.currentTarget.ownerSVGElement ?? (event.currentTarget as SVGSVGElement);
-  const rect = svgEl.getBoundingClientRect();
-  return ((event.clientX - rect.left) * width) / rect.width;
 }

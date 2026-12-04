@@ -55,6 +55,21 @@ export function rowLabel(row: ChartRow, x: string): string {
   return v == null ? '' : String(v);
 }
 
+/** Unique, content-derived React keys: repeated values get an occurrence suffix. */
+export function uniqueKeys(values: readonly string[]): string[] {
+  const seen = new Map<string, number>();
+  return values.map((value) => {
+    const n = seen.get(value) ?? 0;
+    seen.set(value, n + 1);
+    return n ? `${value}\u0000${n}` : value;
+  });
+}
+
+/** React keys for `spec.data` rows, derived from their x labels. */
+export function rowKeys(spec: ChartSpec): string[] {
+  return uniqueKeys(spec.data.map((row) => rowLabel(row, spec.x)));
+}
+
 export function seriesColor(spec: ChartSpec, index: number): string {
   const s = spec.series[index];
   if (

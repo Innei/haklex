@@ -11,9 +11,9 @@ import {
   ActiveEditorScope,
   EditorSurfacePlugin,
   EditorSurfacePlugins,
-  type EditorSurfaceProps,
   EditorSurfaceProvider,
-} from '../src/context/EditorSurfaceContext';
+} from '../src/context/EditorSurface';
+import type { EditorSurfaceProps } from '../src/context/EditorSurfaceContext';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let root: Root | undefined;

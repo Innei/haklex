@@ -16,7 +16,7 @@ import {
   KEY_TAB_COMMAND,
 } from 'lexical';
 import type { ReactNode } from 'react';
-import { act } from 'react';
+import { act, useLayoutEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -56,7 +56,9 @@ afterEach(() => {
 
 function Capture() {
   const [current] = useLexicalComposerContext();
-  editor = current;
+  useLayoutEffect(() => {
+    editor = current;
+  });
   return null;
 }
 

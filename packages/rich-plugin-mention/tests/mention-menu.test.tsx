@@ -5,7 +5,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import type { ElementNode, LexicalEditor, TextNode } from 'lexical';
 import { $createParagraphNode, $createTextNode, $getRoot } from 'lexical';
 import type { ReactNode } from 'react';
-import { act } from 'react';
+import { act, useLayoutEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -68,7 +68,9 @@ let editorRef: LexicalEditor | null = null;
 
 function CaptureEditor() {
   const [editor] = useLexicalComposerContext();
-  editorRef = editor;
+  useLayoutEffect(() => {
+    editorRef = editor;
+  });
   return null;
 }
 

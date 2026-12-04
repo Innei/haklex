@@ -1,5 +1,5 @@
 import type { PollDataAdapter, PollState } from '@haklex/rich-ext-poll';
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 interface PollStore {
   byPollId: Record<string, PollState>;
@@ -121,7 +121,8 @@ export const mockPollAdapter: PollDataAdapter = {
       () => backend.getState(pollId),
       () => backend.getState(pollId),
     ),
-  useSubmit: (pollId) => (optionIds) => backend.submit(pollId, optionIds),
+  useSubmit: (pollId) =>
+    useCallback((optionIds: string[]) => backend.submit(pollId, optionIds), [pollId]),
 };
 
 export const resetMockPolls = (): void => backend.reset();

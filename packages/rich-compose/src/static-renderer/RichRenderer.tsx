@@ -4,196 +4,26 @@ import {
   editorTheme,
   FootnoteDefinitionsProvider,
   getVariantClass,
-  gridClassNames,
-  gridStyles,
   NestedContentRendererProvider,
   normalizeSerializedEditorState,
   RendererConfigProvider,
-  semanticClassNames,
-  sharedStyles,
   useOptionalNestedContentRenderer,
 } from '@haklex/rich-editor/static';
 import { PortalThemeProvider } from '@haklex/rich-style-token';
 import { createHeadlessEditor } from '@lexical/headless';
-import type { LexicalEditor, SerializedEditorState } from 'lexical';
+import type { SerializedEditorState } from 'lexical';
 import { $getRoot, $isElementNode } from 'lexical';
-import {
-  cloneElement,
-  createElement,
-  Fragment,
-  isValidElement,
-  type ReactNode,
-  useMemo,
-} from 'react';
+import { Fragment, type ReactNode, useMemo } from 'react';
 
-import { createVirtualizationSurface } from '../virtualization/plugin';
-import { renderBuiltinNode, textToSlug } from './engine/renderBuiltinNode';
-import { renderTextNode } from './engine/renderTextNode';
+import type { RendererVirtualizationOptions } from '../virtualization/plugin';
+import { VirtualizationSurface } from '../virtualization/VirtualizationSurface';
+import { textToSlug } from './engine/renderBuiltinNode';
 import { groupRendererBlocks } from './flow';
 import { preprocessFootnotes } from './preprocess/footnote';
+import type { EditorConfig, RenderOptions } from './render-tree';
+import { renderTree } from './render-tree';
 import type { RendererDocument, RendererRow, RendererSurfaceProps } from './surface';
-import type { BlockAnchorRenderer, BuiltinNodeRenderer, RichRendererProps } from './types';
-
-export { createHeadlessEditor };
-
-interface EditorConfig {
-  namespace: string;
-  theme: Record<string, any>;
-}
-
-interface RenderOptions {
-  blockAnchor?: BlockAnchorRenderer;
-  builtinNodeOverrides?: Record<string, BuiltinNodeRenderer>;
-  headingIds?: Map<string, string>;
-  recycleKeys?: boolean;
-}
-
-const alertClassName = (type: string) =>
-  `${semanticClassNames.alert} ${sharedStyles.alert} rich-alert-${type}`;
-
-function wrapDecoration(serialized: any, key: string, decoration: ReactNode): ReactNode {
-  switch (serialized.type) {
-    case 'alert-quote': {
-      return createElement(
-        'div',
-        { key, className: alertClassName(serialized.alertType) },
-        decoration,
-      );
-    }
-    case 'banner': {
-      return createElement(
-        'div',
-        { key, className: `rich-banner rich-banner-${serialized.bannerType}` },
-        decoration,
-      );
-    }
-    case 'grid-container': {
-      return createElement(
-        'div',
-        {
-          key,
-          className: `${gridClassNames.container} ${gridStyles.container}`,
-        },
-        decoration,
-      );
-    }
-    default: {
-      if (isValidElement(decoration)) {
-        return cloneElement(decoration, { key });
-      }
-      return decoration;
-    }
-  }
-}
-
-function domBlockAnchor(element: ReactNode, blockId: string, nodeKey: string): ReactNode {
-  if (isValidElement(element) && typeof element.type === 'string') {
-    return cloneElement(element as any, { 'data-block-id': blockId } as any);
-  }
-
-  return (
-    <div className="rich-block-anchor" data-block-id={blockId} key={`${nodeKey}-block-anchor`}>
-      {element}
-    </div>
-  );
-}
-
-function applyBlockId(
-  element: ReactNode,
-  blockId: string | undefined,
-  nodeKey: string,
-  options: RenderOptions,
-): ReactNode {
-  if (!blockId) return element;
-  return (options.blockAnchor ?? domBlockAnchor)(element, blockId, nodeKey);
-}
-
-export function renderTree(
-  node: any,
-  editor: LexicalEditor,
-  editorConfig: EditorConfig,
-  headingSlugs: Map<string, number>,
-  key: string,
-  blockId: string | undefined,
-  options: RenderOptions,
-): ReactNode {
-  const nodeKey = options.recycleKeys ? key : node.getKey ? node.getKey() : key;
-  const headingSlug = options.headingIds?.get(node.getKey?.());
-  const { builtinNodeOverrides } = options;
-
-  if (typeof node.decorate === 'function') {
-    let decoration: ReactNode = null;
-    try {
-      decoration = node.decorate(editor, editorConfig);
-    } catch {
-      /* fallthrough to builtin */
-    }
-    if (decoration != null) {
-      const serialized = node.exportJSON ? node.exportJSON() : {};
-      const override = builtinNodeOverrides?.[serialized.type];
-      const wrapped = override
-        ? override(serialized, nodeKey, [decoration], () =>
-            wrapDecoration(serialized, nodeKey, decoration),
-          )
-        : wrapDecoration(serialized, nodeKey, decoration);
-      return applyBlockId(wrapped, blockId, nodeKey, options);
-    }
-  }
-
-  const serialized = node.exportJSON ? node.exportJSON() : {};
-
-  if (serialized.type === 'text') {
-    const override = builtinNodeOverrides?.text;
-    if (override) {
-      return override(serialized, nodeKey, null, () => renderTextNode(serialized, nodeKey));
-    }
-    return renderTextNode(serialized, nodeKey);
-  }
-
-  const childNodes: any[] = typeof node.getChildren === 'function' ? node.getChildren() : [];
-
-  // Lexical's ElementNode.exportJSON() returns children: [] - child nodes
-  // are not embedded in the serialized output. Restore minimal type info
-  // from the live Lexical nodes so downstream structural checks (e.g.
-  // nested-list detection in listitem rendering) work.
-  if (
-    Array.isArray(serialized.children) &&
-    serialized.children.length === 0 &&
-    childNodes.length > 0
-  ) {
-    serialized.children = childNodes.map((c: any) => ({
-      type: typeof c.getType === 'function' ? c.getType() : c.__type,
-    }));
-  }
-
-  let children: ReactNode[] | null = null;
-  if (childNodes.length > 0) {
-    children = childNodes.map((child: any, i: number) =>
-      renderTree(child, editor, editorConfig, headingSlugs, `${nodeKey}-${i}`, undefined, options),
-    );
-  }
-
-  const textContent = node.getTextContent ? node.getTextContent() : undefined;
-
-  const override = builtinNodeOverrides?.[serialized.type];
-  if (override) {
-    const defaultRenderer = () =>
-      renderBuiltinNode(serialized, nodeKey, children, headingSlugs, textContent, headingSlug);
-    return applyBlockId(
-      override(serialized, nodeKey, children, defaultRenderer),
-      blockId,
-      nodeKey,
-      options,
-    );
-  }
-
-  return applyBlockId(
-    renderBuiltinNode(serialized, nodeKey, children, headingSlugs, textContent, headingSlug),
-    blockId,
-    nodeKey,
-    options,
-  );
-}
+import type { RichRendererProps } from './types';
 
 function createRendererDocument(
   value: SerializedEditorState,
@@ -389,25 +219,16 @@ export function RichRenderer({
     typeof virtualization === 'object' ? virtualization : {};
   const enabled = !!virtualization;
   const disabled = virtualization === false;
-  const Surface = useMemo(() => {
-    if (disabled) return FullSurface;
-    if (enabled)
-      return createVirtualizationSurface({
-        scrollContainer,
-        overscan,
-        estimateBlockHeight,
-        preserveCapacity,
-      });
-    return surface ?? FullSurface;
-  }, [
-    surface,
-    enabled,
-    disabled,
-    scrollContainer,
-    overscan,
-    estimateBlockHeight,
-    preserveCapacity,
-  ]);
+  const virtualizationOptions = useMemo<RendererVirtualizationOptions | null>(
+    () => (enabled ? { scrollContainer, overscan, estimateBlockHeight, preserveCapacity } : null),
+    [enabled, scrollContainer, overscan, estimateBlockHeight, preserveCapacity],
+  );
+  const CustomSurface = surface ?? FullSurface;
+  let content: ReactNode;
+  if (disabled) content = <FullSurface document={document} />;
+  else if (virtualizationOptions)
+    content = <VirtualizationSurface document={document} options={virtualizationOptions} />;
+  else content = <CustomSurface document={document} />;
 
   const classes = ['rich-content', variantClass, className].filter(Boolean).join(' ');
   const hostProps =
@@ -432,7 +253,7 @@ export function RichRenderer({
           >
             <NestedContentRendererProvider value={outerRenderNestedContent ?? renderNestedContent}>
               <Component {...hostProps} style={style}>
-                <Surface document={document} />
+                {content}
               </Component>
             </NestedContentRendererProvider>
           </FootnoteDefinitionsProvider>

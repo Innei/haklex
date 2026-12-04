@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { pollClasses } from './poll.css';
-import { useInitialPollState, usePollDataAdapter } from './PollDataContext';
+import { useInitialPollState, usePollDataAdapter } from './poll-data-context';
 import type {
   PollDataAdapter,
   PollOption,

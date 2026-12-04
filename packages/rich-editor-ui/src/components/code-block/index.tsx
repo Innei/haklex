@@ -9,10 +9,7 @@ import * as styles from './styles.css';
 
 export type { CodeBlockChrome } from './CodeBlockCard';
 export type { HighlightColorScheme } from './highlight';
-export { highlightCode } from './highlight';
 export type { CodeLanguage } from './languages';
-export { codeLanguages } from './languages';
-export { streamdownCodePlugin } from './streamdown-plugin';
 
 export interface CodeBlockProps {
   chrome?: CodeBlockChrome;
@@ -34,16 +31,22 @@ export function CodeBlock({
   showLineNumbers = false,
 }: CodeBlockProps): ReactElement {
   const normalizedLanguage = normalizeLanguage(language);
-  const [html, setHtml] = useState<string | null>(null);
+  const [highlighted, setHighlighted] = useState<{
+    code: string;
+    html: string;
+    language: string;
+  } | null>(null);
+  const html =
+    highlighted && highlighted.code === code && highlighted.language === normalizedLanguage
+      ? highlighted.html
+      : null;
 
   useEffect(() => {
     let cancelled = false;
 
-    setHtml(null);
-
     highlightCode(code, normalizedLanguage)
       .then((result) => {
-        if (!cancelled) setHtml(result);
+        if (!cancelled) setHighlighted({ code, html: result, language: normalizedLanguage });
       })
       .catch(() => {});
 
@@ -52,7 +55,14 @@ export function CodeBlock({
     };
   }, [code, normalizedLanguage]);
 
-  const fallbackLines = useMemo(() => code.split('\n'), [code]);
+  const fallbackLines = useMemo(() => {
+    const seen = new Map<string, number>();
+    return code.split('\n').map((line) => {
+      const occurrence = seen.get(line) ?? 0;
+      seen.set(line, occurrence + 1);
+      return { key: `${occurrence}:${line}`, line };
+    });
+  }, [code]);
 
   const linedClassName = [
     showLineNumbers && styles.lined,
@@ -76,8 +86,8 @@ export function CodeBlock({
       ) : (
         <pre className={linedClassName}>
           <code>
-            {fallbackLines.map((line, i) => (
-              <span className="line" key={i}>
+            {fallbackLines.map(({ key, line }) => (
+              <span className="line" key={key}>
                 {line}
               </span>
             ))}

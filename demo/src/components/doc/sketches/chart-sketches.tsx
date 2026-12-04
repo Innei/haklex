@@ -80,7 +80,7 @@ export const chartSketches: Record<string, ReactNode> = {
           cx={x}
           cy={24 + ((i % 3) - 1) * 7}
           fill="currentColor"
-          key={i}
+          key={x}
           r="3"
           stroke="none"
         />

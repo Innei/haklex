@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 
 import * as css from './styles.css';
-import type { ToolbarTooltipHandle, ToolbarTooltipPayload } from './ToolbarButton';
+import type { ToolbarTooltipHandle, ToolbarTooltipPayload } from './toolbar-tooltip';
 
 interface InlineInputBarProps {
   handle: ToolbarTooltipHandle;

@@ -4,7 +4,15 @@ import { useMemo, useState } from 'react';
 
 import { formatChartValue, formatTick } from './format';
 import type { ChartLayout } from './layout';
-import { buildYAxis, MARGIN_RIGHT, MARGIN_TOP, rowNumber, seriesColor, seriesName } from './layout';
+import {
+  buildYAxis,
+  MARGIN_RIGHT,
+  MARGIN_TOP,
+  rowKeys,
+  rowNumber,
+  seriesColor,
+  seriesName,
+} from './layout';
 import type { TooltipState } from './parts';
 import { ChartTooltip, XLabels, YGrid } from './parts';
 import { type PointEvents, pointOf, pointTarget } from './points';
@@ -22,6 +30,7 @@ export function ScatterChart({
 }) {
   const { width: W, height: H, compact } = layout;
   const [hover, setHover] = useState<{ i: number; j: number } | null>(null);
+  const keys = rowKeys(spec);
 
   const geo = useMemo(() => {
     const xs = spec.data.map((row) => rowNumber(row, spec.x)).filter((v): v is number => v != null);
@@ -94,7 +103,7 @@ export function ScatterChart({
                 cy={yv(py)}
                 fill={seriesColor(spec, j)}
                 fillOpacity={on ? 1 : 0.75}
-                key={`${se.key}-${i}`}
+                key={`${se.key}-${keys[i]}`}
                 r={on ? 6 : 4.5}
                 stroke={vars.color.bg}
                 strokeWidth={1.5}

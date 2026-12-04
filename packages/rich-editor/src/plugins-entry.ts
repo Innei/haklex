@@ -1,28 +1,32 @@
 export { CorePlugins } from './components/CorePlugins';
-export type { EditorSurfaceProps } from './context/EditorSurfaceContext';
 export {
   ActiveEditorScope,
   EditorSurfacePlugin,
   EditorSurfacePlugins,
-  useActiveEditor,
-} from './context/EditorSurfaceContext';
-export { FileUploadProvider, useFileUpload } from './context/FileUploadContext';
+} from './context/EditorSurface';
+export type { EditorSurfaceProps } from './context/EditorSurfaceContext';
+export { useActiveEditor } from './context/EditorSurfaceContext';
+export { useFileUpload } from './context/FileUploadContext';
+export { FileUploadProvider } from './context/FileUploadProvider';
 export {
   type ImagePreprocessContextValue,
   type ImagePreprocessFn,
-  ImagePreprocessProvider,
   type ImagePreprocessSource,
   useImagePreprocess,
 } from './context/ImagePreprocessContext';
-export { ImageUploadProvider, useImageUpload } from './context/ImageUploadContext';
-export { useVideoUpload, VideoUploadProvider } from './context/VideoUploadContext';
+export { ImagePreprocessProvider } from './context/ImagePreprocessProvider';
+export { useImageUpload } from './context/ImageUploadContext';
+export { ImageUploadProvider } from './context/ImageUploadProvider';
+export { useVideoUpload } from './context/VideoUploadContext';
+export { VideoUploadProvider } from './context/VideoUploadProvider';
 export { AlertPlugin } from './plugins/AlertPlugin';
 export { AutoFocusPlugin } from './plugins/AutoFocusPlugin';
 export { AutoLinkPlugin } from './plugins/AutoLinkPlugin';
+export { blockIdState } from './plugins/block-id-state';
 export { BlockExitPlugin } from './plugins/BlockExitPlugin';
 export { BlockIdPlugin } from './plugins/BlockIdPlugin';
-export { blockIdState } from './plugins/BlockIdPlugin';
-export { ClickBelowPlugin, registerClickBelowCommand } from './plugins/ClickBelowPlugin';
+export { registerClickBelowCommand } from './plugins/click-below-command';
+export { ClickBelowPlugin } from './plugins/ClickBelowPlugin';
 export { EditorRefPlugin } from './plugins/EditorRefPlugin';
 export {
   type FileUploadEntry,
@@ -36,15 +40,15 @@ export {
 } from './plugins/FileUploadPlugin';
 export { FootnotePlugin } from './plugins/FootnotePlugin';
 export { HorizontalRulePlugin } from './plugins/HorizontalRulePlugin';
-export { ImagePlugin } from './plugins/ImagePlugin';
 export {
   defaultImageUpload,
   type ImageUploadFn,
   type ImageUploadOptions,
-  ImageUploadPlugin,
   type ImageUploadResult,
   uploadImageFile,
-} from './plugins/ImageUploadPlugin';
+} from './plugins/image-upload-fn';
+export { ImagePlugin } from './plugins/ImagePlugin';
+export { ImageUploadPlugin } from './plugins/ImageUploadPlugin';
 export { INLINE_DRAG_ATTR, markInlineDraggable } from './plugins/inline-dnd-shared';
 export { InlineDndPlugin } from './plugins/InlineDndPlugin';
 export { KaTeXPlugin } from './plugins/KaTeXPlugin';

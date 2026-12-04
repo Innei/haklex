@@ -5,7 +5,7 @@ import { $createKaTeXBlockNode, KaTeXBlockNode } from '../src/nodes/KaTeXBlockNo
 import { $createKaTeXInlineNode, KaTeXInlineNode } from '../src/nodes/KaTeXInlineNode';
 import { DEFAULT_KATEX_EQUATION } from '../src/utils/katex-defaults';
 
-vi.mock('../src/components/RendererWrapper', () => ({
+vi.mock('../src/components/renderer-decoration', () => ({
   createRendererDecoration: vi.fn(),
 }));
 

@@ -6,20 +6,17 @@ import { flag } from './focus';
 import { formatChartValue } from './format';
 import { rankMoves, relaxLabels } from './geometry';
 import type { ChartLayout } from './layout';
-import { fitText, paletteColor, rowLabel, rowNumber, seriesName } from './layout';
+import { fitText, paletteColor, rowKeys, rowLabel, rowNumber, seriesName } from './layout';
 import { chartVars } from './palette.css';
 import { ChartTooltip } from './parts';
 import { type PointEvents, pointOf, pointTarget } from './points';
+import { slopeHeight } from './sizing';
 import * as s from './styles.css';
 import type { ChartSpec } from './types';
 
 const TOP = 40;
 const BOTTOM = 12;
 const GAP = 16;
-
-export function slopeHeight(layout: ChartLayout): number {
-  return layout.compact ? 280 : 320;
-}
 
 const moveMark = (move: number) => (move > 0 ? `↑${move}` : move < 0 ? `↓${-move}` : '=');
 
@@ -38,6 +35,7 @@ export function SlopeChart({
   const before = spec.data.map((row) => rowNumber(row, a.key) ?? 0);
   const after = spec.data.map((row) => rowNumber(row, b.key) ?? 0);
   const labels = spec.data.map((row) => rowLabel(row, spec.x));
+  const keys = rowKeys(spec);
   const lo = Math.min(...before, ...after);
   const hi = Math.max(...before, ...after);
   const pad = (hi - lo) * 0.06 || Math.abs(hi) * 0.1 || 1;
@@ -109,8 +107,13 @@ export function SlopeChart({
   return (
     <div className={s.plot}>
       <svg aria-hidden className={s.svg} viewBox={`0 0 ${W} ${H}`}>
-        {[xl, xr].map((cx, j) => (
-          <g key={j}>
+        {(
+          [
+            ['before', xl],
+            ['after', xr],
+          ] as const
+        ).map(([side, cx], j) => (
+          <g key={side}>
             <text className={s.xLabel} textAnchor="middle" x={cx} y={16}>
               {seriesName(spec, j)}
             </text>
@@ -171,7 +174,7 @@ export function SlopeChart({
           const ly = leftY[i];
           const ry = rightY[i];
           return (
-            <g className={s.mark} data-dim={flag(dim(i))} key={i} {...track(i)}>
+            <g className={s.mark} data-dim={flag(dim(i))} key={keys[i]} {...track(i)}>
               {Math.abs(ly - yv(before[i])) > 2 && (
                 <path
                   d={`M${xl - 10} ${ly}L${xl - 5} ${yv(before[i])}`}

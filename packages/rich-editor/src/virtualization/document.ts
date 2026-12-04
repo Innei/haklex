@@ -12,7 +12,7 @@ import {
   type SerializedLexicalNode,
 } from 'lexical';
 
-import { blockIdState } from '../plugins/BlockIdPlugin';
+import { blockIdState } from '../plugins/block-id-state';
 
 export interface SerializedBlock extends SerializedLexicalNode {
   $?: Record<string, any>;

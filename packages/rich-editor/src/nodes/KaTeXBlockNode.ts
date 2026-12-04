@@ -11,7 +11,7 @@ import { Sigma } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { createElement } from 'react';
 
-import { createRendererDecoration } from '../components/RendererWrapper';
+import { createRendererDecoration } from '../components/renderer-decoration';
 import { KATEX_NODE_KEY } from '../types/renderer-keys';
 import type { SlashMenuItemConfig } from '../types/slash-menu';
 import { getRegisteredNodeKlass } from '../utils/getRegisteredNodeKlass';

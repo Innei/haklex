@@ -12,7 +12,8 @@ import {
   StatusDot,
 } from '@haklex/rich-editor-ui';
 
-import { Force, hover, StateCell, StateGrid } from '../../../components/preview/States';
+import { hover } from '../../../components/preview/pseudo-attrs';
+import { Force, StateCell, StateGrid } from '../../../components/preview/States';
 import type { ComponentDemo } from '../../components/types';
 
 const alertVariants = ['info', 'success', 'warning', 'error', 'neutral'] as const;

@@ -5,7 +5,7 @@ import { getCommonBounds } from '../model/bounds';
 import type { Bounds } from '../model/geometry';
 import type { FitOptions } from '../model/viewport-fit';
 import { viewportFor } from '../model/viewport-fit';
-import type { SceneBounds } from './Scene';
+import type { SceneBounds } from './scene-utils';
 import type { Transform } from './transform';
 import { fromViewport, MAX_SCALE, MIN_SCALE, toViewport } from './transform';
 import type { ExcalidrawElement } from './types';
@@ -36,15 +36,15 @@ const isBounds = (target: readonly string[] | Bounds | null): target is Bounds =
 interface FocusDeps {
   bounds: SceneBounds;
   elements: readonly ExcalidrawElement[];
+  markInteracted: () => void;
   setTransform: Dispatch<SetStateAction<Transform>>;
   sizeRef: RefObject<{ h: number; w: number }>;
   transformRef: RefObject<Transform>;
-  userInteractedRef: RefObject<boolean>;
 }
 
 export function useSceneFocus(
   ref: Ref<InteractiveSceneHandle> | undefined,
-  { bounds, elements, setTransform, sizeRef, transformRef, userInteractedRef }: FocusDeps,
+  { bounds, elements, markInteracted, setTransform, sizeRef, transformRef }: FocusDeps,
 ): void {
   const frameRef = useRef<number | undefined>(undefined);
 
@@ -86,7 +86,7 @@ export function useSceneFocus(
             },
           ),
         );
-        userInteractedRef.current = true;
+        markInteracted();
         if (frameRef.current !== undefined) cancelAnimationFrame(frameRef.current);
         frameRef.current = undefined;
         if (!options.animate || typeof requestAnimationFrame !== 'function') {
@@ -111,6 +111,6 @@ export function useSceneFocus(
         return true;
       },
     }),
-    [bounds, elements, setTransform, sizeRef, transformRef, userInteractedRef],
+    [bounds, elements, markInteracted, setTransform, sizeRef, transformRef],
   );
 }

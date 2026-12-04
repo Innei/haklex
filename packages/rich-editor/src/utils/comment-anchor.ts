@@ -9,7 +9,7 @@ import {
   $isTextNode,
 } from 'lexical';
 
-import { blockIdState } from '../plugins/BlockIdPlugin';
+import { blockIdState } from '../plugins/block-id-state';
 
 export interface BlockAnchor {
   blockFingerprint: string;
@@ -35,11 +35,7 @@ export interface RangeAnchor {
 export type CommentAnchor = BlockAnchor | RangeAnchor;
 
 export type AnchorError =
-  | 'no-selection'
-  | 'cross-block'
-  | 'collapsed'
-  | 'no-block-id'
-  | 'not-root-block';
+  'no-selection' | 'cross-block' | 'collapsed' | 'no-block-id' | 'not-root-block';
 
 export type AnchorResult<T> = { ok: true; anchor: T } | { ok: false; error: AnchorError };
 

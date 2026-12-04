@@ -1,11 +1,10 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { $insertNodes, COMMAND_PRIORITY_LOW, createCommand, PASTE_COMMAND } from 'lexical';
+import { $insertNodes, COMMAND_PRIORITY_LOW, PASTE_COMMAND } from 'lexical';
 import { useEffect, useMemo } from 'react';
 
+import { INSERT_EMBED_COMMAND } from './commands';
 import { $createEmbedEditNode } from './nodes/EmbedEditNode';
 import { createSelfThinkingMatcher, matchEmbedUrl } from './url-matchers';
-
-export const INSERT_EMBED_COMMAND = createCommand<string>('INSERT_EMBED');
 
 export interface EmbedPluginProps {
   selfHostnames?: string[];

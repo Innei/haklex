@@ -10,5 +10,4 @@ export type {
   ChatRendererProps,
   ChatVariant,
 } from './types';
-export { ChatRenderer };
-export default ChatRenderer;
+export { ChatRenderer, ChatRenderer as default };

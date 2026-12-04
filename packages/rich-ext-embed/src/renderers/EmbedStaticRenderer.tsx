@@ -181,6 +181,14 @@ function TweetRenderer({ url }: { url: string }) {
   );
 }
 
+interface GithubFileState {
+  content: string | null;
+  error: boolean;
+  highlightedHtml: string | null;
+  loading: boolean;
+  requestKey: string;
+}
+
 function GithubFileEmbed({ url, href }: { url: URL; href: string }) {
   const colorScheme = useColorScheme();
   const highlightScheme = colorScheme === 'dark' ? 'dark' : 'light';
@@ -203,20 +211,20 @@ function GithubFileEmbed({ url, href }: { url: URL; href: string }) {
     }
   }
 
-  const [content, setContent] = useState<string | null>(null);
-  const [highlightedHtml, setHighlightedHtml] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
   const lang = useMemo(() => getLangFromPath(path), [path]);
+  const requestKey = JSON.stringify([owner, repo, ref, path, startLine, endLine, highlightScheme]);
+
+  const [fileState, setFileState] = useState<GithubFileState | null>(null);
+  // State from a previous request counts as "still loading" for the current one.
+  const currentState = fileState?.requestKey === requestKey ? fileState : null;
+  const content = currentState?.content ?? null;
+  const highlightedHtml = currentState?.highlightedHtml ?? null;
+  const loading = currentState?.loading ?? true;
+  const error = currentState?.error ?? false;
 
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
-    setContent(null);
-    setHighlightedHtml(null);
-    setLoading(true);
-    setError(false);
 
     const fetchPromise = fetch(
       `https://cdn.jsdelivr.net/gh/${owner}/${repo}${ref ? `@${ref}` : ''}/${path}`,
@@ -229,7 +237,13 @@ function GithubFileEmbed({ url, href }: { url: URL; href: string }) {
     fetchPromise
       .then((text) => {
         if (cancelled) return;
-        setContent(text);
+        setFileState({
+          requestKey,
+          content: text,
+          highlightedHtml: null,
+          loading: true,
+          error: false,
+        });
 
         const lines = text.split('\n');
         const end = endLine ?? lines.length;
@@ -238,25 +252,43 @@ function GithubFileEmbed({ url, href }: { url: URL; href: string }) {
         highlightCode(displayCode, lang, highlightScheme)
           .then((html) => {
             if (!cancelled) {
-              setHighlightedHtml(html);
-              setLoading(false);
+              setFileState({
+                requestKey,
+                content: text,
+                highlightedHtml: html,
+                loading: false,
+                error: false,
+              });
             }
           })
           .catch(() => {
-            if (!cancelled) setLoading(false);
+            if (!cancelled) {
+              setFileState({
+                requestKey,
+                content: text,
+                highlightedHtml: null,
+                loading: false,
+                error: false,
+              });
+            }
           });
       })
       .catch(() => {
         if (!cancelled) {
-          setError(true);
-          setLoading(false);
+          setFileState({
+            requestKey,
+            content: null,
+            highlightedHtml: null,
+            loading: false,
+            error: true,
+          });
         }
       });
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [owner, repo, ref, path, lang, startLine, endLine, highlightScheme]);
+  }, [requestKey, owner, repo, ref, path, lang, startLine, endLine, highlightScheme]);
 
   if (loading) {
     return (
@@ -273,6 +305,9 @@ function GithubFileEmbed({ url, href }: { url: URL; href: string }) {
   const lines = content.split('\n');
   const end = endLine ?? lines.length;
   const isLong = end - startLine > 20;
+  const displayLines = lines
+    .slice(startLine, end)
+    .map((text, offset) => ({ lineNumber: startLine + offset + 1, text }));
 
   return (
     <div className={`${styles.githubFile} ${styles.semanticClassNames.githubFile}`}>
@@ -288,17 +323,17 @@ function GithubFileEmbed({ url, href }: { url: URL; href: string }) {
         ) : (
           <pre>
             <code>
-              {lines.slice(startLine, end).map((line, i) => (
+              {displayLines.map(({ lineNumber, text }) => (
                 <span
                   className={`${styles.githubFileLine} ${styles.semanticClassNames.githubFileLine}`}
-                  key={i}
+                  key={lineNumber}
                 >
                   <span
                     className={`${styles.githubFileLineNum} ${styles.semanticClassNames.githubFileLineNum}`}
                   >
-                    {startLine + i + 1}
+                    {lineNumber}
                   </span>
-                  {line}
+                  {text}
                   {'\n'}
                 </span>
               ))}
@@ -369,6 +404,7 @@ export function EmbedStaticRenderer({ type, url }: EmbedStaticRendererProps) {
             allowFullScreen
             allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
             className={`${styles.iframe} ${styles.semanticClassNames.iframe}`}
+            // oxlint-disable-next-line @eslint-react/dom-no-unsafe-iframe-sandbox -- src is always the cross-origin embed.music.apple.com, so allow-same-origin grants only its own origin and cannot unlock the parent; the player needs scripts plus its storage
             sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation"
             src={parsedUrl.toString()}
             title="Apple Music player"

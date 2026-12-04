@@ -17,7 +17,7 @@ import {
 } from 'lexical';
 import { describe, expect, it } from 'vitest';
 
-import { registerBlockExitCommands } from '../src/plugins/BlockExitPlugin';
+import { registerBlockExitCommands } from '../src/plugins/block-exit-commands';
 
 function createKeyboardEventStub(): KeyboardEvent {
   return {

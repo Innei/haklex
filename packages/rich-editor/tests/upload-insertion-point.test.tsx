@@ -20,7 +20,8 @@ import { getToasts } from '../../rich-editor-ui/src/components/toast/store';
 import { $isImageNode, ImageNode } from '../src/nodes/ImageNode';
 import { $isVideoNode, VideoNode } from '../src/nodes/VideoNode';
 import { OPEN_IMAGE_UPLOAD_DIALOG_COMMAND } from '../src/plugins/image-upload-command';
-import { type ImageUploadFn, ImageUploadPlugin } from '../src/plugins/ImageUploadPlugin';
+import type { ImageUploadFn } from '../src/plugins/image-upload-fn';
+import { ImageUploadPlugin } from '../src/plugins/ImageUploadPlugin';
 import { type VideoUploadFn, VideoUploadPlugin } from '../src/plugins/VideoUploadPlugin';
 
 declare global {

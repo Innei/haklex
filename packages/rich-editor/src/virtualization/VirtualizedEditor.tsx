@@ -18,7 +18,15 @@ import {
   REDO_COMMAND,
   UNDO_COMMAND,
 } from 'lexical';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 import * as contentCss from '../components/ContentEditable.css';
@@ -148,43 +156,36 @@ function EditorSlot({
     element.style.display = 'contents';
     return element;
   });
-  const mounted = slot.active || controller.preserve.has(slot.id);
+  const { active } = slot;
+  const mounted = active || controller.preserve.has(slot.id);
   const plugins = useNestedEditorPlugins();
   const value = useMemo(
     () => ({
       blockId: row.id,
-      active: slot.active,
+      active,
       editor: island.editor,
       documentBlocks: controller.documentBlocks,
       nodeState: (key?: string) => controller.nodeState(slot, key, row.id),
       retain: () => {
-        island.retained++;
+        const releaseIsland = controller.retainIsland(island);
         const releaseSurface = retainSurface();
         let released = false;
         return () => {
           if (released) return;
           released = true;
-          island.retained--;
+          releaseIsland();
           releaseSurface();
           controller.refresh(false);
         };
       },
     }),
-    [controller, island.editor, retainSurface, row.id, slot, slot.active, slot.generation],
+    [active, controller, island, retainSurface, row.id, slot],
   );
   const ref = useCallback(
     (element: HTMLDivElement | null) => controller.attach(slot, element),
     [controller, slot],
   );
-  useLayoutEffect(() => {
-    controller.mount(slot, host);
-    if (mounted) controller.bind(slot);
-    else island.generation = -1;
-    slot.beforeRelease = () => {
-      controller.capturePanels(slot);
-      onRelease(island.editor);
-    };
-  });
+  useLayoutEffect(() => controller.commitSlot(slot, host, mounted, onRelease));
   useLayoutEffect(() => () => host.remove(), [host]);
   useLayoutEffect(() => {
     let frame = requestAnimationFrame(() => {
@@ -255,8 +256,8 @@ function Contents({
   onActiveEditorChange: EditorSurfaceProps['onActiveEditorChange'];
   onRelease: (editor: typeof controller.master) => void;
 }) {
-  const [, update] = useState(0);
-  useLayoutEffect(() => controller.subscribe(() => update((value) => value + 1)), [controller]);
+  const [, forceUpdate] = useReducer((version: number) => version + 1, 0);
+  useLayoutEffect(() => controller.subscribe(forceUpdate), [controller]);
   useLayoutEffect(() => controller.commitLayout());
   return (
     <>
@@ -284,6 +285,20 @@ function Contents({
   );
 }
 
+type RecyclerState = { controller: EditorRecycler } | { error: string };
+
+function createRecycler(
+  editor: LexicalEditor,
+  element: HTMLElement,
+  options: EditorVirtualizationOptions,
+): RecyclerState {
+  try {
+    return { controller: new EditorRecycler(editor, element, options) };
+  } catch (reason) {
+    return { error: String(reason) };
+  }
+}
+
 export function VirtualizedEditor({
   options,
   className,
@@ -307,37 +322,33 @@ export function VirtualizedEditor({
     }),
     [scrollContainer, overscan, estimateBlockHeight, preserveCapacity, selectionMergeLimit],
   );
-  const active = useRef<LexicalEditor | null>(null);
+  const activeEditorRef = useRef<LexicalEditor | null>(null);
   const selectEditor = useCallback(
     (editor: LexicalEditor | null) => {
-      active.current = editor;
+      activeEditorRef.current = editor;
       onActiveEditorChange(editor);
     },
     [onActiveEditorChange],
   );
   const releaseEditor = useCallback(
     (editor: LexicalEditor) => {
-      if (active.current === editor) selectEditor(null);
+      if (activeEditorRef.current === editor) selectEditor(null);
     },
     [selectEditor],
   );
-  const canvas = useRef<HTMLDivElement>(null);
-  const [controller, setController] = useState<EditorRecycler | null>(null);
-  const [error, setError] = useState('');
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const [recycler, setRecycler] = useState<RecyclerState | null>(null);
+  const controller = recycler && 'controller' in recycler ? recycler.controller : null;
+  const error = recycler && 'error' in recycler ? recycler.error : '';
   useEffect(() => {
-    setController(null);
-    setError('');
-    const element = canvas.current!;
-    let instance: EditorRecycler;
-    try {
-      instance = new EditorRecycler(editor, element, stableOptions);
-      setController(instance);
-      Object.assign(element, { virtualEditor: instance });
-    } catch (reason) {
-      setError(String(reason));
-      return;
-    }
+    const element = canvasRef.current!;
+    const result = createRecycler(editor, element, stableOptions);
+    setRecycler(result);
+    if (!('controller' in result)) return () => setRecycler(null);
+    const instance = result.controller;
+    Object.assign(element, { virtualEditor: instance });
     return () => {
+      setRecycler(null);
       selectEditor(null);
       instance.dispose();
       Reflect.deleteProperty(element, 'virtualEditor');
@@ -353,7 +364,7 @@ export function VirtualizedEditor({
     >
       {error && <p role="alert">{error}</p>}
       <div className={`${contentCss.content} ${className ?? ''}`}>
-        <div className={css.canvas} data-virtual-editor="" ref={canvas}>
+        <div className={css.canvas} data-virtual-editor="" ref={canvasRef}>
           {controller && (
             <Contents
               controller={controller}

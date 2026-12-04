@@ -3,7 +3,7 @@ import { ImageRenderer } from '@haklex/rich-renderer-image/static';
 import { type ComponentType, useRef } from 'react';
 
 import { useImageConfig } from './module-config';
-import { useImageRegistry, useRegisterImage } from './registry';
+import { useImageRegistry, useRegisterImage } from './registry-context';
 import type { OnImageClick, RichImageInfo } from './types';
 
 export { ImageRenderer };

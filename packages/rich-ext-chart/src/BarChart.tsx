@@ -1,5 +1,4 @@
 import { scaleBand, scaleLinear } from '@visx/scale';
-import { stack } from '@visx/shape';
 import { useMemo, useState } from 'react';
 
 import { estimateTextWidth, formatChartValue } from './format';
@@ -13,46 +12,19 @@ import {
   rowNumber,
   seriesColor,
   seriesName,
+  uniqueKeys,
 } from './layout';
 import { chartVars } from './palette.css';
 import type { TooltipRow, TooltipState } from './parts';
 import { ChartTooltip, XLabels, YGrid } from './parts';
 import { type PointEvents, pointOf, pointTarget } from './points';
+import { buildSegments } from './segments';
 import * as s from './styles.css';
 import type { ChartSpec } from './types';
 
 const BAR_MAX = 24;
 const STACK_MAX = 28;
 const GAP = 2;
-
-export interface Segment {
-  rounded: boolean;
-  series: number;
-  value: number;
-  y0: number;
-  y1: number;
-}
-
-export function buildSegments(spec: ChartSpec): Segment[][] {
-  const keys = spec.series.map((x) => x.key);
-  const layers = stack<Record<string, number>, string>({ keys, offset: 'diverging' })(
-    spec.data.map((row) => Object.fromEntries(keys.map((k) => [k, rowNumber(row, k) ?? 0]))),
-  );
-  return spec.data.map((_, i) => {
-    const segs = layers.map((layer, j) => ({
-      series: j,
-      value: rowNumber(spec.data[i], keys[j]) ?? 0,
-      y0: layer[i][0],
-      y1: layer[i][1],
-      rounded: false,
-    }));
-    const top = segs.filter((g) => g.value > 0).sort((a, b) => b.y1 - a.y1)[0];
-    const bottom = segs.filter((g) => g.value < 0).sort((a, b) => a.y0 - b.y0)[0];
-    if (top) top.rounded = true;
-    if (bottom) bottom.rounded = true;
-    return segs;
-  });
-}
 
 export function BarChart({
   spec,
@@ -99,10 +71,11 @@ export function BarChart({
     const y = scaleLinear<number>({ domain: axis.domain, range: [H - mb, MARGIN_TOP] });
     const band = x.bandwidth();
     const centers = labels.map((_, i) => (x(i) ?? 0) + band / 2);
-    return { axis, labels, ml, mb, rotate, x, y, band, centers, segments };
+    const keys = uniqueKeys(labels);
+    return { axis, labels, keys, ml, mb, rotate, x, y, band, centers, segments };
   }, [spec, W, H, compact]);
 
-  const { axis, labels, ml, mb, rotate, y, band, centers, segments } = geo;
+  const { axis, labels, keys, ml, mb, rotate, y, band, centers, segments } = geo;
   const yv = (v: number) => y(v) ?? 0;
   const zero = yv(0);
   const k = spec.series.length;
@@ -159,7 +132,7 @@ export function BarChart({
             const x0 = centers[i] - bw / 2;
             const total = segments[i].reduce((a, g) => a + Math.max(0, g.value), 0);
             return (
-              <g key={i}>
+              <g key={keys[i]}>
                 {segments[i].map((g) => {
                   if (g.value === 0) return null;
                   const pos = g.value > 0;
@@ -191,7 +164,7 @@ export function BarChart({
           const bw = Math.min(BAR_MAX, (band * 0.72 - (k - 1) * GAP) / k);
           const gw = k * bw + (k - 1) * GAP;
           return (
-            <g key={i}>
+            <g key={keys[i]}>
               {spec.series.map((se, j) => {
                 const v = rowNumber(row, se.key);
                 if (v == null) return null;
@@ -222,7 +195,7 @@ export function BarChart({
           <rect
             fill="transparent"
             height={plotBottom - MARGIN_TOP}
-            key={i}
+            key={keys[i]}
             width={band}
             x={c - band / 2}
             y={MARGIN_TOP}
@@ -239,7 +212,7 @@ export function BarChart({
               g.value === 0 ? null : (
                 <path
                   fill="transparent"
-                  key={`h-${i}-${g.series}`}
+                  key={`h-${keys[i]}-${g.series}`}
                   d={barPath(
                     centers[i] - bw / 2,
                     bw,
@@ -261,7 +234,7 @@ export function BarChart({
               <path
                 d={barPath(centers[i] - gw / 2 + j * (bw + GAP), bw, zero, yv(v), 4)}
                 fill="transparent"
-                key={`h-${i}-${se.key}`}
+                key={`h-${keys[i]}-${se.key}`}
                 {...pointTarget(events, pointOf(spec, j, i), hover)}
               />
             );

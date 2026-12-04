@@ -9,7 +9,6 @@ import { dismissToast, getToasts, subscribeToasts } from './store';
 import * as css from './styles.css';
 
 export type { ToastItem, ToastOptions, ToastTone } from './store';
-export { dismissToast, getToasts, toast, updateToast } from './store';
 
 const EMPTY: ToastItem[] = [];
 
