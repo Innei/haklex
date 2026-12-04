@@ -1,6 +1,6 @@
 # @haklex/rich-ext-chart
 
-Bar, line, area and pie charts for Haklex, rendered as static SVG from a library-independent `ChartSpec`.
+Charts for Haklex, rendered as static SVG from a library-independent `ChartSpec`.
 
 ```tsx
 import { ChartRenderer } from '@haklex/rich-ext-chart/static';
@@ -27,9 +27,17 @@ import '@haklex/rich-ext-chart/style.css';
 
 `value` may be a `ChartSpec` object or its JSON string. Invalid input renders an error card listing every problem with its path.
 
-- Types: `bar` (grouped / `stacked`, negative values), `line`, `area` (`stacked`), `pie` (`donut`)
-- `highlight` keeps one series (or pie slice) in color and grays out the rest
+- Types: `bar` (grouped / `stacked`, negative values, `horizontal`), `line`, `area` (`stacked`), `pie` (`donut`), `scatter`
+- `slope`: exactly two series (before, after); each row is a line, with its rank move beside the new value. Without `highlight`, rising rows take the first color and falling rows the second
+- `treemap`: one series of sizes ≥ 0; `group` names a field that gathers rows into framed groups (at most 6). Without it, tiles share one color
+- `waffle` and `split`: one series of shares ≥ 0, at most 6 rows; `rest` names a row drawn in gray
+- `radar`: one row per axis (at least 3), one polygon per series; `normalize: true` scales each axis to its largest value
+- `beeswarm`: one dot per row at the value of its only series, `x` names each dot; `group` splits dots into lanes (at most 6), `scale: "log"` needs values > 0, `y.min`/`y.max` bound the value axis and `refs[].y` marks it
+- `sunburst`: one series of sizes ≥ 0; `group` (required) gives the inner ring (at most 6), each row an outer arc; `rest` names a group drawn in gray. The center shows the total, or the hovered arc
+- Hovering fades the other marks: a slope row, waffle row, split segment or sunburst arc; treemap tiles get an outline and radar axes a crosshair. Hovering a legend group or radar series fades the rest of the chart too
+- `highlight` names a row for `pie`, `slope`, `waffle`, `split`, a group for `treemap`, `beeswarm` and `sunburst`, and a series elsewhere
 - `format`: `unit`, `compact` (default `true`: 1.2k / 3.4M), `decimals`, `signed`
 - `refs`: horizontal reference lines such as quotas
 - Wide and compact SVGs are both rendered; a container query picks one, so SSR and client output match
 - Colors come from `--rc-chart-1…6` and follow `data-theme="dark"`
+- A host can draw charts itself by registering `Chart: ComponentType<{ spec: string }>` in `rendererConfig`; `ChartNode`, and `ChartEditNode` in both read-only and editing states, render through it, and the editing toolbar, config panel and data table stay built in

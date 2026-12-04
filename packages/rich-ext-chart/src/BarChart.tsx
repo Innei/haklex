@@ -25,7 +25,7 @@ const BAR_MAX = 24;
 const STACK_MAX = 28;
 const GAP = 2;
 
-interface Segment {
+export interface Segment {
   rounded: boolean;
   series: number;
   value: number;
@@ -33,7 +33,7 @@ interface Segment {
   y1: number;
 }
 
-function buildSegments(spec: ChartSpec): Segment[][] {
+export function buildSegments(spec: ChartSpec): Segment[][] {
   const keys = spec.series.map((x) => x.key);
   const layers = stack<Record<string, number>, string>({ keys, offset: 'diverging' })(
     spec.data.map((row) => Object.fromEntries(keys.map((k) => [k, rowNumber(row, k) ?? 0]))),

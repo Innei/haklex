@@ -18,6 +18,8 @@ const TEXT_FIELDS: { key: TextKey; label: string }[] = [
 
 const MAX_DECIMALS = 10;
 
+const NO_VALUE_AXIS = new Set(['pie', 'waffle', 'split', 'treemap', 'radar', 'sunburst']);
+
 const isDecimals = (value: number) =>
   Number.isInteger(value) && value >= 0 && value <= MAX_DECIMALS;
 
@@ -59,7 +61,7 @@ export function StyleTab({ draft, onChange }: ChartTabProps) {
           </Field>
         ))}
       </div>
-      {draft.type !== 'pie' && (
+      {!NO_VALUE_AXIS.has(draft.type ?? 'bar') && (
         <div className={s.pair}>
           <Field id={`${id}-ymin`} label="Y min">
             <CommitInput
@@ -112,6 +114,29 @@ export function StyleTab({ draft, onChange }: ChartTabProps) {
           checked={draft.donut === true}
           label="Donut"
           onChange={(checked) => onChange(patchDraft(draft, { donut: checked || undefined }))}
+        />
+      )}
+      {draft.type === 'bar' && (
+        <AnimatedCheckbox
+          checked={draft.horizontal === true}
+          label="Horizontal"
+          onChange={(checked) => onChange(patchDraft(draft, { horizontal: checked || undefined }))}
+        />
+      )}
+      {draft.type === 'radar' && (
+        <AnimatedCheckbox
+          checked={draft.normalize === true}
+          label="Scale each axis to its largest value"
+          onChange={(checked) => onChange(patchDraft(draft, { normalize: checked || undefined }))}
+        />
+      )}
+      {draft.type === 'beeswarm' && (
+        <AnimatedCheckbox
+          checked={draft.scale === 'log'}
+          label="Log scale"
+          onChange={(checked) =>
+            onChange(patchDraft(draft, { scale: checked ? 'log' : undefined }))
+          }
         />
       )}
     </>

@@ -66,7 +66,24 @@ export const key = style({
   color: vars.color.textSecondary,
 });
 
-export const keyItem = style({ display: 'inline-flex', alignItems: 'center', gap: 6 });
+export const mark = style({
+  '@media': {
+    '(prefers-reduced-motion: no-preference)': { transition: 'opacity 160ms ease' },
+  },
+  'selectors': { '&[data-dim]': { opacity: 0.2 } },
+});
+
+export const keyItem = style({
+  'display': 'inline-flex',
+  'alignItems': 'center',
+  'gap': 6,
+  '@media': {
+    '(prefers-reduced-motion: no-preference)': { transition: 'opacity 160ms ease' },
+  },
+  'selectors': { '&[data-dim]': { opacity: 0.4 } },
+});
+
+export const keyItemLive = style({ cursor: 'default' });
 
 export const keySwatch = style({ width: 10, height: 10, borderRadius: 2 });
 

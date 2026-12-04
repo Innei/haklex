@@ -27,6 +27,19 @@ const TYPE_ITEMS: { label: string; value: ChartType }[] = [
   { value: 'pie', label: 'Pie' },
 ];
 
+const MORE_TYPES: { label: string; value: ChartType }[] = [
+  { value: 'slope', label: 'Slope' },
+  { value: 'treemap', label: 'Treemap' },
+  { value: 'waffle', label: 'Waffle' },
+  { value: 'split', label: 'Split bar' },
+  { value: 'radar', label: 'Radar' },
+  { value: 'beeswarm', label: 'Beeswarm' },
+  { value: 'sunburst', label: 'Sunburst' },
+  { value: 'scatter', label: 'Scatter' },
+];
+
+const GROUPED: ChartType[] = ['treemap', 'beeswarm', 'sunburst'];
+
 export function SetupTab({ draft, onChange }: ChartTabProps) {
   const id = useId();
   const seriesKeys = new Set(draft.series.map((series) => series.key));
@@ -47,6 +60,23 @@ export function SetupTab({ draft, onChange }: ChartTabProps) {
             onChange={(type) => onChange(patchDraft(draft, { type }))}
           />
         </div>
+        <Select
+          value={MORE_TYPES.some((t) => t.value === draft.type) ? draft.type : null}
+          onValueChange={(type) => {
+            if (typeof type === 'string') onChange(patchDraft(draft, { type: type as ChartType }));
+          }}
+        >
+          <SelectTrigger aria-label="More chart types" className={s.select}>
+            <SelectValue placeholder="More types" />
+          </SelectTrigger>
+          <SelectContent>
+            {MORE_TYPES.map((t) => (
+              <SelectItem key={t.value} value={t.value}>
+                {t.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       <Field id={`${id}-title`} label="Title">
         <CommitInput
@@ -75,6 +105,29 @@ export function SetupTab({ draft, onChange }: ChartTabProps) {
           </SelectContent>
         </Select>
       </Field>
+      {draft.type && GROUPED.includes(draft.type) && (
+        <Field id={`${id}-group`} label="Group field">
+          <Select
+            value={draft.group ?? null}
+            onValueChange={(group) =>
+              onChange(patchDraft(draft, { group: typeof group === 'string' ? group : undefined }))
+            }
+          >
+            <SelectTrigger className={s.select} id={`${id}-group`}>
+              <SelectValue placeholder="None" />
+            </SelectTrigger>
+            <SelectContent>
+              {fields
+                .filter((name) => name !== draft.x)
+                .map((name) => (
+                  <SelectItem key={name} value={name}>
+                    {name}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      )}
       <div className={s.field}>
         <span className={s.fieldLabel}>Series</span>
         {draft.series.map((series, index) => (

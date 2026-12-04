@@ -31,7 +31,7 @@ export function ChartTooltip({
   const top = `${(state.y / height) * 100}%`;
   const transform = state.side === 'left' ? 'translateX(calc(-100% - 14px))' : 'translateX(14px)';
   return (
-    <div aria-hidden className={s.tooltip} style={{ left, top, transform }}>
+    <div aria-hidden className={s.tooltip} data-chart-tooltip="" style={{ left, top, transform }}>
       {state.title && <div className={s.tooltipTitle}>{state.title}</div>}
       {state.rows.map((row) => (
         <div className={s.tooltipRow} key={row.label}>

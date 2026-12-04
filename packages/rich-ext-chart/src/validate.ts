@@ -1,10 +1,25 @@
 import type { ChartIssue, ChartSpec, ChartValidationResult } from './types';
-import { CHART_PALETTE_SIZE, CHART_TYPES } from './types';
+import {
+  CHART_PALETTE_SIZE,
+  CHART_TYPES,
+  GROUP_FALLBACK_TYPES,
+  GROUP_TYPES,
+  ROW_HIGHLIGHT_TYPES,
+  SHARE_TYPES,
+} from './types';
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const describe = (v: unknown) => (typeof v === 'string' ? `"${v}"` : JSON.stringify(v));
+
+const quoteList = (values: string[]) => values.map((v) => `"${v}"`).join(', ');
+
+const SERIES_COUNT: Partial<Record<string, [number, string]>> = {
+  slope: [2, 'the before and after values'],
+  beeswarm: [1, 'the value each dot sits at'],
+  sunburst: [1, 'the size of each outer arc'],
+};
 
 export function parseChartSource(source: string): ChartValidationResult {
   let parsed: unknown;
@@ -68,11 +83,28 @@ export function validateChartSpec(input: unknown): ChartValidationResult {
       hint: 'Merge the smallest series into one named "Other", or split into several charts',
     });
   }
-  if (type === 'pie' && rows.length > CHART_PALETTE_SIZE) {
+  const count = SERIES_COUNT[type as string];
+  if (count && seriesList.length !== count[0]) {
+    issues.push({
+      path: 'series',
+      message: `has ${seriesList.length} entries; a ${type as string} needs exactly ${count[0]}: ${count[1]}`,
+    });
+  }
+  if (SHARE_TYPES.includes(type as never) && rows.length > CHART_PALETTE_SIZE) {
     issues.push({
       path: 'data',
-      message: `has ${rows.length} slices; a pie allows at most ${CHART_PALETTE_SIZE}`,
+      message:
+        type === 'pie'
+          ? `has ${rows.length} slices; a pie allows at most ${CHART_PALETTE_SIZE}`
+          : `has ${rows.length} rows; a ${type as string} allows at most ${CHART_PALETTE_SIZE}`,
       hint: 'Merge the smallest slices into one row named "Other"',
+    });
+  }
+  if (type === 'radar' && rows.length < 3) {
+    issues.push({
+      path: 'data',
+      message: `has ${rows.length} rows; a radar needs at least 3 axes`,
+      hint: 'Each row is one axis; use a bar chart for fewer',
     });
   }
 
@@ -132,27 +164,132 @@ export function validateChartSpec(input: unknown): ChartValidationResult {
     });
   }
 
-  if (type === 'pie') {
-    const key = keys[0];
+  const nonNegative =
+    SHARE_TYPES.includes(type as never) ||
+    GROUP_FALLBACK_TYPES.includes(type as never) ||
+    type === 'radar';
+  if (nonNegative) {
+    const checked = type === 'radar' ? keys : keys.slice(0, 1);
     rows.forEach((row, i) => {
-      if (isRecord(row) && typeof row[key] === 'number' && (row[key] as number) < 0) {
-        issues.push({ path: `data[${i}].${key}`, message: 'is negative; pie slices must be ≥ 0' });
+      if (!isRecord(row)) return;
+      for (const key of checked) {
+        if (typeof row[key] === 'number' && (row[key] as number) < 0) {
+          issues.push({
+            path: `data[${i}].${key}`,
+            message:
+              type === 'pie'
+                ? 'is negative; pie slices must be ≥ 0'
+                : `is negative; ${type as string} values must be ≥ 0`,
+          });
+        }
       }
     });
   }
 
-  if (input.highlight !== undefined && typeof input.highlight !== 'string') {
-    issues.push({ path: 'highlight', message: 'must be a string' });
-  } else if (
-    typeof input.highlight === 'string' &&
-    type !== 'pie' &&
-    !keys.includes(input.highlight)
-  ) {
-    issues.push({
-      path: 'highlight',
-      message: `is ${describe(input.highlight)}, which is not a series key`,
-      hint: `Series keys: ${keys.map((k) => `"${k}"`).join(', ')}`,
+  if (input.scale !== undefined && input.scale !== 'linear' && input.scale !== 'log') {
+    issues.push({ path: 'scale', message: `is ${describe(input.scale)}; use "linear" or "log"` });
+  } else if (input.scale === 'log') {
+    rows.forEach((row, i) => {
+      if (!isRecord(row)) return;
+      for (const key of keys) {
+        if (typeof row[key] === 'number' && (row[key] as number) <= 0) {
+          issues.push({
+            path: `data[${i}].${key}`,
+            message: 'must be greater than 0 on a log scale',
+            hint: 'Drop the row or use scale "linear"',
+          });
+        }
+      }
     });
+  }
+
+  const labels = rows.flatMap((row) =>
+    isRecord(row) && row[x as string] != null ? [String(row[x as string])] : [],
+  );
+  const group = input.group;
+  let groups: string[] | null = null;
+  if (group === undefined && type === 'sunburst') {
+    issues.push({
+      path: 'group',
+      message: 'must name the field for the inner ring',
+      hint: `Fields present in data: ${known}`,
+    });
+  } else if (group !== undefined) {
+    if (typeof group !== 'string' || !group) {
+      issues.push({ path: 'group', message: 'must name the field that groups rows' });
+    } else if (rows.length > 0 && !fields.has(group)) {
+      issues.push({
+        path: 'group',
+        message: `is ${describe(group)}, but no row has that field`,
+        hint: `Fields present in data: ${known}`,
+      });
+    } else {
+      groups = [
+        ...new Set(
+          rows.flatMap((row) => {
+            if (!isRecord(row)) return [];
+            const g =
+              row[group] ??
+              (GROUP_FALLBACK_TYPES.includes(type as never) ? row[x as string] : null);
+            return g == null ? [] : [String(g)];
+          }),
+        ),
+      ];
+      if (GROUP_TYPES.includes(type as never) && groups.length > CHART_PALETTE_SIZE) {
+        issues.push({
+          path: 'group',
+          message: `gives ${groups.length} groups; at most ${CHART_PALETTE_SIZE} are allowed`,
+          hint: 'Merge the smallest groups into one named "Other"',
+        });
+      }
+    }
+  }
+
+  if (input.rest !== undefined) {
+    if (typeof input.rest !== 'string') {
+      issues.push({ path: 'rest', message: 'must be a string' });
+    } else if (type === 'sunburst') {
+      if (groups && !groups.includes(input.rest))
+        issues.push({
+          path: 'rest',
+          message: `is ${describe(input.rest)}, which is not a group`,
+          hint: `Groups: ${quoteList(groups)}`,
+        });
+    } else if (!labels.includes(input.rest)) {
+      issues.push({
+        path: 'rest',
+        message: `is ${describe(input.rest)}, which is not a row`,
+        hint: `Rows: ${quoteList(labels)}`,
+      });
+    }
+  }
+
+  const highlight = input.highlight;
+  if (highlight !== undefined && typeof highlight !== 'string') {
+    issues.push({ path: 'highlight', message: 'must be a string' });
+  } else if (typeof highlight === 'string' && type !== 'pie') {
+    if (ROW_HIGHLIGHT_TYPES.includes(type as never)) {
+      if (!labels.includes(highlight))
+        issues.push({
+          path: 'highlight',
+          message: `is ${describe(highlight)}, which is not a row`,
+          hint: `Rows: ${quoteList(labels)}`,
+        });
+    } else if (GROUP_TYPES.includes(type as never)) {
+      const options = groups ?? labels;
+      if (!options.includes(highlight))
+        issues.push({
+          path: 'highlight',
+          message: `is ${describe(highlight)}, which is not a ${groups ? 'group' : 'row'}`,
+          hint: `${groups ? 'Groups' : 'Rows'}: ${quoteList(options)}`,
+        });
+    } else if (!keys.includes(highlight)) {
+      issues.push({
+        path: 'highlight',
+        message: `is ${describe(highlight)}, which is not a series key`,
+        hint: `Series keys: ${keys.map((k) => `"${k}"`).join(', ')}`,
+      });
+    }
   }
 
   if (issues.length > 0) return { ok: false, issues };

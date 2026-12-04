@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import type { RendererConfig } from '@haklex/rich-editor/static';
+import { RendererConfigProvider } from '@haklex/rich-editor/static';
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
@@ -13,6 +15,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ChartEditNode } from '../src/ChartEditNode';
 import type { ChartNode } from '../src/ChartNode';
 import { popup } from '../src/config/config.css';
+import type { ChartSlotProps } from '../src/slot';
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -63,29 +66,31 @@ function nodeSpec() {
     .read(() => ($getRoot().getFirstChild() as ChartNode).getSpec());
 }
 
-async function mount(spec: string, editable = true) {
+async function mount(spec: string, editable = true, config?: RendererConfig) {
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
   await act(async () => {
     root!.render(
-      <LexicalComposer
-        initialConfig={{
-          namespace: 'chart-edit-test',
-          editable,
-          nodes: [ChartEditNode],
-          editorState: editorState(spec),
-          onError: (error) => {
-            throw error;
-          },
-        }}
-      >
-        <RichTextPlugin
-          ErrorBoundary={LexicalErrorBoundary}
-          contentEditable={<ContentEditable />}
-        />
-        <CaptureEditor />
-      </LexicalComposer>,
+      <RendererConfigProvider config={config} mode="editor" variant="article">
+        <LexicalComposer
+          initialConfig={{
+            namespace: 'chart-edit-test',
+            editable,
+            nodes: [ChartEditNode],
+            editorState: editorState(spec),
+            onError: (error) => {
+              throw error;
+            },
+          }}
+        >
+          <RichTextPlugin
+            ErrorBoundary={LexicalErrorBoundary}
+            contentEditable={<ContentEditable />}
+          />
+          <CaptureEditor />
+        </LexicalComposer>
+      </RendererConfigProvider>,
     );
   });
   return container;
@@ -159,6 +164,26 @@ describe('ChartEditRenderer', () => {
     });
     expect(buttonByText(el, 'Raw data')).toBeDefined();
     expect(buttonByText(el, 'View data')).toBeUndefined();
+  });
+
+  it('draws the chart with the host Chart renderer while editing, keeping the edit chrome', async () => {
+    const HostChart = ({ spec }: ChartSlotProps) => (
+      <figure data-host-chart>{JSON.parse(spec).title}</figure>
+    );
+    const el = await mount(SPEC, true, { Chart: HostChart });
+    expect(el.querySelector('[data-host-chart]')?.textContent).toBe('Commits');
+    expect(el.querySelector('svg')).toBeNull();
+
+    await act(async () => {
+      el.querySelector('[data-host-chart]')!.dispatchEvent(
+        new MouseEvent('click', { bubbles: true }),
+      );
+    });
+    expect(buttonByText(el, 'Edit chart')).toBeDefined();
+
+    await act(async () => buttonByText(el, 'View data')!.click());
+    expect(el.querySelector('table')).not.toBeNull();
+    expect(el.querySelector('[data-host-chart]')).toBeNull();
   });
 
   it('renders without edit chrome when the editor is read-only', async () => {

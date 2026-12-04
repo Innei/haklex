@@ -1,4 +1,18 @@
-export type ChartType = 'bar' | 'line' | 'area' | 'pie' | 'scatter';
+export type ChartType =
+  | 'bar'
+  | 'line'
+  | 'area'
+  | 'pie'
+  | 'scatter'
+  | 'slope'
+  | 'treemap'
+  | 'waffle'
+  | 'split'
+  | 'radar'
+  | 'beeswarm'
+  | 'sunburst';
+
+export type ChartScale = 'linear' | 'log';
 
 export type ChartValue = string | number | null;
 
@@ -26,9 +40,14 @@ export interface ChartSpec {
   data: ChartRow[];
   donut?: boolean;
   format?: ChartFormat;
+  group?: string;
   highlight?: string;
+  horizontal?: boolean;
+  normalize?: boolean;
   note?: string;
   refs?: ChartReferenceLine[];
+  rest?: string;
+  scale?: ChartScale;
   series: ChartSeries[];
   source?: string;
   stacked?: boolean;
@@ -50,7 +69,25 @@ export interface ChartIssue {
 export type ChartValidationResult =
   { ok: true; spec: ChartSpec } | { ok: false; issues: ChartIssue[] };
 
-export const CHART_TYPES: readonly ChartType[] = ['bar', 'line', 'area', 'pie', 'scatter'];
+export const CHART_TYPES: readonly ChartType[] = [
+  'bar',
+  'line',
+  'area',
+  'pie',
+  'scatter',
+  'slope',
+  'treemap',
+  'waffle',
+  'split',
+  'radar',
+  'beeswarm',
+  'sunburst',
+];
+
+export const ROW_HIGHLIGHT_TYPES: readonly ChartType[] = ['pie', 'slope', 'waffle', 'split'];
+export const GROUP_TYPES: readonly ChartType[] = ['treemap', 'beeswarm', 'sunburst'];
+export const GROUP_FALLBACK_TYPES: readonly ChartType[] = ['treemap', 'sunburst'];
+export const SHARE_TYPES: readonly ChartType[] = ['pie', 'waffle', 'split'];
 
 export interface ChartPoint {
   index: number;

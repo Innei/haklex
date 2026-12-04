@@ -1,12 +1,17 @@
 import { useMemo, useState } from 'react';
 
 import { BarChart } from './BarChart';
+import { BeeswarmChart, beeswarmHeight } from './BeeswarmChart';
 import { ChartErrorCard } from './ChartErrorCard';
+import { ChartFocusContext, dimmedBy, flag, groupFocus, seriesFocus, useChartFocus } from './focus';
 import { formatChartValue } from './format';
+import { HBarChart, hbarHeight } from './HBarChart';
 import type { ChartLayout } from './layout';
 import {
   COMPACT_LAYOUT,
   describeChart,
+  groupColor,
+  groupNames,
   rowLabel,
   rowNumber,
   seriesColor,
@@ -16,10 +21,16 @@ import {
 import { LineChart } from './LineChart';
 import { PieChart, pieHeight } from './PieChart';
 import type { PointEvents } from './points';
+import { RadarChart, radarHeight } from './RadarChart';
 import { ScatterChart } from './ScatterChart';
+import { SlopeChart, slopeHeight } from './SlopeChart';
+import { SplitChart, splitHeight } from './SplitChart';
 import * as s from './styles.css';
+import { SunburstChart, sunburstHeight } from './SunburstChart';
+import { TreemapChart, treemapHeight } from './TreemapChart';
 import type { ChartSpec } from './types';
 import { parseChartSource, validateChartSpec } from './validate';
+import { WaffleChart, waffleHeight } from './WaffleChart';
 
 export type ChartViewMode = 'chart' | 'table';
 
@@ -38,7 +49,28 @@ function ChartBody({
   layout: ChartLayout;
   spec: ChartSpec;
 }) {
+  const sized = (height: number) => ({ ...layout, height });
+  if (spec.type === 'bar' && spec.horizontal)
+    return <HBarChart events={events} layout={sized(hbarHeight(spec))} spec={spec} />;
   if (spec.type === 'bar') return <BarChart events={events} layout={layout} spec={spec} />;
+  if (spec.type === 'slope')
+    return <SlopeChart events={events} layout={sized(slopeHeight(layout))} spec={spec} />;
+  if (spec.type === 'treemap')
+    return <TreemapChart events={events} layout={sized(treemapHeight(layout))} spec={spec} />;
+  if (spec.type === 'waffle')
+    return <WaffleChart events={events} layout={sized(waffleHeight(spec, layout))} spec={spec} />;
+  if (spec.type === 'split')
+    return <SplitChart events={events} layout={sized(splitHeight(spec, layout))} spec={spec} />;
+  if (spec.type === 'radar')
+    return <RadarChart events={events} layout={sized(radarHeight(layout))} spec={spec} />;
+  if (spec.type === 'beeswarm')
+    return (
+      <BeeswarmChart events={events} layout={sized(beeswarmHeight(spec, layout))} spec={spec} />
+    );
+  if (spec.type === 'sunburst')
+    return (
+      <SunburstChart events={events} layout={sized(sunburstHeight(spec, layout))} spec={spec} />
+    );
   if (spec.type === 'scatter') return <ScatterChart events={events} layout={layout} spec={spec} />;
   if (spec.type === 'pie')
     return (
@@ -51,20 +83,57 @@ function ChartBody({
   return <LineChart events={events} layout={layout} spec={spec} />;
 }
 
+function GroupKey({ spec }: { spec: ChartSpec }) {
+  const names = groupNames(spec);
+  const focus = useChartFocus();
+  return (
+    <div className={s.key}>
+      {names.map((name) => (
+        <span
+          className={`${s.keyItem} ${s.keyItemLive}`}
+          data-dim={flag(dimmedBy(focus.key, groupFocus(name)))}
+          data-group-key=""
+          key={name}
+          onPointerEnter={() => focus.set(groupFocus(name))}
+          onPointerLeave={() => focus.set(null)}
+        >
+          <i className={s.keySwatch} style={{ background: groupColor(spec, names, name) }} />
+          {name}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+const OWN_LEGEND = new Set<ChartSpec['type']>(['pie', 'slope', 'waffle', 'split', 'sunburst']);
+
 function ChartKey({ spec, compact }: { spec: ChartSpec; compact: boolean }) {
-  if (spec.type === 'pie' || spec.series.length < 2) return null;
+  const focus = useChartFocus();
+  if ((spec.type === 'treemap' || spec.type === 'beeswarm') && spec.group)
+    return <GroupKey spec={spec} />;
+  if (OWN_LEGEND.has(spec.type) || spec.type === 'treemap' || spec.type === 'beeswarm') return null;
+  if (spec.series.length < 2) return null;
   const visible =
     spec.type === 'bar' ||
+    spec.type === 'radar' ||
     spec.type === 'scatter' ||
     spec.stacked ||
     compact ||
     spec.series.length > 3;
   if (!visible) return null;
   const asLine = spec.type === 'line';
+  const live = spec.type === 'radar';
   return (
     <div className={s.key}>
       {spec.series.map((se, j) => (
-        <span className={s.keyItem} key={se.key}>
+        <span
+          className={live ? `${s.keyItem} ${s.keyItemLive}` : s.keyItem}
+          data-dim={flag(live && dimmedBy(focus.key, seriesFocus(se.key)))}
+          data-series-key=""
+          key={se.key}
+          onPointerEnter={live ? () => focus.set(seriesFocus(se.key)) : undefined}
+          onPointerLeave={live ? () => focus.set(null) : undefined}
+        >
           <i
             className={asLine ? s.keyLine : s.keySwatch}
             style={{ background: seriesColor(spec, j) }}
@@ -82,6 +151,7 @@ function ChartTable({ spec }: { spec: ChartSpec }) {
     <table className={s.table}>
       <thead>
         <tr>
+          {spec.group && <th scope="col">{spec.group}</th>}
           <th scope="col">{spec.xLabel || spec.x}</th>
           {spec.series.map((se, j) => (
             <th key={se.key} scope="col">
@@ -93,6 +163,7 @@ function ChartTable({ spec }: { spec: ChartSpec }) {
       <tbody>
         {spec.data.map((row, i) => (
           <tr key={i}>
+            {spec.group && <td>{rowLabel(row, spec.group)}</td>}
             <td>{rowLabel(row, spec.x)}</td>
             {spec.series.map((se) => (
               <td key={se.key}>{formatChartValue(rowNumber(row, se.key), format)}</td>
@@ -141,6 +212,8 @@ export function ChartView({
 }: ChartViewProps) {
   const events: PointEvents = { onPointClick, onPointHover };
   const [view, setView] = useState<ChartViewMode>(defaultView);
+  const [focusKey, setFocusKey] = useState<string | null>(null);
+  const focus = useMemo(() => ({ key: focusKey, set: setFocusKey }), [focusKey]);
   const isEmpty = spec.data.length === 0;
   const showTable = view === 'table' && !isEmpty;
 
@@ -178,16 +251,18 @@ export function ChartView({
       ) : showTable ? (
         <ChartTable spec={spec} />
       ) : (
-        <div aria-label={describeChart(spec)} role="img">
-          <div className={s.wide}>
-            <ChartKey compact={false} spec={spec} />
-            <ChartBody events={events} layout={WIDE_LAYOUT} spec={spec} />
+        <ChartFocusContext value={focus}>
+          <div aria-label={describeChart(spec)} role="img">
+            <div className={s.wide}>
+              <ChartKey compact={false} spec={spec} />
+              <ChartBody events={events} layout={WIDE_LAYOUT} spec={spec} />
+            </div>
+            <div className={s.compact}>
+              <ChartKey compact spec={spec} />
+              <ChartBody events={events} layout={COMPACT_LAYOUT} spec={spec} />
+            </div>
           </div>
-          <div className={s.compact}>
-            <ChartKey compact spec={spec} />
-            <ChartBody events={events} layout={COMPACT_LAYOUT} spec={spec} />
-          </div>
-        </div>
+        </ChartFocusContext>
       )}
       {(spec.note || spec.source) && (
         <figcaption className={s.caption}>

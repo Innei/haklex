@@ -55,6 +55,10 @@ function formatRawSpec(spec: string): string {
 
 const stopPropagation = (event: MouseEvent) => event.stopPropagation();
 
+function ChartEditView({ spec }: ChartSlotProps) {
+  return <ChartRenderer hideToggle value={spec} />;
+}
+
 function ChartEditRendererInner({ spec, nodeKey }: ChartEditRendererProps) {
   const [editor] = useLexicalComposerContext();
   const [isSelected, setSelected, clearSelection] = useLexicalNodeSelection(nodeKey);
@@ -95,7 +99,15 @@ function ChartEditRendererInner({ spec, nodeKey }: ChartEditRendererProps) {
 
   return (
     <div className={`${s.frame}${isSelected ? ` ${s.frameSelected}` : ''}`} onClick={handleSelect}>
-      <ChartRenderer hideToggle defaultView={view} key={view} value={spec} />
+      {view === 'table' ? (
+        <ChartRenderer hideToggle defaultView="table" value={spec} />
+      ) : (
+        <RendererWrapper
+          defaultRenderer={ChartEditView}
+          props={{ spec }}
+          rendererKey={CHART_NODE_KEY}
+        />
+      )}
       {showToolbar && (
         <div aria-label="Chart" className={s.toolbar} role="toolbar" onClick={stopPropagation}>
           <Popover open={configOpen} onOpenChange={setConfigOpen}>

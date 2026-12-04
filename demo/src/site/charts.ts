@@ -11,6 +11,13 @@ export const chartKinds: ChartKind[] = [
   { key: 'line', label: 'Line' },
   { key: 'area', label: 'Area' },
   { key: 'pie', label: 'Pie' },
+  { key: 'slope', label: 'Slope' },
+  { key: 'treemap', label: 'Treemap' },
+  { key: 'waffle', label: 'Waffle' },
+  { key: 'split', label: 'Split bar' },
+  { key: 'radar', label: 'Radar' },
+  { key: 'beeswarm', label: 'Beeswarm' },
+  { key: 'sunburst', label: 'Sunburst' },
   { key: 'state', label: 'States' },
 ];
 

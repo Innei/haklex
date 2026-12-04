@@ -1,6 +1,20 @@
 import type { ChartSpec } from '@haklex/rich-ext-chart';
 
-export type ChartSampleGroup = 'bar' | 'line' | 'area' | 'pie' | 'state';
+import { moreChartSamples } from './chart-samples-more';
+
+export type ChartSampleGroup =
+  | 'bar'
+  | 'line'
+  | 'area'
+  | 'pie'
+  | 'slope'
+  | 'treemap'
+  | 'waffle'
+  | 'split'
+  | 'radar'
+  | 'beeswarm'
+  | 'sunburst'
+  | 'state';
 
 export interface ChartSample {
   defaultView?: 'chart' | 'table';
@@ -271,7 +285,7 @@ const broken = {
   ],
 };
 
-export const chartSamples: ChartSample[] = [
+const baseSamples: ChartSample[] = [
   {
     key: 'bar-grouped',
     group: 'bar',
@@ -410,3 +424,5 @@ export const chartSamples: ChartSample[] = [
     frame: 'dark',
   },
 ];
+
+export const chartSamples: ChartSample[] = [...baseSamples, ...moreChartSamples];
