@@ -28,6 +28,7 @@ export const displayWidthAtom = atom<number | undefined>();
 export const fixedWidthAtom = atom<number | undefined>();
 export const fixedHeightAtom = atom<number | undefined>();
 export const layoutAtom = atom<ImageLayout | undefined>();
+export const activateAtom = atom<{ handler?: (target: HTMLElement) => void }>({});
 
 // --- UI state ---
 export const loadStateAtom = atom<ImageLoadState>('loading');

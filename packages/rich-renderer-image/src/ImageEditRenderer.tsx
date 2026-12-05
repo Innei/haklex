@@ -3,7 +3,6 @@ import {
   imageDisplayDataAttr,
   resolveImageDisplaySize,
 } from '@haklex/rich-editor/nodes';
-import type { ImageRendererProps } from '@haklex/rich-editor/renderers';
 import { useRendererMode } from '@haklex/rich-editor/static';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { useAtomValue, useSetAtom } from 'jotai';
@@ -30,7 +29,7 @@ import {
 } from './atoms';
 import { ImageEditProvider } from './ImageEditContext';
 import { ImageEditToolbar } from './ImageEditToolbar';
-import { ImageRenderer } from './ImageRenderer';
+import { ImageRenderer, type ImageRendererInteractiveProps } from './ImageRenderer';
 import { ReplacePopover } from './ReplacePopover';
 import { ResizeHandles } from './ResizeHandles';
 import * as styles from './styles.css';
@@ -42,7 +41,7 @@ const frameStateSemanticClass = {
   error: styles.semanticClassNames.frameError,
 } as const;
 
-export function ImageEditRenderer(props: ImageRendererProps) {
+export function ImageEditRenderer(props: ImageRendererInteractiveProps) {
   const mode = useRendererMode();
 
   if (mode !== 'editor') {
@@ -52,16 +51,16 @@ export function ImageEditRenderer(props: ImageRendererProps) {
   return <ImageEditRendererInner {...props} />;
 }
 
-function ImageEditRendererInner(props: ImageRendererProps) {
+function ImageEditRendererInner({ onActivate, ref, ...props }: ImageRendererInteractiveProps) {
   const [editor] = useLexicalComposerContext();
   const editable = editor.isEditable();
 
   if (!editable) {
-    return <ImageRenderer {...props} />;
+    return <ImageRenderer {...props} ref={ref} onActivate={onActivate} />;
   }
 
   return (
-    <ImageEditProvider props={props}>
+    <ImageEditProvider props={props} onActivate={onActivate}>
       <ImageEditContent />
     </ImageEditProvider>
   );

@@ -1,8 +1,14 @@
 import { useAtomValue, useSetAtom } from 'jotai';
-import { Replace } from 'lucide-react';
+import { Maximize2, Replace } from 'lucide-react';
 import { useState } from 'react';
 
-import { inspectorFocusAtom, metaOpenAtom, toolbarVisibleAtom } from './atoms';
+import {
+  activateAtom,
+  inspectorFocusAtom,
+  metaOpenAtom,
+  toolbarVisibleAtom,
+  wrapperRefAtom,
+} from './atoms';
 import { ImageActionsMenu } from './ImageActionsMenu';
 import { ImageLayoutControl } from './ImageLayoutControls';
 import { ImageSizeControl } from './ImageSizeControl';
@@ -22,6 +28,8 @@ export function ImageEditToolbar() {
   const setMetaOpen = useSetAtom(metaOpenAtom);
   const setInspectorFocus = useSetAtom(inspectorFocusAtom);
   const openReplaceDialog = useReplaceImageDialog();
+  const { handler: activate } = useAtomValue(activateAtom);
+  const wrapperRef = useAtomValue(wrapperRefAtom);
 
   const visible = toolbarVisible || selected || menuOpen;
 
@@ -49,6 +57,17 @@ export function ImageEditToolbar() {
       <ToolbarButton label="Replace image" onClick={() => void openReplaceDialog()}>
         <Replace />
       </ToolbarButton>
+      {activate && (
+        <ToolbarButton
+          label="View image"
+          onClick={() => {
+            const img = wrapperRef.current?.querySelector('img');
+            if (img) activate(img);
+          }}
+        >
+          <Maximize2 />
+        </ToolbarButton>
+      )}
       <ToolbarSeparator />
       <ImageActionsMenu onOpenChange={setMenuOpen} />
     </div>

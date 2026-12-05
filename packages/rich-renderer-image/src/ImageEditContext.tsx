@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 
 import {
   accentAtom,
+  activateAtom,
   altTextAtom,
   captionAtom,
   displayWidthAtom,
@@ -26,9 +27,11 @@ import {
 
 export function ImageEditProvider({
   props,
+  onActivate,
   children,
 }: {
   props: ImageRendererProps;
+  onActivate?: (target: HTMLElement) => void;
   children: ReactNode;
 }) {
   const [editor] = useLexicalComposerContext();
@@ -46,6 +49,7 @@ export function ImageEditProvider({
     s.set(fixedWidthAtom, props.fixedWidth);
     s.set(fixedHeightAtom, props.fixedHeight);
     s.set(layoutAtom, props.layout);
+    s.set(activateAtom, { handler: onActivate });
     // Each store owns its DOM ref holders; the atoms' defaults would be shared
     // across every image.
     s.set(wrapperRefAtom, { current: null });
@@ -81,6 +85,10 @@ export function ImageEditProvider({
     props.fixedHeight,
     props.layout,
   ]);
+
+  useEffect(() => {
+    store.set(activateAtom, { handler: onActivate });
+  }, [store, onActivate]);
 
   useEffect(() => {
     store.set(loadStateAtom, props.src ? 'loading' : 'error');
