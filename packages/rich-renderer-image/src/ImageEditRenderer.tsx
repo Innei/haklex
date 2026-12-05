@@ -4,7 +4,7 @@ import {
   resolveImageDisplaySize,
 } from '@haklex/rich-editor/nodes';
 import { useRendererMode } from '@haklex/rich-editor/static';
-import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
+import { useLexicalEditable } from '@lexical/react/useLexicalEditable';
 import { useAtomValue, useSetAtom } from 'jotai';
 import type { CSSProperties } from 'react';
 import { useCallback } from 'react';
@@ -52,8 +52,7 @@ export function ImageEditRenderer(props: ImageRendererInteractiveProps) {
 }
 
 function ImageEditRendererInner({ onActivate, ref, ...props }: ImageRendererInteractiveProps) {
-  const [editor] = useLexicalComposerContext();
-  const editable = editor.isEditable();
+  const editable = useLexicalEditable();
 
   if (!editable) {
     return <ImageRenderer {...props} ref={ref} onActivate={onActivate} />;

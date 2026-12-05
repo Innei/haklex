@@ -4,9 +4,11 @@ import type { ImageRendererProps } from '@haklex/rich-editor/renderers';
 import { RendererConfigProvider } from '@haklex/rich-editor/static';
 import { DialogStackProvider, dismissAllDialogs } from '@haklex/rich-editor-ui';
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
+import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
+import type { LexicalEditor } from 'lexical';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -36,6 +38,13 @@ const editorState = JSON.stringify({
 
 let host: HTMLDivElement | null = null;
 let root: Root | null = null;
+let editorRef: LexicalEditor | null = null;
+
+function CaptureEditor() {
+  const [editor] = useLexicalComposerContext();
+  editorRef = editor;
+  return null;
+}
 
 afterEach(async () => {
   await act(async () => dismissAllDialogs());
@@ -78,6 +87,7 @@ async function mount({
               ErrorBoundary={LexicalErrorBoundary}
               contentEditable={<ContentEditable />}
             />
+            <CaptureEditor />
           </LexicalComposer>
         </RendererConfigProvider>
       </DialogStackProvider>,
@@ -120,5 +130,17 @@ describe('Image activate', () => {
 
     expect(onActivate).toHaveBeenCalledTimes(1);
     expect((onActivate.mock.calls[0]![0] as HTMLElement).getAttribute('src')).toBe(SRC);
+  });
+
+  it('follows the document when it turns read-only after mounting', async () => {
+    const onActivate = vi.fn();
+    await mount({ editable: true, onActivate });
+    expect(document.querySelector('[role="toolbar"]')).not.toBeNull();
+
+    await act(async () => editorRef!.setEditable(false));
+
+    expect(document.querySelector('[role="toolbar"]')).toBeNull();
+    await act(async () => document.querySelector<HTMLElement>('[role="button"]')!.click());
+    expect(onActivate).toHaveBeenCalledTimes(1);
   });
 });
