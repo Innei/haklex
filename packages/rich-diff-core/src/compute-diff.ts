@@ -30,12 +30,153 @@ interface InlineChildrenDiffResult {
   oldChildren: SerializedLexicalNode[];
 }
 
+interface MergedDiffAttempt {
+  marked: boolean;
+  node: SerializedLexicalNode;
+}
+
 const CHAR_DIFF_MAX_MATRIX_CELLS = 50_000;
 
 const DELETE_MARK_STYLE =
   'background-color: color-mix(in srgb, var(--rc-alert-caution) 22%, transparent); text-decoration: line-through;';
 const INSERT_MARK_STYLE =
   'background-color: color-mix(in srgb, var(--rc-alert-tip) 22%, transparent);';
+
+function isJsonOmitted(value: unknown): boolean {
+  return value === undefined || typeof value === 'function' || typeof value === 'symbol';
+}
+
+function normalizeJsonPrimitive(value: unknown): unknown {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (isJsonOmitted(value)) {
+    return null;
+  }
+  return value;
+}
+
+function valuesEqual(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+
+  const na = normalizeJsonPrimitive(a);
+  const nb = normalizeJsonPrimitive(b);
+  if (na === nb) return true;
+
+  if (na === null || nb === null || typeof na !== 'object' || typeof nb !== 'object') {
+    return false;
+  }
+
+  const aIsArr = Array.isArray(na);
+  const bIsArr = Array.isArray(nb);
+  if (aIsArr || bIsArr) {
+    if (!aIsArr || !bIsArr || na.length !== nb.length) return false;
+    for (let i = 0; i < na.length; i++) {
+      if (!valuesEqual(na[i], nb[i])) return false;
+    }
+    return true;
+  }
+
+  const recA = na as NodeRecord;
+  const recB = nb as NodeRecord;
+  const keysA = Object.keys(recA);
+  const keysB = Object.keys(recB);
+
+  let countA = 0;
+  for (let i = 0; i < keysA.length; i++) {
+    const key = keysA[i];
+    const valA = recA[key];
+    if (isJsonOmitted(valA)) continue;
+    countA++;
+    if (!Object.hasOwn(recB, key)) return false;
+    const valB = recB[key];
+    if (isJsonOmitted(valB) || !valuesEqual(valA, valB)) return false;
+  }
+
+  let countB = 0;
+  for (let i = 0; i < keysB.length; i++) {
+    if (!isJsonOmitted(recB[keysB[i]])) countB++;
+  }
+
+  return countA === countB;
+}
+
+function propsEqualExcluding(
+  a: SerializedLexicalNode,
+  b: SerializedLexicalNode,
+  excludedKey: string,
+): boolean {
+  if (a === b) return true;
+  const recA = a as NodeRecord;
+  const recB = b as NodeRecord;
+  const keysA = Object.keys(recA);
+  const keysB = Object.keys(recB);
+
+  let countA = 0;
+  for (let i = 0; i < keysA.length; i++) {
+    const key = keysA[i];
+    if (key === excludedKey) continue;
+    const valA = recA[key];
+    if (isJsonOmitted(valA)) continue;
+    countA++;
+    if (!Object.hasOwn(recB, key)) return false;
+    const valB = recB[key];
+    if (isJsonOmitted(valB) || !valuesEqual(valA, valB)) return false;
+  }
+
+  let countB = 0;
+  for (let i = 0; i < keysB.length; i++) {
+    const key = keysB[i];
+    if (key === excludedKey) continue;
+    if (!isJsonOmitted(recB[key])) countB++;
+  }
+
+  return countA === countB;
+}
+
+function nonChildPropsEqual(a: SerializedLexicalNode, b: SerializedLexicalNode): boolean {
+  return propsEqualExcluding(a, b, 'children');
+}
+
+function textPropsEqual(a: SerializedTextNodeLike, b: SerializedTextNodeLike): boolean {
+  return propsEqualExcluding(a, b, 'text');
+}
+
+function canonicalSerialize(value: unknown): string {
+  if (value === null || isJsonOmitted(value)) return 'null';
+  const t = typeof value;
+  if (t === 'string') return JSON.stringify(value);
+  if (t === 'number') {
+    return Number.isFinite(value as number) ? String(value === 0 ? 0 : value) : 'null';
+  }
+  if (t === 'boolean') return value ? 'true' : 'false';
+  if (Array.isArray(value)) {
+    let out = '[';
+    for (let i = 0; i < value.length; i++) {
+      if (i > 0) out += ',';
+      out += canonicalSerialize(value[i]);
+    }
+    return `${out}]`;
+  }
+  const rec = value as NodeRecord;
+  const keys = Object.keys(rec);
+  if (keys.length > 1) keys.sort();
+  let out = '{';
+  let first = true;
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    const v = rec[key];
+    if (isJsonOmitted(v)) continue;
+    if (!first) out += ',';
+    first = false;
+    out += `${JSON.stringify(key)}:${canonicalSerialize(v)}`;
+  }
+  return `${out}}`;
+}
+
+export function canonicalNodeKey(node: SerializedLexicalNode): string {
+  return canonicalSerialize(node);
+}
 
 function getNodeTypeKey(node: SerializedLexicalNode): string {
   const n = node as NodeRecord;
@@ -45,7 +186,7 @@ function getNodeTypeKey(node: SerializedLexicalNode): string {
 }
 
 function nodesEqual(a: SerializedLexicalNode, b: SerializedLexicalNode): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return valuesEqual(a, b);
 }
 
 function isTextNode(node: SerializedLexicalNode): node is SerializedTextNodeLike {
@@ -111,8 +252,33 @@ export function decorateSubtree(
   );
 }
 
-function reverseText(value: string): string {
-  return Array.from(value).reverse().join('');
+function decorateSubtreeChecked(
+  node: SerializedLexicalNode,
+  kind: MarkKind,
+): MergedDiffAttempt | null {
+  if (isTextNode(node)) {
+    return {
+      node: cloneTextNode(node, node.text, kind),
+      marked: node.text.length > 0,
+    };
+  }
+
+  const children = getChildren(node);
+  if (!children || children.length === 0) return null;
+
+  let marked = false;
+  const decoratedChildren: SerializedLexicalNode[] = [];
+  for (let i = 0; i < children.length; i++) {
+    const childResult = decorateSubtreeChecked(children[i], kind);
+    if (!childResult) return null;
+    if (childResult.marked) marked = true;
+    decoratedChildren.push(childResult.node);
+  }
+
+  return {
+    node: cloneNodeWithChildren(node, decoratedChildren),
+    marked,
+  };
 }
 
 function mergeTextOps(ops: TextDiffOp[]): TextDiffOp[] {
@@ -144,127 +310,130 @@ function diffMiddleChars(oldChars: string[], newChars: string[]): TextDiffOp[] {
     ];
   }
 
-  const dp: number[][] = Array.from({ length: m + 1 }, () =>
-    Array.from<number>({ length: n + 1 }).fill(0),
-  );
+  const cols = n + 1;
+  const dp = new Int32Array((m + 1) * cols);
 
   for (let i = 1; i <= m; i++) {
+    const oldChar = oldChars[i - 1];
+    const rowOffset = i * cols;
+    const prevRowOffset = rowOffset - cols;
     for (let j = 1; j <= n; j++) {
-      if (oldChars[i - 1] === newChars[j - 1]) {
-        dp[i][j] = dp[i - 1][j - 1] + 1;
+      if (oldChar === newChars[j - 1]) {
+        dp[rowOffset + j] = dp[prevRowOffset + j - 1] + 1;
       } else {
-        dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+        const up = dp[prevRowOffset + j];
+        const left = dp[rowOffset + j - 1];
+        dp[rowOffset + j] = up >= left ? up : left;
       }
     }
   }
 
-  const reversedOps: TextDiffOp[] = [];
+  const reversedOps: Array<{ kind: TextDiffKind; chars: string[] }> = [];
   let i = m;
   let j = n;
 
+  const pushChar = (kind: TextDiffKind, ch: string) => {
+    const last = reversedOps.at(-1);
+    if (last && last.kind === kind) {
+      last.chars.push(ch);
+    } else {
+      reversedOps.push({ kind, chars: [ch] });
+    }
+  };
+
   while (i > 0 && j > 0) {
     if (oldChars[i - 1] === newChars[j - 1]) {
-      const last = reversedOps.at(-1);
-      if (last && last.kind === 'equal') {
-        last.text += oldChars[i - 1];
-      } else {
-        reversedOps.push({ kind: 'equal', text: oldChars[i - 1] });
-      }
+      pushChar('equal', oldChars[i - 1]);
       i--;
       j--;
       continue;
     }
 
-    if (dp[i - 1][j] >= dp[i][j - 1]) {
-      const last = reversedOps.at(-1);
-      if (last && last.kind === 'delete') {
-        last.text += oldChars[i - 1];
-      } else {
-        reversedOps.push({ kind: 'delete', text: oldChars[i - 1] });
-      }
+    if (dp[(i - 1) * cols + j] >= dp[i * cols + j - 1]) {
+      pushChar('delete', oldChars[i - 1]);
       i--;
     } else {
-      const last = reversedOps.at(-1);
-      if (last && last.kind === 'insert') {
-        last.text += newChars[j - 1];
-      } else {
-        reversedOps.push({ kind: 'insert', text: newChars[j - 1] });
-      }
+      pushChar('insert', newChars[j - 1]);
       j--;
     }
   }
 
   while (i > 0) {
-    const last = reversedOps.at(-1);
-    if (last && last.kind === 'delete') {
-      last.text += oldChars[i - 1];
-    } else {
-      reversedOps.push({ kind: 'delete', text: oldChars[i - 1] });
-    }
-    i--;
+    pushChar('delete', oldChars[--i]);
   }
 
   while (j > 0) {
-    const last = reversedOps.at(-1);
-    if (last && last.kind === 'insert') {
-      last.text += newChars[j - 1];
-    } else {
-      reversedOps.push({ kind: 'insert', text: newChars[j - 1] });
-    }
-    j--;
+    pushChar('insert', newChars[--j]);
   }
 
-  const forwardOps = reversedOps
-    .reverse()
-    .map((op) => ({ kind: op.kind, text: reverseText(op.text) }));
+  const forwardOps: TextDiffOp[] = [];
+  for (let k = reversedOps.length - 1; k >= 0; k--) {
+    const op = reversedOps[k];
+    op.chars.reverse();
+    forwardOps.push({ kind: op.kind, text: op.chars.join('') });
+  }
 
   return mergeTextOps(forwardOps);
 }
 
-function diffTextByChar(oldText: string, newText: string): TextDiffOp[] {
-  const oldChars = Array.from(oldText);
-  const newChars = Array.from(newText);
+function isHighSurrogate(code: number): boolean {
+  return code >= 55_296 && code <= 56_319;
+}
 
-  let prefix = 0;
-  while (
-    prefix < oldChars.length &&
-    prefix < newChars.length &&
-    oldChars[prefix] === newChars[prefix]
-  ) {
-    prefix++;
+function isLowSurrogate(code: number): boolean {
+  return code >= 56_320 && code <= 57_343;
+}
+
+function diffTextByChar(oldText: string, newText: string): TextDiffOp[] {
+  if (oldText === newText) {
+    return oldText ? [{ kind: 'equal', text: oldText }] : [];
   }
 
-  let oldSuffix = oldChars.length - 1;
-  let newSuffix = newChars.length - 1;
+  const oldLen = oldText.length;
+  const newLen = newText.length;
+  const minLen = Math.min(oldLen, newLen);
 
+  let prefix = 0;
+  while (prefix < minLen && oldText.charCodeAt(prefix) === newText.charCodeAt(prefix)) {
+    prefix++;
+  }
+  if (prefix > 0 && isHighSurrogate(oldText.charCodeAt(prefix - 1))) {
+    prefix--;
+  }
+
+  let oldEnd = oldLen;
+  let newEnd = newLen;
   while (
-    oldSuffix >= prefix &&
-    newSuffix >= prefix &&
-    oldChars[oldSuffix] === newChars[newSuffix]
+    oldEnd > prefix &&
+    newEnd > prefix &&
+    oldText.charCodeAt(oldEnd - 1) === newText.charCodeAt(newEnd - 1)
   ) {
-    oldSuffix--;
-    newSuffix--;
+    oldEnd--;
+    newEnd--;
+  }
+  if (oldEnd < oldLen && newEnd < newLen && isLowSurrogate(oldText.charCodeAt(oldEnd))) {
+    oldEnd++;
+    newEnd++;
   }
 
   const ops: TextDiffOp[] = [];
   if (prefix > 0) {
     ops.push({
       kind: 'equal',
-      text: oldChars.slice(0, prefix).join(''),
+      text: oldText.slice(0, prefix),
     });
   }
 
-  ops.push(
-    ...diffMiddleChars(
-      oldChars.slice(prefix, oldSuffix + 1),
-      newChars.slice(prefix, newSuffix + 1),
-    ),
-  );
+  const oldMidStr = oldText.slice(prefix, oldEnd);
+  const newMidStr = newText.slice(prefix, newEnd);
+  if (oldMidStr.length > 0 || newMidStr.length > 0) {
+    ops.push(...diffMiddleChars(Array.from(oldMidStr), Array.from(newMidStr)));
+  }
 
-  if (oldSuffix < oldChars.length - 1) {
+  if (oldEnd < oldLen) {
     ops.push({
       kind: 'equal',
-      text: oldChars.slice(oldSuffix + 1).join(''),
+      text: oldText.slice(oldEnd),
     });
   }
 
@@ -319,12 +488,20 @@ type AlignOp =
   | { kind: 'delete'; node: SerializedLexicalNode }
   | { kind: 'insert'; node: SerializedLexicalNode };
 
+function internKey(map: Map<string, number>, key: string): number {
+  const existing = map.get(key);
+  if (existing !== undefined) return existing;
+  const id = map.size;
+  map.set(key, id);
+  return id;
+}
+
 /**
  * LCS-based structural alignment.
  *
  * Scoring:
- *   exact match  → +2 (always align)
- *   type match   → +1 (prefer align over skip)
+ *   exact match   → +2 (always align)
+ *   type match    → +1 (prefer align over skip)
  *   type mismatch → not considered (never align different types)
  */
 function alignNodes(
@@ -333,70 +510,137 @@ function alignNodes(
 ): AlignOp[] {
   const m = oldNodes.length;
   const n = newNodes.length;
+  const minLen = Math.min(m, n);
 
-  // DP table
-  const dp: number[][] = Array.from({ length: m + 1 }, () =>
-    Array.from<number>({ length: n + 1 }).fill(0),
-  );
-
-  for (let i = 1; i <= m; i++) {
-    for (let j = 1; j <= n; j++) {
-      const skip = Math.max(dp[i - 1][j], dp[i][j - 1]);
-
-      if (getNodeTypeKey(oldNodes[i - 1]) === getNodeTypeKey(newNodes[j - 1])) {
-        const score = nodesEqual(oldNodes[i - 1], newNodes[j - 1]) ? 2 : 1;
-        dp[i][j] = Math.max(skip, dp[i - 1][j - 1] + score);
-      } else {
-        dp[i][j] = skip;
-      }
-    }
+  let prefix = 0;
+  while (prefix < minLen && nodesEqual(oldNodes[prefix], newNodes[prefix])) {
+    prefix++;
   }
 
-  // Backtrack
+  let oldEnd = m - 1;
+  let newEnd = n - 1;
+  while (oldEnd >= prefix && newEnd >= prefix && nodesEqual(oldNodes[oldEnd], newNodes[newEnd])) {
+    oldEnd--;
+    newEnd--;
+  }
+
+  const midM = oldEnd - prefix + 1;
+  const midN = newEnd - prefix + 1;
+  const suffixLen = m - 1 - oldEnd;
+
   const ops: AlignOp[] = [];
-  let i = m;
-  let j = n;
+  for (let i = 0; i < prefix; i++) {
+    ops.push({ kind: 'equal', node: oldNodes[i] });
+  }
 
-  while (i > 0 && j > 0) {
-    const typeMatch = getNodeTypeKey(oldNodes[i - 1]) === getNodeTypeKey(newNodes[j - 1]);
+  if (midM === 0) {
+    for (let j = prefix; j <= newEnd; j++) {
+      ops.push({ kind: 'insert', node: newNodes[j] });
+    }
+  } else if (midN === 0) {
+    for (let i = prefix; i <= oldEnd; i++) {
+      ops.push({ kind: 'delete', node: oldNodes[i] });
+    }
+  } else if (midM === 1 && midN === 1) {
+    const oldSingle = oldNodes[prefix];
+    const newSingle = newNodes[prefix];
+    if (getNodeTypeKey(oldSingle) === getNodeTypeKey(newSingle)) {
+      ops.push({ kind: 'modify', oldNode: oldSingle, newNode: newSingle });
+    } else {
+      ops.push({ kind: 'delete', node: oldSingle }, { kind: 'insert', node: newSingle });
+    }
+  } else {
+    const typeIds = new Map<string, number>();
+    const canonIds = new Map<string, number>();
+    const oldTypeIds = new Int32Array(midM);
+    const oldCanonIds = new Int32Array(midM);
+    const newTypeIds = new Int32Array(midN);
+    const newCanonIds = new Int32Array(midN);
 
-    if (typeMatch) {
-      const exact = nodesEqual(oldNodes[i - 1], newNodes[j - 1]);
-      const score = exact ? 2 : 1;
+    for (let i = 0; i < midM; i++) {
+      const node = oldNodes[prefix + i];
+      oldTypeIds[i] = internKey(typeIds, getNodeTypeKey(node));
+      oldCanonIds[i] = internKey(canonIds, canonicalNodeKey(node));
+    }
+    for (let j = 0; j < midN; j++) {
+      const node = newNodes[prefix + j];
+      newTypeIds[j] = internKey(typeIds, getNodeTypeKey(node));
+      newCanonIds[j] = internKey(canonIds, canonicalNodeKey(node));
+    }
 
-      if (dp[i][j] === dp[i - 1][j - 1] + score) {
-        ops.push(
-          exact
-            ? { kind: 'equal', node: oldNodes[i - 1] }
-            : {
-                kind: 'modify',
-                oldNode: oldNodes[i - 1],
-                newNode: newNodes[j - 1],
-              },
-        );
-        i--;
-        j--;
-        continue;
+    const cols = midN + 1;
+    const dp = new Int32Array((midM + 1) * cols);
+
+    for (let i = 1; i <= midM; i++) {
+      const oldType = oldTypeIds[i - 1];
+      const oldCanon = oldCanonIds[i - 1];
+      const rowOffset = i * cols;
+      const prevRowOffset = rowOffset - cols;
+
+      for (let j = 1; j <= midN; j++) {
+        const up = dp[prevRowOffset + j];
+        const left = dp[rowOffset + j - 1];
+        let best = up >= left ? up : left;
+
+        if (oldType === newTypeIds[j - 1]) {
+          const diag = dp[prevRowOffset + j - 1] + (oldCanon === newCanonIds[j - 1] ? 2 : 1);
+          if (diag > best) best = diag;
+        }
+
+        dp[rowOffset + j] = best;
       }
     }
 
-    if (dp[i - 1][j] >= dp[i][j - 1]) {
-      ops.push({ kind: 'delete', node: oldNodes[i - 1] });
-      i--;
-    } else {
-      ops.push({ kind: 'insert', node: newNodes[j - 1] });
-      j--;
+    const midOps: AlignOp[] = [];
+    let i = midM;
+    let j = midN;
+
+    while (i > 0 && j > 0) {
+      if (oldTypeIds[i - 1] === newTypeIds[j - 1]) {
+        const exact = oldCanonIds[i - 1] === newCanonIds[j - 1];
+        const score = exact ? 2 : 1;
+
+        if (dp[i * cols + j] === dp[(i - 1) * cols + j - 1] + score) {
+          midOps.push(
+            exact
+              ? { kind: 'equal', node: oldNodes[prefix + i - 1] }
+              : {
+                  kind: 'modify',
+                  oldNode: oldNodes[prefix + i - 1],
+                  newNode: newNodes[prefix + j - 1],
+                },
+          );
+          i--;
+          j--;
+          continue;
+        }
+      }
+
+      if (dp[(i - 1) * cols + j] >= dp[i * cols + j - 1]) {
+        midOps.push({ kind: 'delete', node: oldNodes[prefix + i - 1] });
+        i--;
+      } else {
+        midOps.push({ kind: 'insert', node: newNodes[prefix + j - 1] });
+        j--;
+      }
+    }
+
+    while (i > 0) {
+      midOps.push({ kind: 'delete', node: oldNodes[prefix + --i] });
+    }
+    while (j > 0) {
+      midOps.push({ kind: 'insert', node: newNodes[prefix + --j] });
+    }
+
+    for (let k = midOps.length - 1; k >= 0; k--) {
+      ops.push(midOps[k]);
     }
   }
 
-  while (i > 0) {
-    ops.push({ kind: 'delete', node: oldNodes[--i] });
-  }
-  while (j > 0) {
-    ops.push({ kind: 'insert', node: newNodes[--j] });
+  for (let i = 0; i < suffixLen; i++) {
+    ops.push({ kind: 'equal', node: oldNodes[oldEnd + 1 + i] });
   }
 
-  ops.reverse();
   return ops;
 }
 
@@ -431,9 +675,14 @@ function diffChildrenInline(
         changed = true;
 
         if (isTextNode(op.oldNode) && isTextNode(op.newNode)) {
-          const textDiff = splitTextNodeByCharDiff(op.oldNode, op.newNode);
-          nextOldChildren.push(...textDiff.oldNodes);
-          nextNewChildren.push(...textDiff.newNodes);
+          if (!textPropsEqual(op.oldNode, op.newNode)) {
+            nextOldChildren.push(decorateSubtree(op.oldNode, 'delete'));
+            nextNewChildren.push(decorateSubtree(op.newNode, 'insert'));
+          } else {
+            const textDiff = splitTextNodeByCharDiff(op.oldNode, op.newNode);
+            nextOldChildren.push(...textDiff.oldNodes);
+            nextNewChildren.push(...textDiff.newNodes);
+          }
           break;
         }
 
@@ -469,6 +718,7 @@ function diffNodeInline(
   if (nodesEqual(oldNode, newNode)) {
     return { oldNode, newNode, changed: false };
   }
+  if (!nonChildPropsEqual(oldNode, newNode)) return null;
 
   const oldChildren = getChildren(oldNode);
   const newChildren = getChildren(newNode);
@@ -476,7 +726,7 @@ function diffNodeInline(
 
   const childDiff = diffChildrenInline(oldChildren, newChildren);
   if (!childDiff.changed) {
-    return { oldNode, newNode, changed: false };
+    return null;
   }
 
   return {
@@ -507,22 +757,25 @@ export function diffModifiedNode(
 function mergeTextDiffNodes(
   oldNode: SerializedTextNodeLike,
   newNode: SerializedTextNodeLike,
-): SerializedLexicalNode[] {
+): { nodes: SerializedLexicalNode[]; marked: boolean } {
   const ops = diffTextByChar(oldNode.text, newNode.text);
   const merged: SerializedLexicalNode[] = [];
+  let marked = false;
 
   for (const op of ops) {
     if (!op.text) continue;
     if (op.kind === 'equal') {
       merged.push(cloneTextNode(newNode, op.text));
     } else if (op.kind === 'delete') {
+      marked = true;
       merged.push(cloneTextNode(oldNode, op.text, 'delete'));
     } else {
+      marked = true;
       merged.push(cloneTextNode(newNode, op.text, 'insert'));
     }
   }
 
-  return merged;
+  return { nodes: merged, marked };
 }
 
 function diffChildrenMerged(
@@ -548,13 +801,18 @@ function diffChildrenMerged(
       }
       case 'modify': {
         if (isTextNode(op.oldNode) && isTextNode(op.newNode)) {
-          merged.push(...mergeTextDiffNodes(op.oldNode, op.newNode));
+          if (!textPropsEqual(op.oldNode, op.newNode)) {
+            merged.push(decorateSubtree(op.oldNode, 'delete'));
+            merged.push(decorateSubtree(op.newNode, 'insert'));
+          } else {
+            merged.push(...mergeTextDiffNodes(op.oldNode, op.newNode).nodes);
+          }
           break;
         }
 
         const nestedOld = getChildren(op.oldNode);
         const nestedNew = getChildren(op.newNode);
-        if (nestedOld && nestedNew) {
+        if (nestedOld && nestedNew && nonChildPropsEqual(op.oldNode, op.newNode)) {
           merged.push(cloneNodeWithChildren(op.newNode, diffChildrenMerged(nestedOld, nestedNew)));
         } else {
           merged.push(decorateSubtree(op.oldNode, 'delete'));
@@ -586,11 +844,72 @@ export function diffMergedNode(
 
   const oldChildren = getChildren(oldNode);
   const newChildren = getChildren(newNode);
-  if (!oldChildren || !newChildren) {
+  if (!oldChildren || !newChildren || !nonChildPropsEqual(oldNode, newNode)) {
     return decorateSubtree(newNode, 'insert');
   }
 
   return cloneNodeWithChildren(newNode, diffChildrenMerged(oldChildren, newChildren));
+}
+
+function tryDiffMergedNode(
+  oldNode: SerializedLexicalNode,
+  newNode: SerializedLexicalNode,
+): MergedDiffAttempt | null {
+  if (getNodeTypeKey(oldNode) !== getNodeTypeKey(newNode)) return null;
+  if (!nonChildPropsEqual(oldNode, newNode)) return null;
+
+  const oldChildren = getChildren(oldNode);
+  const newChildren = getChildren(newNode);
+  if (!oldChildren || !newChildren) return null;
+
+  const ops = alignNodes(oldChildren, newChildren);
+  const mergedChildren: SerializedLexicalNode[] = [];
+  let marked = false;
+
+  for (const op of ops) {
+    switch (op.kind) {
+      case 'equal': {
+        mergedChildren.push(op.node);
+        break;
+      }
+      case 'delete': {
+        const res = decorateSubtreeChecked(op.node, 'delete');
+        if (!res) return null;
+        if (res.marked) marked = true;
+        mergedChildren.push(res.node);
+        break;
+      }
+      case 'insert': {
+        const res = decorateSubtreeChecked(op.node, 'insert');
+        if (!res) return null;
+        if (res.marked) marked = true;
+        mergedChildren.push(res.node);
+        break;
+      }
+      case 'modify': {
+        if (isTextNode(op.oldNode) && isTextNode(op.newNode)) {
+          if (!textPropsEqual(op.oldNode, op.newNode)) return null;
+          const res = mergeTextDiffNodes(op.oldNode, op.newNode);
+          if (res.marked) marked = true;
+          mergedChildren.push(...res.nodes);
+          break;
+        }
+
+        const nested = tryDiffMergedNode(op.oldNode, op.newNode);
+        if (!nested) return null;
+        if (nested.marked) marked = true;
+        mergedChildren.push(nested.node);
+        break;
+      }
+    }
+  }
+
+  if (!marked) return null;
+
+  return {
+    node: cloneNodeWithChildren(newNode, mergedChildren),
+    marked: true,
+  };
 }
 
 export function computeDiff(
@@ -614,13 +933,11 @@ export function computeDiff(
       }
       case 'modify': {
         // Per-node delete+insert pair — do NOT merge with neighbors
-        {
-          const inline = diffModifiedNode(op.oldNode, op.newNode);
-          hunks.push(
-            { type: 'delete', nodes: [inline.oldNode] },
-            { type: 'insert', nodes: [inline.newNode] },
-          );
-        }
+        const inline = diffModifiedNode(op.oldNode, op.newNode);
+        hunks.push(
+          { type: 'delete', nodes: [inline.oldNode] },
+          { type: 'insert', nodes: [inline.newNode] },
+        );
         break;
       }
       case 'delete': {
@@ -650,46 +967,6 @@ export interface InlineDiffBlock {
   type: InlineDiffBlockType;
 }
 
-function containsMark(node: SerializedLexicalNode): boolean {
-  if (isTextNode(node)) {
-    const style = typeof node.style === 'string' ? node.style : '';
-    return style.includes(DELETE_MARK_STYLE) || style.includes(INSERT_MARK_STYLE);
-  }
-  return getChildren(node)?.some(containsMark) ?? false;
-}
-
-function containsOpaqueNode(node: SerializedLexicalNode): boolean {
-  if (isTextNode(node)) return false;
-  const children = getChildren(node);
-  return children ? children.some(containsOpaqueNode) : true;
-}
-
-function hasUnmarkableChange(
-  oldNode: SerializedLexicalNode,
-  newNode: SerializedLexicalNode,
-): boolean {
-  if (getNodeTypeKey(oldNode) !== getNodeTypeKey(newNode)) return true;
-  const oldChildren = getChildren(oldNode);
-  const newChildren = getChildren(newNode);
-  if (!oldChildren || !newChildren) return !nodesEqual(oldNode, newNode);
-
-  return alignNodes(oldChildren, newChildren).some((op) => {
-    switch (op.kind) {
-      case 'equal': {
-        return false;
-      }
-      case 'insert':
-      case 'delete': {
-        return containsOpaqueNode(op.node);
-      }
-      case 'modify': {
-        if (isTextNode(op.oldNode) && isTextNode(op.newNode)) return false;
-        return hasUnmarkableChange(op.oldNode, op.newNode);
-      }
-    }
-  });
-}
-
 export function computeInlineDiff(
   oldState: SerializedEditorState,
   newState: SerializedEditorState,
@@ -701,9 +978,9 @@ export function computeInlineDiff(
           return [{ type: 'equal', node: op.node }];
         }
         case 'modify': {
-          const merged = diffMergedNode(op.oldNode, op.newNode);
-          if (containsMark(merged) && !hasUnmarkableChange(op.oldNode, op.newNode)) {
-            return [{ type: 'modify', node: merged }];
+          const merged = tryDiffMergedNode(op.oldNode, op.newNode);
+          if (merged) {
+            return [{ type: 'modify', node: merged.node }];
           }
           return [
             { type: 'delete', node: decorateSubtree(op.oldNode, 'delete') },

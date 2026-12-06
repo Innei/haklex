@@ -29,7 +29,7 @@ export interface WriterContext {
 /** Context provided to reader functions */
 export interface ReaderContext {
   /** Parse all child elements of a DOM element into serialized nodes */
-  parseChildren: (element: Element) => SerializedLexicalNode[];
+  parseChildren: (element: Element, inheritedFormat?: number) => SerializedLexicalNode[];
   /** Parse a nested XML string into SerializedEditorState (for container nodes) */
   parseNestedState: (xml: string) => SerializedEditorState;
 }

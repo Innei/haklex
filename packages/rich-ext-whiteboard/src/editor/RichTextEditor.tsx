@@ -23,6 +23,7 @@ import { fontFamilyToCss, isHandFontFamily } from '../scene/fonts';
 import { RICHTEXT_BASE_STYLE } from '../scene/richtext/base-style';
 import { DARK_SCENE_FILTER } from '../scene/scene-utils';
 import type { RichTextElement } from '../scene/types';
+import { formatBarPosition } from './layout';
 import { commitRichTextContent, stopRichTextEditing } from './richtext-actions';
 import * as css from './richtext-editor.css';
 import { RichTextFormatBar } from './RichTextFormatBar';
@@ -47,23 +48,6 @@ const THEME = {
     underlineStrikethrough: css.underlineStrikethrough,
   },
 };
-
-const BAR_WIDTH = 440;
-const BAR_MARGIN = 8;
-const BAR_HEIGHT = 36;
-
-const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
-
-function formatBarPosition(
-  left: number,
-  top: number,
-  canvas: { height: number; width: number },
-): [number, number] {
-  const maxLeft = Math.max(BAR_MARGIN, canvas.width - BAR_WIDTH - BAR_MARGIN);
-  const minTop = BAR_HEIGHT + BAR_MARGIN;
-  const maxTop = Math.max(minTop, canvas.height - BAR_MARGIN);
-  return [clamp(left, BAR_MARGIN, maxLeft), clamp(top - BAR_MARGIN, minTop, maxTop)];
-}
 
 const NODES = [HeadingNode, QuoteNode, ListNode, ListItemNode, LinkNode];
 

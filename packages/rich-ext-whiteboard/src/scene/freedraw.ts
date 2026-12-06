@@ -19,7 +19,11 @@ function outlineToPath(points: number[][]): string {
   return `${d}Z`;
 }
 
+const outlineCache = new WeakMap<FreedrawElement, string>();
+
 export function freedrawOutline(el: FreedrawElement): string {
+  const cached = outlineCache.get(el);
+  if (cached !== undefined) return cached;
   const pressures = el.pressures ?? [];
   const simulate = el.simulatePressure ?? pressures.length === 0;
   const input = el.points.map(([x, y], i) => [x, y, simulate ? 0.5 : (pressures[i] ?? 0.5)]);
@@ -32,5 +36,7 @@ export function freedrawOutline(el: FreedrawElement): string {
     easing: (t) => Math.sin((t * Math.PI) / 2),
     last: true,
   });
-  return outlineToPath(outline);
+  const d = outlineToPath(outline);
+  outlineCache.set(el, d);
+  return d;
 }

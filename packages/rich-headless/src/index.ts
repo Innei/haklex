@@ -26,6 +26,8 @@ import {
   type NodeKey,
   type SerializedElementNode,
   type SerializedLexicalNode,
+  type SerializedTextNode,
+  TextNode,
 } from 'lexical';
 
 // ── Builtin nodes ──
@@ -51,6 +53,27 @@ function stubDOM(): HTMLElement {
   return document.createElement('span');
 }
 
+const INLINE_SERIALIZED_TYPES = new Set([
+  'text',
+  'linebreak',
+  'tab',
+  'link',
+  'autolink',
+  'spoiler',
+  'ruby',
+  'mention',
+  'tag',
+  'comment',
+  'footnote',
+  'katex-inline',
+  'code-highlight',
+]);
+
+function isInlineSerializedNode(node: Record<string, unknown>): boolean {
+  const type = node.type;
+  return typeof type === 'string' && INLINE_SERIALIZED_TYPES.has(type);
+}
+
 function extractText(state: unknown): string {
   if (!state || typeof state !== 'object') return '';
   const root = (state as Record<string, unknown>).root as Record<string, unknown> | undefined;
@@ -59,9 +82,36 @@ function extractText(state: unknown): string {
 }
 
 function walkChildren(node: Record<string, unknown>): string {
+  const type = node.type;
+  if (type === 'linebreak') return '\n';
+  if (type === 'tab') return '\t';
   const children = node.children as Record<string, unknown>[] | undefined;
-  if (!children) return (node.text as string) ?? '';
-  return children.map(walkChildren).join('\n');
+  if (!children) {
+    if (typeof node.text === 'string') return node.text;
+    if ((type === 'banner' || type === 'alert-quote' || type === 'nested-doc') && node.content) {
+      return extractText(node.content);
+    }
+    if (type === 'grid-container' && Array.isArray(node.cells)) {
+      return node.cells.map((cell) => extractText(cell)).join('\n');
+    }
+    if (type === 'steps' && Array.isArray(node.steps)) {
+      return (node.steps as Array<{ title?: string; content?: unknown }>)
+        .map((step) => [step.title, extractText(step.content)].filter(Boolean).join('\n'))
+        .join('\n');
+    }
+    return '';
+  }
+  let out = '';
+  for (let i = 0; i < children.length; i++) {
+    if (
+      i > 0 &&
+      (!isInlineSerializedNode(children[i - 1]) || !isInlineSerializedNode(children[i]))
+    ) {
+      out += '\n';
+    }
+    out += walkChildren(children[i]);
+  }
+  return out;
 }
 
 // ── SpoilerNode (ElementNode, inline) ──
@@ -239,7 +289,13 @@ function headlessDecorator(type: string, propKeys: string[], defaults: Props, in
       const json = _json as unknown as SerializedLexicalNode & Props;
       const node = new Node();
       for (const k of propKeys) {
-        (node as any)[`__${k}`] = json[k] ?? defaults[k];
+        const def = defaults[k];
+        (node as any)[`__${k}`] =
+          def === undefined || def === null
+            ? json[k] === undefined
+              ? def
+              : json[k]
+            : (json[k] ?? def);
       }
       return node.updateFromJSON(json);
     }
@@ -334,8 +390,8 @@ export const LinkCardNode = headlessDecorator(
 
 export const KaTeXInlineNode = headlessDecorator(
   'katex-inline',
-  ['equation'],
-  { equation: '' },
+  ['equation', 'color'],
+  { equation: '', color: undefined },
   true,
 );
 
@@ -400,9 +456,77 @@ export const DynamicNode = headlessDecorator('dynamic', ['url', 'props', 'initia
   initialHeight: 320,
 });
 
-export const TagNode = headlessDecorator('tag', ['text'], { text: '' }, true);
+export class TagNode extends TextNode {
+  static getType(): string {
+    return 'tag';
+  }
+  static clone(node: TagNode): TagNode {
+    return new TagNode(node.__text, node.__key);
+  }
+  constructor(text = '', key?: NodeKey) {
+    super(text, key);
+  }
+  static importJSON(_json: SerializedLexicalNode & Record<string, unknown>): TagNode {
+    const json = _json as unknown as SerializedTextNode;
+    const node = new TagNode(json.text ?? '');
+    return node.updateFromJSON(json);
+  }
+  exportJSON(): SerializedTextNode {
+    return {
+      ...super.exportJSON(),
+      type: 'tag',
+      version: 1,
+    };
+  }
+  createDOM(): HTMLElement {
+    return stubDOM();
+  }
+  updateDOM(): boolean {
+    return false;
+  }
+}
 
-export const CommentNode = headlessDecorator('comment', ['text'], { text: '' }, true);
+export class CommentNode extends TextNode {
+  static getType(): string {
+    return 'comment';
+  }
+  static clone(node: CommentNode): CommentNode {
+    return new CommentNode(node.__text, node.__key);
+  }
+  constructor(text = '', key?: NodeKey) {
+    super(text, key);
+  }
+  static importJSON(_json: SerializedLexicalNode & Record<string, unknown>): CommentNode {
+    const json = _json as unknown as SerializedTextNode;
+    const node = new CommentNode(json.text ?? '');
+    return node.updateFromJSON(json);
+  }
+  exportJSON(): SerializedTextNode {
+    return {
+      ...super.exportJSON(),
+      type: 'comment',
+      version: 1,
+    };
+  }
+  createDOM(): HTMLElement {
+    return stubDOM();
+  }
+  updateDOM(): boolean {
+    return false;
+  }
+}
+
+export const AgentDiffNode = headlessDecorator(
+  'agent-diff',
+  ['batchId', 'diffEntryId', 'opType', 'originalNode', 'proposedNode'],
+  {
+    batchId: '',
+    diffEntryId: '',
+    opType: 'insert',
+    originalNode: null,
+    proposedNode: null,
+  },
+);
 
 export const PollNode = headlessDecorator(
   'poll',
@@ -711,6 +835,7 @@ export const customHeadlessNodes: Klass<LexicalNode>[] = [
   StepsNode,
   PollNode,
   ChatNode,
+  AgentDiffNode,
 ];
 
 export const allHeadlessNodes: Klass<LexicalNode>[] = [...builtinNodes, ...customHeadlessNodes];

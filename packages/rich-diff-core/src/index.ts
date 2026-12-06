@@ -8,6 +8,7 @@ export type {
   MarkKind,
 } from './compute-diff';
 export {
+  canonicalNodeKey,
   computeDiff,
   computeInlineDiff,
   decorateSubtree,

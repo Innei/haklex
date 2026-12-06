@@ -186,21 +186,6 @@ function insertAfterAnchor(
   insertedByAnchor.set(anchorKey, node);
 }
 
-function insertBeforeAnchor(
-  insertedByAnchor: Map<string, LexicalNode>,
-  anchorKey: string,
-  anchor: LexicalNode,
-  node: LexicalNode,
-) {
-  const previous = insertedByAnchor.get(anchorKey);
-  if (previous?.isAttached()) {
-    previous.insertAfter(node);
-  } else {
-    anchor.insertBefore(node);
-  }
-  insertedByAnchor.set(anchorKey, node);
-}
-
 export function DiffReviewOverlayPlugin({ store }: { store: AgentStore }): ReactElement | null {
   const [editor] = useLexicalComposerContext();
   const [pendingSummary, setPendingSummary] = useState(() => getPendingReviewSummary(store));
@@ -303,38 +288,73 @@ export function DiffReviewOverlayPlugin({ store }: { store: AgentStore }): React
             continue;
           }
 
-          if (entry.anchorBeforeId) {
-            const anchor = resolveAnchor(entry.anchorBeforeId);
-            if (anchor) {
-              insertAfterAnchor(
-                insertedByAnchor,
-                `after:${entry.anchorBeforeId}`,
-                anchor,
-                diffNode,
-              );
-              continue;
-            }
-          }
-
-          if (entry.anchorAfterId) {
-            const anchor = resolveAnchor(entry.anchorAfterId);
-            if (anchor) {
-              insertBeforeAnchor(
-                insertedByAnchor,
-                `before:${entry.anchorAfterId}`,
-                anchor,
-                diffNode,
-              );
-              continue;
-            }
-          }
-
           if (entry.op.position.type === 'root') {
-            const idx = entry.op.position.index ?? root.getChildrenSize();
-            const children = root.getChildren();
-            if (idx >= children.length) root.append(diffNode);
-            else children[idx].insertBefore(diffNode);
+            const { index } = entry.op.position;
+            if (index === undefined) {
+              root.append(diffNode);
+            } else {
+              const rootKey = `root:${index}`;
+              const previous = insertedByAnchor.get(rootKey);
+              if (previous?.isAttached()) {
+                previous.insertAfter(diffNode);
+              } else {
+                const liveChildren = root
+                  .getChildren()
+                  .filter((child) => !($isAgentDiffNode(child) && child.getOpType() === 'delete'));
+                const clamped = Math.min(Math.max(index, 0), liveChildren.length);
+                if (clamped >= liveChildren.length) {
+                  root.append(diffNode);
+                } else {
+                  liveChildren[clamped].insertBefore(diffNode);
+                }
+              }
+              insertedByAnchor.set(rootKey, diffNode);
+            }
             continue;
+          }
+
+          if (entry.op.position.type === 'before') {
+            if (entry.anchorAfterId) {
+              const anchor = resolveAnchor(entry.anchorAfterId);
+              if (anchor) {
+                anchor.insertBefore(diffNode);
+                continue;
+              }
+            }
+
+            if (entry.anchorBeforeId) {
+              const anchor = resolveAnchor(entry.anchorBeforeId);
+              if (anchor) {
+                insertAfterAnchor(
+                  insertedByAnchor,
+                  `after:${entry.anchorBeforeId}`,
+                  anchor,
+                  diffNode,
+                );
+                continue;
+              }
+            }
+          } else {
+            if (entry.anchorBeforeId) {
+              const anchor = resolveAnchor(entry.anchorBeforeId);
+              if (anchor) {
+                insertAfterAnchor(
+                  insertedByAnchor,
+                  `after:${entry.anchorBeforeId}`,
+                  anchor,
+                  diffNode,
+                );
+                continue;
+              }
+            }
+
+            if (entry.anchorAfterId) {
+              const anchor = resolveAnchor(entry.anchorAfterId);
+              if (anchor) {
+                anchor.insertBefore(diffNode);
+                continue;
+              }
+            }
           }
 
           console.warn(

@@ -1,13 +1,20 @@
 import type { Drawable, Op, OpSet, Options as RoughOptions } from 'roughjs/bin/core';
 import { RoughGenerator } from 'roughjs/bin/generator';
 
-import type { BaseElement, StrokeStyle } from './types';
+import type { BaseElement, LinearElement, StrokeStyle } from './types';
 
 let _gen: RoughGenerator | null = null;
 function gen(): RoughGenerator {
   if (!_gen) _gen = new RoughGenerator();
   return _gen;
 }
+
+const rectCache = new WeakMap<BaseElement, Drawable>();
+const roundedRectCache = new WeakMap<BaseElement, Drawable>();
+const ellipseCache = new WeakMap<BaseElement, Drawable>();
+const diamondCache = new WeakMap<BaseElement, Drawable>();
+const linearCache = new WeakMap<LinearElement, Drawable>();
+const opSetsCache = new WeakMap<Drawable, RenderedOpSet[]>();
 
 export function roughOptionsForElement(
   el: BaseElement,
@@ -38,23 +45,50 @@ function strokeDash(style: StrokeStyle, w: number): number[] | undefined {
 }
 
 export function rectangle(el: BaseElement, override?: Partial<RoughOptions>): Drawable {
-  return gen().rectangle(0, 0, el.width, el.height, roughOptionsForElement(el, override));
+  if (!override) {
+    const cached = rectCache.get(el);
+    if (cached) return cached;
+  }
+  const drawable = gen().rectangle(0, 0, el.width, el.height, roughOptionsForElement(el, override));
+  if (!override) rectCache.set(el, drawable);
+  return drawable;
+}
+
+export function roundedRectangle(el: BaseElement, radius: number): Drawable {
+  const cached = roundedRectCache.get(el);
+  if (cached) return cached;
+  const drawable = gen().path(
+    roundedRectPath(el.width, el.height, radius),
+    roughOptionsForElement(el),
+  );
+  roundedRectCache.set(el, drawable);
+  return drawable;
 }
 
 export function ellipse(el: BaseElement, override?: Partial<RoughOptions>): Drawable {
-  return gen().ellipse(
+  if (!override) {
+    const cached = ellipseCache.get(el);
+    if (cached) return cached;
+  }
+  const drawable = gen().ellipse(
     el.width / 2,
     el.height / 2,
     el.width,
     el.height,
     roughOptionsForElement(el, override),
   );
+  if (!override) ellipseCache.set(el, drawable);
+  return drawable;
 }
 
 export function diamond(el: BaseElement, override?: Partial<RoughOptions>): Drawable {
+  if (!override) {
+    const cached = diamondCache.get(el);
+    if (cached) return cached;
+  }
   const hw = el.width / 2;
   const hh = el.height / 2;
-  return gen().polygon(
+  const drawable = gen().polygon(
     [
       [hw, 0],
       [el.width, hh],
@@ -63,6 +97,21 @@ export function diamond(el: BaseElement, override?: Partial<RoughOptions>): Draw
     ],
     roughOptionsForElement(el, override),
   );
+  if (!override) diamondCache.set(el, drawable);
+  return drawable;
+}
+
+export function linearDrawable(el: LinearElement, points: Array<[number, number]>): Drawable {
+  const cached = linearCache.get(el);
+  if (cached) return cached;
+  const isCurved = el.roundness?.type === 2;
+  const opts = roughOptionsForElement(el, {
+    fill: undefined,
+    fillStyle: undefined,
+  });
+  const drawable = isCurved && points.length > 2 ? curve(points, opts) : linearPath(points, opts);
+  linearCache.set(el, drawable);
+  return drawable;
 }
 
 export function path(d: string, options: RoughOptions): Drawable {
@@ -108,7 +157,11 @@ export interface RenderedOpSet {
 }
 
 export function drawableToOpSets(drawable: Drawable): RenderedOpSet[] {
-  return drawable.sets.map((set) => ({ type: set.type, d: opsToPath(set.ops) }));
+  const cached = opSetsCache.get(drawable);
+  if (cached) return cached;
+  const sets = drawable.sets.map((set) => ({ type: set.type, d: opsToPath(set.ops) }));
+  opSetsCache.set(drawable, sets);
+  return sets;
 }
 
 export function roundedRectPath(width: number, height: number, radius: number): string {

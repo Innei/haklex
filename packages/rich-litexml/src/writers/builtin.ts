@@ -75,6 +75,9 @@ export function registerBuiltinWriters(registry: LitexmlRegistry): void {
     const tag = n.listType === 'number' ? 'ol' : 'ul';
     const attrs: Record<string, string> = { ...blockId(n) };
     if (n.listType === 'check') attrs.type = 'check';
+    if (tag === 'ol' && typeof n.start === 'number' && n.start !== 1) {
+      attrs.start = String(n.start);
+    }
     return {
       tag,
       attrs,
@@ -148,10 +151,45 @@ export function registerBuiltinWriters(registry: LitexmlRegistry): void {
   // tablecell
   registry.registerWriter('tablecell', (node, ctx) => {
     const n = node as any;
-    const tag = n.headerState === 1 ? 'th' : 'td';
+    const headerState = typeof n.headerState === 'number' ? n.headerState : 0;
+    const tag = headerState !== 0 ? 'th' : 'td';
+    const attrs: Record<string, string> = {};
+    if (headerState !== 0 && headerState !== 1) {
+      attrs['header-state'] = String(headerState);
+    }
+    if (typeof n.colSpan === 'number' && n.colSpan > 1) {
+      attrs.colspan = String(n.colSpan);
+    }
+    if (typeof n.rowSpan === 'number' && n.rowSpan > 1) {
+      attrs.rowspan = String(n.rowSpan);
+    }
     return {
       tag,
+      ...(Object.keys(attrs).length > 0 ? { attrs } : {}),
       children: ctx.serializeChildren(n.children ?? []),
+    };
+  });
+
+  registry.registerWriter('code', (node) => {
+    const n = node as any;
+    const extractCodeText = (children: any[]): string =>
+      children
+        .map((c: any) => {
+          if (c.type === 'linebreak') return '\n';
+          if (c.type === 'tab') return '\t';
+          if (typeof c.text === 'string') return c.text;
+          if (Array.isArray(c.children)) return extractCodeText(c.children);
+          return '';
+        })
+        .join('');
+    const attrs: Record<string, string> = { ...blockId(n) };
+    if (typeof n.language === 'string' && n.language !== '') {
+      attrs.lang = n.language;
+    }
+    return {
+      tag: 'codeblock',
+      attrs,
+      children: [extractCodeText(n.children ?? [])],
     };
   });
 }

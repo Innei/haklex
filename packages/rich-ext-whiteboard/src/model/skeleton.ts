@@ -57,14 +57,18 @@ function shape(skeleton: SkeletonElement): ExcalidrawElement {
   return el;
 }
 
-function labelFor(container: ExcalidrawElement, label: SkeletonElement['label']): TextElement {
+function labelFor(
+  container: ExcalidrawElement,
+  label: SkeletonElement['label'],
+  fallbackId?: string,
+): TextElement {
   const { text = '', ...style } = label ?? {};
   return newTextElement({
     strokeColor: container.strokeColor,
     textAlign: 'center',
     verticalAlign: 'middle',
     ...(style as Partial<TextElement>),
-    id: typeof style.id === 'string' ? style.id : randomId(),
+    id: typeof style.id === 'string' ? style.id : (fallbackId ?? randomId()),
     text,
     containerId: container.id,
     frameId: container.frameId ?? null,
@@ -107,9 +111,12 @@ export function convertSkeletons(
   };
   const byId = (id: string) => working.find((el) => el.id === id);
 
+  const replacedIds = new Set<string>();
+
   for (const skeleton of skeletons) {
     const shaped = shape(skeleton);
     const replaced = scene.find((existing) => existing.id === shaped.id);
+    if (replaced) replacedIds.add(replaced.id);
     const layered = replaced ? { ...shaped, index: shaped.index ?? replaced.index } : shaped;
     const el =
       replaced && (layered.version ?? 0) <= (replaced.version ?? 0)
@@ -130,16 +137,51 @@ export function convertSkeletons(
     }
   }
 
+  const reusedTextIds = new Set<string>();
   for (const [id, skeleton] of sources) {
     if (!skeleton.label || typeof skeleton.label.text !== 'string') continue;
     const container = byId(id)!;
-    const laid = layoutBoundText(container, labelFor(container, skeleton.label));
-    createdIds.add(laid.text.id);
+    const prevBoundTexts = replacedIds.has(id)
+      ? scene.filter(
+          (el): el is TextElement => el.type === 'text' && el.containerId === id && !el.isDeleted,
+        )
+      : [];
+    const explicitId = typeof skeleton.label.id === 'string' ? skeleton.label.id : undefined;
+    const matchedPrev = explicitId
+      ? prevBoundTexts.find((t) => t.id === explicitId)
+      : prevBoundTexts[0];
+    const laid = layoutBoundText(container, labelFor(container, skeleton.label, matchedPrev?.id));
+    let labelEl: TextElement = laid.text;
+    if (matchedPrev) {
+      reusedTextIds.add(matchedPrev.id);
+      const layeredLabel: TextElement = { ...labelEl, index: labelEl.index ?? matchedPrev.index };
+      labelEl =
+        (layeredLabel.version ?? 0) <= (matchedPrev.version ?? 0)
+          ? bumpVersion({ ...layeredLabel, version: matchedPrev.version })
+          : layeredLabel;
+    }
+    createdIds.add(labelEl.id);
     replace({
       ...laid.container,
-      boundElements: [...(container.boundElements ?? []), { id: laid.text.id, type: 'text' }],
+      boundElements: [...(container.boundElements ?? []), { id: labelEl.id, type: 'text' }],
     });
-    working = [...working, laid.text];
+    working = matchedPrev ? placed(working, labelEl) : [...working, labelEl];
+  }
+
+  if (replacedIds.size > 0) {
+    working = working.map((el) => {
+      if (
+        el.type === 'text' &&
+        !el.isDeleted &&
+        el.containerId &&
+        replacedIds.has(el.containerId) &&
+        !reusedTextIds.has(el.id) &&
+        !createdIds.has(el.id)
+      ) {
+        return bumpVersion(el, { isDeleted: true });
+      }
+      return el;
+    });
   }
 
   for (const [id, skeleton] of sources) {

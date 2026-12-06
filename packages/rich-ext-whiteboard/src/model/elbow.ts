@@ -76,54 +76,165 @@ function exitPoint(
   return [p[0], Math.min(minY, p[1])];
 }
 
+const CORRIDOR_MARGIN = ELBOW_PADDING * 4;
+
 class MinHeap {
-  private items: Array<{ f: number; key: number; seq: number }> = [];
+  private keys = new Int32Array(256);
+  private fs = new Float64Array(256);
+  private hs = new Float64Array(256);
+  private seqs = new Int32Array(256);
+  private len = 0;
   private seq = 0;
 
   get size() {
-    return this.items.length;
+    return this.len;
   }
 
-  push(key: number, f: number) {
-    const item = { f, key, seq: this.seq++ };
-    const { items } = this;
-    items.push(item);
-    let i = items.length - 1;
+  peekF(): number {
+    return this.fs[0];
+  }
+
+  push(key: number, f: number, h: number) {
+    if (this.len === this.keys.length) this.grow();
+    let i = this.len++;
+    const s = this.seq++;
+    const { keys, fs, hs, seqs } = this;
+    keys[i] = key;
+    fs[i] = f;
+    hs[i] = h;
+    seqs[i] = s;
     while (i > 0) {
       const parent = (i - 1) >> 1;
-      if (!this.less(items[i], items[parent])) break;
-      [items[i], items[parent]] = [items[parent], items[i]];
+      if (!this.less(i, parent)) break;
+      this.swap(i, parent);
       i = parent;
     }
   }
 
   pop(): number {
-    const { items } = this;
-    const top = items[0];
-    const last = items.pop()!;
-    if (items.length > 0) {
-      items[0] = last;
+    const top = this.keys[0];
+    const last = --this.len;
+    if (last > 0) {
+      this.keys[0] = this.keys[last];
+      this.fs[0] = this.fs[last];
+      this.hs[0] = this.hs[last];
+      this.seqs[0] = this.seqs[last];
       let i = 0;
       for (;;) {
         const l = i * 2 + 1;
         const r = l + 1;
         let m = i;
-        if (l < items.length && this.less(items[l], items[m])) m = l;
-        if (r < items.length && this.less(items[r], items[m])) m = r;
+        if (l < last && this.less(l, m)) m = l;
+        if (r < last && this.less(r, m)) m = r;
         if (m === i) break;
-        [items[i], items[m]] = [items[m], items[i]];
+        this.swap(i, m);
         i = m;
       }
     }
-    return top.key;
+    return top;
   }
 
-  private less(a: { f: number; seq: number }, b: { f: number; seq: number }) {
-    return a.f < b.f || (a.f === b.f && a.seq < b.seq);
+  private grow() {
+    const nextCap = this.keys.length * 2;
+    const nextKeys = new Int32Array(nextCap);
+    const nextFs = new Float64Array(nextCap);
+    const nextHs = new Float64Array(nextCap);
+    const nextSeqs = new Int32Array(nextCap);
+    nextKeys.set(this.keys);
+    nextFs.set(this.fs);
+    nextHs.set(this.hs);
+    nextSeqs.set(this.seqs);
+    this.keys = nextKeys;
+    this.fs = nextFs;
+    this.hs = nextHs;
+    this.seqs = nextSeqs;
+  }
+
+  private less(a: number, b: number): boolean {
+    const fa = this.fs[a];
+    const fb = this.fs[b];
+    if (fa !== fb) return fa < fb;
+    const ha = this.hs[a];
+    const hb = this.hs[b];
+    if (ha !== hb) return ha < hb;
+    return this.seqs[a] < this.seqs[b];
+  }
+
+  private swap(a: number, b: number) {
+    const tk = this.keys[a];
+    this.keys[a] = this.keys[b];
+    this.keys[b] = tk;
+    const tf = this.fs[a];
+    this.fs[a] = this.fs[b];
+    this.fs[b] = tf;
+    const th = this.hs[a];
+    this.hs[a] = this.hs[b];
+    this.hs[b] = th;
+    const ts = this.seqs[a];
+    this.seqs[a] = this.seqs[b];
+    this.seqs[b] = ts;
   }
 }
 
-const sortedUnique = (values: number[]) => [...new Set(values)].sort((a, b) => a - b);
+function sortedUnique(values: Float64Array): Float64Array {
+  values.sort();
+  let write = 0;
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i];
+    if (write === 0 || values[write - 1] !== v) values[write++] = v;
+  }
+  return values.subarray(0, write);
+}
+
+function lowerBound(arr: Float64Array, value: number): number {
+  let lo = 0;
+  let hi = arr.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (arr[mid] < value) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+function edgeBlockedExact(a: Point, b: Point, boxes: readonly Bounds[]): boolean {
+  for (let i = 0; i < boxes.length; i++) {
+    const box = boxes[i];
+    if (!strictlyInside(a, box) && !strictlyInside(b, box) && crosses(a, b, box)) return true;
+  }
+  return false;
+}
+
+function rasterizeDiff(diff: Int32Array, rows: number, cols: number, out: Uint8Array): void {
+  const diffW = cols + 1;
+  for (let r = 0; r < rows; r++) {
+    let rowSum = 0;
+    const rowOff = r * diffW;
+    const prevOff = (r - 1) * diffW;
+    const outOff = r * cols;
+    for (let c = 0; c < cols; c++) {
+      rowSum += diff[rowOff + c];
+      const val = r > 0 ? rowSum + diff[prevOff + c] : rowSum;
+      diff[rowOff + c] = val;
+      out[outOff + c] = val > 0 ? 1 : 0;
+    }
+  }
+}
+
+function addDiffRect(
+  diff: Int32Array,
+  diffW: number,
+  r0: number,
+  r1: number,
+  c0: number,
+  c1: number,
+): void {
+  if (r0 >= r1 || c0 >= c1) return;
+  diff[r0 * diffW + c0] += 1;
+  diff[r0 * diffW + c1] -= 1;
+  diff[r1 * diffW + c0] -= 1;
+  diff[r1 * diffW + c1] += 1;
+}
 
 function searchGrid(
   from: Point,
@@ -132,74 +243,218 @@ function searchGrid(
   endDir: number,
   boxes: readonly Bounds[],
 ): Point[] | null {
-  const xs = sortedUnique([
-    from[0],
-    to[0],
-    (from[0] + to[0]) / 2,
-    ...boxes.flatMap((b) => [b[0], b[2]]),
-  ]);
-  const ys = sortedUnique([
-    from[1],
-    to[1],
-    (from[1] + to[1]) / 2,
-    ...boxes.flatMap((b) => [b[1], b[3]]),
-  ]);
+  const xRaw = new Float64Array(boxes.length * 2 + 3);
+  const yRaw = new Float64Array(boxes.length * 2 + 3);
+  xRaw[0] = from[0];
+  xRaw[1] = to[0];
+  xRaw[2] = (from[0] + to[0]) / 2;
+  yRaw[0] = from[1];
+  yRaw[1] = to[1];
+  yRaw[2] = (from[1] + to[1]) / 2;
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i];
+    const base = 3 + i * 2;
+    xRaw[base] = b[0];
+    xRaw[base + 1] = b[2];
+    yRaw[base] = b[1];
+    yRaw[base + 1] = b[3];
+  }
+  const xs = sortedUnique(xRaw);
+  const ys = sortedUnique(yRaw);
   const cols = xs.length;
-  const nodeAt = (i: number): Point => [xs[i % cols], ys[Math.floor(i / cols)]];
-  const indexOf = ([x, y]: Point) => ys.indexOf(y) * cols + xs.indexOf(x);
-  const blocked = (p: Point) => p !== from && p !== to && boxes.some((b) => strictlyInside(p, b));
-  const edgeBlocked = (a: Point, b: Point) =>
-    boxes.some((box) => !strictlyInside(a, box) && !strictlyInside(b, box) && crosses(a, b, box));
+  const rows = ys.length;
+  const totalNodes = rows * cols;
+  const startXi = lowerBound(xs, from[0]);
+  const startYi = lowerBound(ys, from[1]);
+  const goalXi = lowerBound(xs, to[0]);
+  const goalYi = lowerBound(ys, to[1]);
+  const startNode = startYi * cols + startXi;
+  const goalNode = goalYi * cols + goalXi;
 
-  const startNode = indexOf(from);
-  const goalNode = indexOf(to);
-  const g = new Map<number, number>();
-  const parent = new Map<number, number>();
+  const vertexBlocked = new Uint8Array(totalNodes);
+  const hBlocked = new Uint8Array(totalNodes);
+  const vBlocked = new Uint8Array(totalNodes);
+
+  if (boxes.length > 0) {
+    const boxIdx = new Int32Array(boxes.length * 4);
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i];
+      const off = i * 4;
+      boxIdx[off] = lowerBound(xs, b[0]);
+      boxIdx[off + 1] = lowerBound(xs, b[2]);
+      boxIdx[off + 2] = lowerBound(ys, b[1]);
+      boxIdx[off + 3] = lowerBound(ys, b[3]);
+    }
+    const diffW = cols + 1;
+    const diff = new Int32Array((rows + 1) * diffW);
+
+    for (let i = 0; i < boxes.length; i++) {
+      const off = i * 4;
+      addDiffRect(
+        diff,
+        diffW,
+        boxIdx[off + 2] + 1,
+        boxIdx[off + 3],
+        boxIdx[off] + 1,
+        boxIdx[off + 1],
+      );
+    }
+    rasterizeDiff(diff, rows, cols, vertexBlocked);
+    vertexBlocked[startNode] = 0;
+    vertexBlocked[goalNode] = 0;
+
+    diff.fill(0);
+    for (let i = 0; i < boxes.length; i++) {
+      const off = i * 4;
+      addDiffRect(diff, diffW, boxIdx[off + 2] + 1, boxIdx[off + 3], boxIdx[off], boxIdx[off + 1]);
+    }
+    rasterizeDiff(diff, rows, cols, hBlocked);
+
+    diff.fill(0);
+    for (let i = 0; i < boxes.length; i++) {
+      const off = i * 4;
+      addDiffRect(diff, diffW, boxIdx[off + 2], boxIdx[off + 3], boxIdx[off] + 1, boxIdx[off + 1]);
+    }
+    rasterizeDiff(diff, rows, cols, vBlocked);
+
+    // Exact semantics for edges incident to start/goal (which may lie strictly inside a box)
+    const specials: Array<[number, number, Point]> = [
+      [startXi, startYi, from],
+      [goalXi, goalYi, to],
+    ];
+    for (const [sx, sy, sp] of specials) {
+      if (sx + 1 < cols) {
+        hBlocked[sy * cols + sx] = edgeBlockedExact(sp, [xs[sx + 1], ys[sy]], boxes) ? 1 : 0;
+      }
+      if (sx > 0) {
+        hBlocked[sy * cols + sx - 1] = edgeBlockedExact([xs[sx - 1], ys[sy]], sp, boxes) ? 1 : 0;
+      }
+      if (sy + 1 < rows) {
+        vBlocked[sy * cols + sx] = edgeBlockedExact(sp, [xs[sx], ys[sy + 1]], boxes) ? 1 : 0;
+      }
+      if (sy > 0) {
+        vBlocked[(sy - 1) * cols + sx] = edgeBlockedExact([xs[sx], ys[sy - 1]], sp, boxes) ? 1 : 0;
+      }
+    }
+  }
+
+  const totalStates = totalNodes * 4;
+  const g = new Float64Array(totalStates);
+  g.fill(Infinity);
+  const parent = new Int32Array(totalStates);
+  parent.fill(-1);
+  const closed = new Uint8Array(totalStates);
   const heap = new MinHeap();
-  const h = (p: Point) => Math.abs(p[0] - to[0]) + Math.abs(p[1] - to[1]);
+
+  const toX = to[0];
+  const toY = to[1];
+  const startH = Math.abs(from[0] - toX) + Math.abs(from[1] - toY);
   const startKey = startNode * 4 + startDir;
-  g.set(startKey, 0);
-  heap.push(startKey, h(from));
-  let best: { cost: number; key: number } | null = null;
+  g[startKey] = 0;
+  heap.push(startKey, startH, startH);
+  let bestCost = Infinity;
+  let bestKey = -1;
 
   while (heap.size > 0) {
+    if (heap.peekF() >= bestCost) break;
     const key = heap.pop();
-    const cost = g.get(key)!;
-    if (best && cost >= best.cost) break;
-    const node = Math.floor(key / 4);
-    const dir = key % 4;
-    const p = node === startNode ? from : node === goalNode ? to : nodeAt(node);
+    if (closed[key]) continue;
+    closed[key] = 1;
+    const cost = g[key];
+    if (cost >= bestCost) break;
+    const node = key >> 2;
+    const dir = key & 3;
     if (node === goalNode) {
       const total = cost + (dir === endDir ? 0 : BEND_PENALTY * 1.5);
-      if (!best || total < best.cost) best = { cost: total, key };
+      if (total < bestCost) {
+        bestCost = total;
+        bestKey = key;
+      }
       continue;
     }
     const xi = node % cols;
-    const yi = Math.floor(node / cols);
-    for (let d = 0; d < 4; d++) {
-      if ((d + 2) % 4 === dir) continue;
-      const nx = xi + DIRS[d][0];
-      const ny = yi + DIRS[d][1];
-      if (nx < 0 || ny < 0 || nx >= cols || ny >= ys.length) continue;
-      const next = ny * cols + nx;
-      const q = next === goalNode ? to : nodeAt(next);
-      if (blocked(q) || edgeBlocked(p, q)) continue;
-      const nextKey = next * 4 + d;
-      const ng =
-        cost + Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) + (d === dir ? 0 : BEND_PENALTY);
-      if (ng >= (g.get(nextKey) ?? Infinity)) continue;
-      g.set(nextKey, ng);
-      parent.set(nextKey, key);
-      heap.push(nextKey, ng + h(q));
+    const yi = (node - xi) / cols;
+    const px = xs[xi];
+    const py = ys[yi];
+
+    if (dir !== 2 && xi + 1 < cols) {
+      const next = node + 1;
+      if (!vertexBlocked[next] && !hBlocked[node]) {
+        const nextKey = (next << 2) | 0;
+        const qx = xs[xi + 1];
+        const ng = cost + (qx - px) + (dir === 0 ? 0 : BEND_PENALTY);
+        if (ng < g[nextKey]) {
+          const nh = Math.abs(qx - toX) + Math.abs(py - toY);
+          if (ng + nh < bestCost) {
+            g[nextKey] = ng;
+            parent[nextKey] = key;
+            heap.push(nextKey, ng + nh, nh);
+          }
+        }
+      }
+    }
+    if (dir !== 3 && yi + 1 < rows) {
+      const next = node + cols;
+      if (!vertexBlocked[next] && !vBlocked[node]) {
+        const nextKey = (next << 2) | 1;
+        const qy = ys[yi + 1];
+        const ng = cost + (qy - py) + (dir === 1 ? 0 : BEND_PENALTY);
+        if (ng < g[nextKey]) {
+          const nh = Math.abs(px - toX) + Math.abs(qy - toY);
+          if (ng + nh < bestCost) {
+            g[nextKey] = ng;
+            parent[nextKey] = key;
+            heap.push(nextKey, ng + nh, nh);
+          }
+        }
+      }
+    }
+    if (dir !== 0 && xi > 0) {
+      const next = node - 1;
+      if (!vertexBlocked[next] && !hBlocked[next]) {
+        const nextKey = (next << 2) | 2;
+        const qx = xs[xi - 1];
+        const ng = cost + (px - qx) + (dir === 2 ? 0 : BEND_PENALTY);
+        if (ng < g[nextKey]) {
+          const nh = Math.abs(qx - toX) + Math.abs(py - toY);
+          if (ng + nh < bestCost) {
+            g[nextKey] = ng;
+            parent[nextKey] = key;
+            heap.push(nextKey, ng + nh, nh);
+          }
+        }
+      }
+    }
+    if (dir !== 1 && yi > 0) {
+      const next = node - cols;
+      if (!vertexBlocked[next] && !vBlocked[next]) {
+        const nextKey = (next << 2) | 3;
+        const qy = ys[yi - 1];
+        const ng = cost + (py - qy) + (dir === 3 ? 0 : BEND_PENALTY);
+        if (ng < g[nextKey]) {
+          const nh = Math.abs(px - toX) + Math.abs(qy - toY);
+          if (ng + nh < bestCost) {
+            g[nextKey] = ng;
+            parent[nextKey] = key;
+            heap.push(nextKey, ng + nh, nh);
+          }
+        }
+      }
     }
   }
-  if (!best) return null;
+  if (bestKey < 0) return null;
   const path: Point[] = [];
-  let key: number | undefined = best.key;
-  while (key !== undefined) {
-    const node = Math.floor(key / 4);
-    path.push(node === startNode ? from : node === goalNode ? to : nodeAt(node));
-    key = parent.get(key);
+  let key = bestKey;
+  while (key >= 0) {
+    const node = key >> 2;
+    if (node === startNode) path.push(from);
+    else if (node === goalNode) path.push(to);
+    else {
+      const xi = node % cols;
+      const yi = (node - xi) / cols;
+      path.push([xs[xi], ys[yi]]);
+    }
+    key = parent[key];
   }
   return path.reverse();
 }
@@ -215,7 +470,22 @@ function simplify(points: readonly Point[], keep: ReadonlySet<string> = new Set(
     const collinear = (a[0] === b[0] && b[0] === c[0]) || (a[1] === b[1] && b[1] === c[1]);
     if (collinear && !keep.has(`${b[0]},${b[1]}`)) out.splice(i, 1);
   }
+  if (out.length === 1 && points.length >= 2) {
+    out.push([out[0][0], out[0][1]]);
+  }
   return out;
+}
+
+function pathHitsAny(path: readonly Point[], boxes: readonly Bounds[]): boolean {
+  for (let i = 0; i < path.length - 1; i++) {
+    const a = path[i];
+    const b = path[i + 1];
+    for (let j = 0; j < boxes.length; j++) {
+      const box = boxes[j];
+      if (!strictlyInside(a, box) && !strictlyInside(b, box) && crosses(a, b, box)) return true;
+    }
+  }
+  return false;
 }
 
 export function routeElbowArrow(start: Point, end: Point, opts: ElbowRouteOptions): Point[] {
@@ -233,7 +503,31 @@ export function routeElbowArrow(start: Point, end: Point, opts: ElbowRouteOption
   const boxes = [...opts.obstacles, ...targets].map((b) => expand(b, ELBOW_PADDING));
   const startDir = dirIndex(startHeading);
   const endDir = (dirIndex(endHeading) + 2) % 4;
-  const middle = searchGrid(from, to, startDir, endDir, boxes);
+
+  let middle: Point[] | null = null;
+  if (boxes.length > 0) {
+    const cMinX = Math.min(from[0], to[0]) - CORRIDOR_MARGIN;
+    const cMinY = Math.min(from[1], to[1]) - CORRIDOR_MARGIN;
+    const cMaxX = Math.max(from[0], to[0]) + CORRIDOR_MARGIN;
+    const cMaxY = Math.max(from[1], to[1]) + CORRIDOR_MARGIN;
+    const culled: Bounds[] = [];
+    const outside: Bounds[] = [];
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i];
+      if (b[0] <= cMaxX && b[2] >= cMinX && b[1] <= cMaxY && b[3] >= cMinY) {
+        culled.push(b);
+      } else {
+        outside.push(b);
+      }
+    }
+    if (outside.length > 0) {
+      const candidate = searchGrid(from, to, startDir, endDir, culled);
+      if (candidate && !pathHitsAny(candidate, outside)) {
+        middle = candidate;
+      }
+    }
+  }
+  middle ??= searchGrid(from, to, startDir, endDir, boxes);
   if (!middle) {
     const mx = (from[0] + to[0]) / 2;
     return simplify([start, from, [mx, from[1]], [mx, to[1]], to, end]);

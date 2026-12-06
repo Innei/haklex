@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { use, useId } from 'react';
+import { memo, use, useId } from 'react';
 
 import { SceneDarkContext, SceneExportContext, SceneHandFontContext } from './context';
 import { fontFamilyToCss, isHandFontFamily } from './fonts';
@@ -8,16 +8,13 @@ import { uniqueKeys } from './keys';
 import { RichTextBody } from './richtext/RichTextBody';
 import { RichTextSvgBody } from './richtext/RichTextSvgBody';
 import {
-  curve,
   diamond,
   drawableToOpSets,
   ellipse,
   getCornerRadius,
-  linearPath,
-  path,
+  linearDrawable,
   rectangle,
-  roughOptionsForElement,
-  roundedRectPath,
+  roundedRectangle,
 } from './rough';
 import { SvgRender } from './svg-element';
 import type {
@@ -32,57 +29,57 @@ import type {
   TextElement,
 } from './types';
 
-export const ElementContent: FC<{ el: ExcalidrawElement; files?: BinaryFiles }> = ({
-  el,
-  files,
-}) => {
-  switch (el.type) {
-    case 'rectangle': {
-      return <RectangleRender el={el} />;
+export const ElementContent: FC<{ el: ExcalidrawElement; files?: BinaryFiles }> = memo(
+  ({ el, files }) => {
+    switch (el.type) {
+      case 'rectangle': {
+        return <RectangleRender el={el} />;
+      }
+      case 'ellipse': {
+        return <EllipseRender el={el} />;
+      }
+      case 'diamond': {
+        return <DiamondRender el={el} />;
+      }
+      case 'line':
+      case 'arrow': {
+        return <LinearRender el={el} />;
+      }
+      case 'freedraw': {
+        return <FreedrawRender el={el} />;
+      }
+      case 'text': {
+        return <TextRender el={el} />;
+      }
+      case 'image': {
+        return <ImageRender el={el} files={files} />;
+      }
+      case 'svg': {
+        return <SvgRender el={el} />;
+      }
+      case 'richtext': {
+        return (
+          <>
+            <RectangleRender el={el as unknown as RectangleElement} />
+            <RichTextCardBody el={el} />
+          </>
+        );
+      }
+      case 'frame':
+      case 'magicframe': {
+        return <FrameRender el={el} />;
+      }
+      case 'embeddable':
+      case 'iframe': {
+        return <EmbedPlaceholder el={el} />;
+      }
+      default: {
+        return null;
+      }
     }
-    case 'ellipse': {
-      return <EllipseRender el={el} />;
-    }
-    case 'diamond': {
-      return <DiamondRender el={el} />;
-    }
-    case 'line':
-    case 'arrow': {
-      return <LinearRender el={el} />;
-    }
-    case 'freedraw': {
-      return <FreedrawRender el={el} />;
-    }
-    case 'text': {
-      return <TextRender el={el} />;
-    }
-    case 'image': {
-      return <ImageRender el={el} files={files} />;
-    }
-    case 'svg': {
-      return <SvgRender el={el} />;
-    }
-    case 'richtext': {
-      return (
-        <>
-          <RectangleRender el={el as unknown as RectangleElement} />
-          <RichTextCardBody el={el} />
-        </>
-      );
-    }
-    case 'frame':
-    case 'magicframe': {
-      return <FrameRender el={el} />;
-    }
-    case 'embeddable':
-    case 'iframe': {
-      return <EmbedPlaceholder el={el} />;
-    }
-    default: {
-      return null;
-    }
-  }
-};
+  },
+);
+ElementContent.displayName = 'ElementContent';
 
 const EVENODD_SHAPES = new Set(['curve', 'polygon']);
 
@@ -140,9 +137,7 @@ const PathSet: FC<{
 
 const RectangleRender: FC<{ el: RectangleElement }> = ({ el }) => {
   const radius = getCornerRadius(el);
-  const opts = roughOptionsForElement(el);
-  const drawable =
-    radius > 0 ? path(roundedRectPath(el.width, el.height, radius), opts) : rectangle(el);
+  const drawable = radius > 0 ? roundedRectangle(el, radius) : rectangle(el);
   return (
     <PathSet
       drawable={drawable}
@@ -283,12 +278,7 @@ const LinearRender: FC<{ el: LinearElement }> = ({ el }) => {
     el.points && el.points.length > 0
       ? el.points
       : [[0, 0] as [number, number], [el.width, el.height] as [number, number]];
-  const isCurved = el.roundness?.type === 2;
-  const opts = roughOptionsForElement(el, {
-    fill: undefined,
-    fillStyle: undefined,
-  });
-  const drawable = isCurved && points.length > 2 ? curve(points, opts) : linearPath(points, opts);
+  const drawable = linearDrawable(el, points);
   const startHead = el.startArrowhead;
   const endHead = el.type === 'arrow' ? (el.endArrowhead ?? 'arrow') : el.endArrowhead;
 

@@ -1,5 +1,5 @@
 import type { CSSProperties, FC } from 'react';
-import { memo, use, useId } from 'react';
+import { memo, use, useId, useMemo } from 'react';
 
 import { getElementCenter } from '../model/bounds';
 import { angleOf } from '../model/geometry';
@@ -7,7 +7,7 @@ import { resolveRichTextHeights } from '../model/richtext-layout';
 import { hasShadow } from '../model/shadow';
 import { SceneDarkContext, SceneHandFontContext } from './context';
 import { ElementContent } from './elements';
-import { computeSceneBounds, DARK_SCENE_FILTER } from './scene-utils';
+import { computeSceneBounds, DARK_SCENE_FILTER, labelCuts } from './scene-utils';
 import { ShadowFilter } from './shadow';
 import type { BinaryFiles, ExcalidrawElement, ExcalidrawScene } from './types';
 
@@ -37,69 +37,39 @@ export interface SceneContentProps {
 
 const isFrame = (el: ExcalidrawElement) => el.type === 'frame' || el.type === 'magicframe';
 
-const LABEL_PAD = 4;
-const LINE_PAD = 64;
-
-interface LabelCut {
-  area: [number, number, number, number];
-  hole: [number, number, number, number];
-}
-
-function labelCuts(elements: readonly ExcalidrawElement[]): Map<string, LabelCut> {
-  const lines = new Map(
-    elements.filter((el) => el.type === 'arrow' || el.type === 'line').map((el) => [el.id, el]),
-  );
-  const cuts = new Map<string, LabelCut>();
-  for (const el of elements) {
-    if (el.type !== 'text' || !el.containerId || !el.text?.trim()) continue;
-    const line = lines.get(el.containerId);
-    if (!line) continue;
-    const points = (line as { points?: [number, number][] }).points ?? [];
-    const xs = [0, line.width, ...points.map(([x]) => x)];
-    const ys = [0, line.height, ...points.map(([, y]) => y)];
-    const left = line.x + Math.min(...xs) - LINE_PAD;
-    const top = line.y + Math.min(...ys) - LINE_PAD;
-    cuts.set(line.id, {
-      area: [
-        left,
-        top,
-        line.x + Math.max(...xs) + LINE_PAD - left,
-        line.y + Math.max(...ys) + LINE_PAD - top,
-      ],
-      hole: [
-        el.x - LABEL_PAD,
-        el.y - LABEL_PAD,
-        el.width + LABEL_PAD * 2,
-        el.height + LABEL_PAD * 2,
-      ],
-    });
-  }
-  return cuts;
-}
-
 export const SceneContent: FC<SceneContentProps> = memo(
   ({ dark = false, elementProps, files, handFontOverride, hiddenIds, scene }) => {
-    const elements = resolveRichTextHeights(scene.elements.filter((el) => !el.isDeleted));
+    const elements = useMemo(
+      () => resolveRichTextHeights(scene.elements.filter((el) => !el.isDeleted)),
+      [scene.elements],
+    );
     const inheritedHandFont = use(SceneHandFontContext);
     const handFont = handFontOverride ?? inheritedHandFont;
     const uid = useId().replaceAll(/[^\w-]/g, '');
     // One filter per scene: `url(#id)` resolves to the first match in the page, and
     // a match inside a hidden subtree may not render in every engine.
     const filterId = `rich-excalidraw-counter-invert-${uid}`;
-    const frames = new Map(elements.filter(isFrame).map((f) => [f.id, f]));
-    const usedFrames = new Set(
-      elements.map((el) => el.frameId).filter((id): id is string => !!id && frames.has(id)),
-    );
+    const darkContextValue = useMemo(() => (dark ? { filterId } : null), [dark, filterId]);
+    const { anyShadow, cuts, frames, usedFrames } = useMemo(() => {
+      const nextFrames = new Map(elements.filter(isFrame).map((f) => [f.id, f]));
+      const nextUsedFrames = new Set(
+        elements.map((el) => el.frameId).filter((id): id is string => !!id && nextFrames.has(id)),
+      );
+      return {
+        frames: nextFrames,
+        usedFrames: nextUsedFrames,
+        anyShadow: elements.some(hasShadow),
+        cuts: labelCuts(elements),
+      };
+    }, [elements]);
     const clipId = (frameId: string) =>
       `rich-excalidraw-frame-${uid}-${frameId.replaceAll(/[^\w-]/g, '')}`;
     const shadowId = `rich-excalidraw-shadow-${uid}`;
-    const anyShadow = elements.some(hasShadow);
-    const cuts = labelCuts(elements);
     const cutId = (id: string) => `rich-excalidraw-label-${uid}-${id.replaceAll(/[^\w-]/g, '')}`;
     const hasDefs = dark || usedFrames.size > 0 || anyShadow || cuts.size > 0;
 
     return (
-      <SceneDarkContext value={dark ? { filterId } : null}>
+      <SceneDarkContext value={darkContextValue}>
         <SceneHandFontContext value={handFont}>
           {hasDefs && (
             <defs>
@@ -132,7 +102,12 @@ export const SceneContent: FC<SceneContentProps> = memo(
           {elements.map((el) => {
             if (hiddenIds?.has(el.id)) return null;
             const drawn = (
-              <ElementGroup el={el} extra={elementProps?.(el)} files={files} key={el.id} />
+              <ElementGroup
+                el={el}
+                extra={elementProps?.(el)}
+                files={el.type === 'image' ? files : undefined}
+                key={el.id}
+              />
             );
             const element = cuts.has(el.id) ? (
               <g key={el.id} mask={`url(#${cutId(el.id)})`}>
@@ -207,26 +182,48 @@ export const Scene: FC<SceneProps> = ({
   );
 };
 
-const ElementGroup: FC<{
+function shallowEqualRecord(
+  a: Record<string, unknown> | undefined,
+  b: Record<string, unknown> | undefined,
+): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  for (const k of keysA) {
+    if (!Object.is(a[k], b[k])) return false;
+  }
+  return true;
+}
+
+interface ElementGroupProps {
   el: ExcalidrawElement;
   extra?: Record<string, unknown>;
   files?: BinaryFiles;
-}> = ({ el, extra, files }) => {
-  const angleDeg = (angleOf(el) * 180) / Math.PI;
-  const [cx, cy] = getElementCenter(el);
-  const transform = `translate(${el.x} ${el.y}) rotate(${angleDeg} ${cx - el.x} ${cy - el.y})`;
+}
 
-  return (
-    <g
-      data-cx={cx}
-      data-cy={cy}
-      data-id={el.id}
-      data-type={el.type}
-      opacity={el.opacity != null ? el.opacity / 100 : 1}
-      transform={transform}
-      {...extra}
-    >
-      <ElementContent el={el} files={files} />
-    </g>
-  );
-};
+const ElementGroup: FC<ElementGroupProps> = memo(
+  ({ el, extra, files }) => {
+    const angleDeg = (angleOf(el) * 180) / Math.PI;
+    const [cx, cy] = getElementCenter(el);
+    const transform = `translate(${el.x} ${el.y}) rotate(${angleDeg} ${cx - el.x} ${cy - el.y})`;
+
+    return (
+      <g
+        data-cx={cx}
+        data-cy={cy}
+        data-id={el.id}
+        data-type={el.type}
+        opacity={el.opacity != null ? el.opacity / 100 : 1}
+        transform={transform}
+        {...extra}
+      >
+        <ElementContent el={el} files={files} />
+      </g>
+    );
+  },
+  (prev, next) =>
+    prev.el === next.el && prev.files === next.files && shallowEqualRecord(prev.extra, next.extra),
+);
+ElementGroup.displayName = 'ElementGroup';

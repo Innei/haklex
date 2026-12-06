@@ -221,6 +221,14 @@ export function bindLinearEnd(
 const finiteOr = (value: unknown, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 
+function anchorPoint(target: ExcalidrawElement, binding: PointBinding): Point {
+  const fixed = binding.fixedPoint;
+  if (Array.isArray(fixed) && fixed.length === 2 && fixed.every(Number.isFinite)) {
+    return fromLocal(target, [fixed[0] * target.width, fixed[1] * target.height]);
+  }
+  return getElementCenter(target);
+}
+
 function attachmentPoint(target: ExcalidrawElement, binding: PointBinding, other: Point): Point {
   const fixed = binding.fixedPoint;
   if (Array.isArray(fixed) && fixed.length === 2 && fixed.every(Number.isFinite)) {
@@ -240,18 +248,27 @@ function recomputeEnds(
   ends: readonly LinearEnd[],
 ): LinearElement {
   const abs = getLinearAbsolutePoints(linear);
+  const nextAbs = [...abs];
   let changed = false;
   for (const end of ends) {
     const binding = linear[bindingKey(end)];
     const target = binding && byId.get(binding.elementId);
     if (!binding || !target || target.isDeleted) continue;
     const [index, adjacentIndex] = endIndices(linear, end);
-    const next = attachmentPoint(target, binding, abs[adjacentIndex]);
+    let other = abs[adjacentIndex];
+    if (abs.length === 2) {
+      const oppositeBinding = linear[bindingKey(end === 'start' ? 'end' : 'start')];
+      const oppositeTarget = oppositeBinding && byId.get(oppositeBinding.elementId);
+      if (oppositeBinding && oppositeTarget && !oppositeTarget.isDeleted) {
+        other = anchorPoint(oppositeTarget, oppositeBinding);
+      }
+    }
+    const next = attachmentPoint(target, binding, other);
     if (!next.every(Number.isFinite)) continue;
-    abs[index] = next;
+    nextAbs[index] = next;
     changed = true;
   }
-  return changed ? bumpVersion(linear, fromAbsolutePoints(linear, abs)) : linear;
+  return changed ? bumpVersion(linear, fromAbsolutePoints(linear, nextAbs)) : linear;
 }
 
 export function updateBoundArrows(

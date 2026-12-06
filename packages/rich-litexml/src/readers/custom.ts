@@ -73,19 +73,26 @@ function galleryMaxItemHeightAttr(el: Element): number | undefined {
 
 /**
  * Extract CDATA text content from an element.
- * linkedom (HTML parser) converts <![CDATA[...]]> to a comment node
- * with value "[CDATA[...]]", so we detect that pattern.
+ * linkedom / HTML parsers convert <![CDATA[...]]> to comment nodes with value
+ * "[CDATA[...]]". Multiple consecutive CDATA sections (e.g. from standard XML
+ * `]]]]><![CDATA[>` splitting) are concatenated into a single string.
  */
 function extractCdataText(el: Element): string | null {
+  let found = false;
+  const parts: string[] = [];
   for (const child of el.childNodes) {
     if (child.nodeType === 8 /* COMMENT_NODE */) {
       const val = child.nodeValue ?? '';
       if (val.startsWith('[CDATA[') && val.endsWith(']]')) {
-        return val.slice(7, -2);
+        found = true;
+        parts.push(val.slice(7, -2));
       }
+    } else if (child.nodeType === 4 /* CDATA_SECTION_NODE */) {
+      found = true;
+      parts.push(child.nodeValue ?? '');
     }
   }
-  return null;
+  return found ? parts.join('') : null;
 }
 
 function extractRawText(el: Element): string {
@@ -332,17 +339,17 @@ export function registerCustomReaders(registry: LitexmlRegistry): void {
 
   // -- Pattern E: inline --
 
-  registry.registerReader(
-    'mention',
-    (el) =>
-      ({
-        type: 'mention',
-        platform: el.getAttribute('platform') ?? '',
-        handle: el.getAttribute('handle') ?? '',
-        displayName: el.textContent || undefined,
-        version: 1,
-      }) as any,
-  );
+  registry.registerReader('mention', (el) => {
+    const handle = el.getAttribute('handle') ?? '';
+    const body = el.textContent || '';
+    return {
+      type: 'mention',
+      platform: el.getAttribute('platform') ?? '',
+      handle,
+      displayName: body && body !== handle ? body : undefined,
+      version: 1,
+    } as any;
+  });
 
   registry.registerReader(
     'tag',
