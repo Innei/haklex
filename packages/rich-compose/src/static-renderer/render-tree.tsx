@@ -153,7 +153,14 @@ export function renderTree(
     );
   }
 
-  const textContent = node.getTextContent ? node.getTextContent() : undefined;
+  const needsTextContent =
+    (serialized.type === 'heading' && !headingSlug) ||
+    serialized.type === 'quote' ||
+    serialized.type === 'rich-quote';
+  const textContent =
+    needsTextContent && typeof node.getTextContent === 'function'
+      ? node.getTextContent()
+      : undefined;
 
   const override = builtinNodeOverrides?.[serialized.type];
   if (override) {

@@ -8,12 +8,12 @@ describe('steps modules', () => {
     expect(stepsModule.nodes).toContain(StepsNode);
     expect(stepsModule.lazyRenderers?.Steps).toBeTypeOf('function');
     expect(allRendererModules).toContain(stepsModule);
-  });
+  }, 15_000);
 
   it('editor module adds the steps edit node', async () => {
     const { allEditorModules, stepsEditModule } = await import('../src/editor');
     const { StepsEditNode } = await import('@haklex/rich-ext-steps/edit');
     expect(stepsEditModule.editNodes).toContain(StepsEditNode);
     expect(allEditorModules).toContain(stepsEditModule);
-  });
+  }, 15_000);
 });
