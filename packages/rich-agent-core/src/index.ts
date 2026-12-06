@@ -2,6 +2,7 @@ export type { AgentExecutorConfig, AgentExecutorResult } from './agent-executor'
 export { createAgentExecutor } from './agent-executor';
 export type { AgentExecutorPlugin, AgentExecutorPluginContext } from './agent-plugins';
 export { documentToolsPlugin } from './agent-plugins';
+export { applyOpsToSnapshot } from './apply-ops';
 export {
   acceptAllDiffs,
   acceptDiff,
@@ -50,7 +51,6 @@ export {
   acceptAndRebaseBatch,
   acceptBatch,
   appendReviewBatch,
-  applyOpsToSnapshot,
   createReviewBatch,
   detectConflicts,
   reconcileReviewBatches,

@@ -4,11 +4,11 @@ import * as fc from 'fast-check';
 import type { SerializedEditorState, SerializedLexicalNode } from 'lexical';
 import { describe, expect, it } from 'vitest';
 
+import { applyOpsToSnapshot } from '../src/apply-ops';
 import { createDocumentTools } from '../src/document-tools';
 import {
   acceptAndRebaseBatch,
   appendReviewBatch,
-  applyOpsToSnapshot,
   createReviewBatch,
   reconcileReviewBatches,
   rejectBatch,

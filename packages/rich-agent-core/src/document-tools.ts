@@ -1,9 +1,9 @@
 import { deserializeNodesFromXml } from '@haklex/rich-litexml';
 import type { SerializedLexicalNode } from 'lexical';
 
+import { applyOpsToBlocks } from './apply-ops';
 import { type LitexmlRegistryOptions, resolveLitexmlRegistry } from './litexml';
 import type { AgentToolConfig, AgentToolResult } from './protocol';
-import { applyOpsToBlocks } from './review-engine';
 import type { EditorSnapshot } from './snapshot';
 import type { AgentOperation } from './types';
 
