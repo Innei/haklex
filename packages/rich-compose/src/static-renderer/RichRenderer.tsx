@@ -11,7 +11,7 @@ import {
 } from '@haklex/rich-editor/static';
 import { PortalThemeProvider } from '@haklex/rich-style-token';
 import { createHeadlessEditor } from '@lexical/headless';
-import type { SerializedEditorState } from 'lexical';
+import type { LexicalEditor, SerializedEditorState } from 'lexical';
 import { $getRoot, $isElementNode } from 'lexical';
 import { Fragment, type ReactNode, useMemo } from 'react';
 
@@ -137,43 +137,50 @@ function createRendererDocument(
     nodePath: (key) => (key ? (paths.get(key) ?? key) : '0'),
   };
 
+  const nestedEditorPool: LexicalEditor[] = [];
+  const nestedEditorConfig: EditorConfig = {
+    namespace: 'ssr-nested',
+    theme: editorTheme,
+  };
   const renderNestedContent = (state: SerializedEditorState): ReactNode => {
-    const nestedEditor = createHeadlessEditor({
-      nodes,
-      theme: editorTheme,
-      editable: false,
-      onError: (error: Error) => {
-        console.error('[RichRenderer:nested]', error);
-      },
-    });
-    const nestedEditorConfig: EditorConfig = {
-      namespace: 'ssr-nested',
-      theme: editorTheme,
-    };
-    const normalizedState = normalizeSerializedEditorState(state);
-    const nestedState = nestedEditor.parseEditorState(normalizedState);
-    nestedEditor.setEditorState(nestedState);
-    let nested: ReactNode = null;
-    const nestedRawChildren = (normalizedState as any).root?.children as any[] | undefined;
-    nestedState.read(() => {
-      const root = $getRoot();
-      const headingSlugs = new Map<string, number>();
-      const ch = root
-        .getChildren()
-        .map((child: any, i: number) =>
-          renderTree(
-            child,
-            nestedEditor,
-            nestedEditorConfig,
-            headingSlugs,
-            `nested-${i}`,
-            nestedRawChildren?.[i]?.$?.blockId,
-            options,
-          ),
-        );
-      nested = <>{ch}</>;
-    });
-    return nested;
+    const nestedEditor =
+      nestedEditorPool.pop() ??
+      createHeadlessEditor({
+        nodes,
+        theme: editorTheme,
+        editable: false,
+        onError: (error: Error) => {
+          console.error('[RichRenderer:nested]', error);
+        },
+      });
+    try {
+      const normalizedState = normalizeSerializedEditorState(state);
+      const nestedState = nestedEditor.parseEditorState(normalizedState);
+      nestedEditor.setEditorState(nestedState);
+      let nested: ReactNode = null;
+      const nestedRawChildren = (normalizedState as any).root?.children as any[] | undefined;
+      nestedState.read(() => {
+        const root = $getRoot();
+        const headingSlugs = new Map<string, number>();
+        const ch = root
+          .getChildren()
+          .map((child: any, i: number) =>
+            renderTree(
+              child,
+              nestedEditor,
+              nestedEditorConfig,
+              headingSlugs,
+              `nested-${i}`,
+              nestedRawChildren?.[i]?.$?.blockId,
+              options,
+            ),
+          );
+        nested = <>{ch}</>;
+      });
+      return nested;
+    } finally {
+      nestedEditorPool.push(nestedEditor);
+    }
   };
 
   return { document, footnoteData, renderNestedContent };
