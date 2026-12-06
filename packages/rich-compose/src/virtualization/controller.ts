@@ -239,6 +239,7 @@ export class RendererRecycler {
       changed = true;
     }
     const measured = new Set<number>();
+    const measuredSlots: Array<{ elements: HTMLElement[]; index: number; root: Element }> = [];
     for (const slot of this.pool.slots) {
       if (!slot.active) continue;
       const root = slot.element?.firstElementChild;
@@ -272,6 +273,9 @@ export class RendererRecycler {
               ? 'hr'
               : '';
       });
+      measuredSlots.push({ elements, index: slot.index, root });
+    }
+    for (const { elements, index: slotIndex, root } of measuredSlots) {
       const bounds = root.getBoundingClientRect();
       const rects = elements
         .filter((element) => getComputedStyle(element).display !== 'none')
@@ -279,15 +283,15 @@ export class RendererRecycler {
       const start = rects.length ? Math.min(...rects.map((rect) => rect.top)) : bounds.top;
       const end = rects.length ? Math.max(...rects.map((rect) => rect.bottom)) : bounds.bottom;
       const top = start - bounds.top;
-      if (Math.abs(top - (this.metrics.get(this.rows[slot.index].id)?.top ?? 0)) > 0.1)
+      if (Math.abs(top - (this.metrics.get(this.rows[slotIndex].id)?.top ?? 0)) > 0.1)
         changed = true;
-      this.metrics.set(this.rows[slot.index].id, {
+      this.metrics.set(this.rows[slotIndex].id, {
         height: end - start,
         top,
         bottom: bounds.bottom - end,
       });
-      measured.add(slot.index);
-      if (slot.index > 0) measured.add(slot.index - 1);
+      measured.add(slotIndex);
+      if (slotIndex > 0) measured.add(slotIndex - 1);
     }
     for (const index of measured) {
       const metric = this.metrics.get(this.rows[index].id);
