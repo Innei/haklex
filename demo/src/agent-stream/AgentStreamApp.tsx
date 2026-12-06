@@ -14,7 +14,7 @@ import { useRef, useState } from 'react';
 
 import { InspectorSection, OptionButton } from '../components/workbench/Inspector';
 import { Workbench } from '../components/workbench/Workbench';
-import landscape from '../poc-virtualization/assets/landscape.jpg';
+import landscape from '../fixtures/assets/landscape.jpg';
 import { AGENT_PARAGRAPHS, INITIAL_STATE, REWRITE } from './samples';
 
 const renderers = { Image: ImageRenderer };

@@ -42,7 +42,7 @@ For read-only rendering, use `@haklex/rich-compose` (exports `RichRenderer` and 
 
 ## Experimental editor recycler
 
-Virtualization is **off by default**. The optional plugin keeps the full document in the main editor and projects visible blocks into editable Lexical instances. The recycler implementation loads on demand. Native selection currently spans one editing instance; collaboration and custom plugins still need compatibility work. See the [integration contract and validation](../../demo/src/poc-virtualization/EDITOR-RESULTS.md).
+Virtualization is **off by default**. The optional plugin keeps the full document in the main editor and projects visible blocks into editable Lexical instances. The recycler implementation loads on demand. Native selection currently spans one editing instance; collaboration and custom plugins still need compatibility work.
 
 ```tsx
 const scrollRef = useRef<HTMLDivElement>(null);

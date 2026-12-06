@@ -1,6 +1,5 @@
 import type { SerializedEditorState } from 'lexical';
 
-import { fixture } from '../poc-virtualization/fixtures';
 import {
   alertQuote,
   doc,
@@ -24,6 +23,7 @@ import {
 } from './helpers';
 import { inneiAboutPreset } from './innei-about-preset';
 import { markdownTestPreset } from './markdown-test-preset';
+import { fixture } from './virtualization-fixtures';
 
 // ── Excalidraw diagram element builders ──────────────────────────
 
