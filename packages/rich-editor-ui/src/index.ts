@@ -18,6 +18,11 @@ export type {
   HighlightColorScheme,
 } from './components/code-block';
 export { CodeBlock } from './components/code-block';
+export {
+  getLanguageDisplayName,
+  languageToColorMap,
+  normalizeLanguage,
+} from './components/code-block/constants';
 export { highlightCode } from './components/code-block/highlight';
 export { codeLanguages } from './components/code-block/languages';
 export { streamdownCodePlugin } from './components/code-block/streamdown-plugin';
