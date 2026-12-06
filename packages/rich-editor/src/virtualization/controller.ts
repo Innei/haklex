@@ -562,6 +562,11 @@ export class EditorRecycler {
       changed = true;
     }
     const measured = new Set<number>();
+    const islands: Array<{
+      elements: Array<HTMLElement | null>;
+      ids: string[];
+      root: HTMLElement;
+    }> = [];
     for (const slot of this.pool.slots) {
       if (!slot.active) continue;
       const island = this.islands.get(slot.id);
@@ -591,21 +596,22 @@ export class EditorRecycler {
             : previous?.type === 'horizontalrule'
               ? 'hr'
               : '';
+        if (index >= 0 && i < island.ids.length) element.dataset.blockId = island.ids[i];
       });
+      islands.push({ elements, ids: island.ids, root });
+    }
+    for (const { elements, ids, root } of islands) {
       const bounds = root.getBoundingClientRect();
       const rects = elements.map((element) => element?.getBoundingClientRect());
-      island.ids.forEach((id, i) => {
+      ids.forEach((id, i) => {
         const index = this.indices.get(id) ?? -1;
         const element = elements[i];
         if (index < 0 || !element) return;
-        element.dataset.blockId = id;
         const rect = rects[i]!;
         const style = getComputedStyle(element);
         const top = i === 0 ? rect.top - bounds.top : parseFloat(style.marginTop) || 0;
         const bottom =
-          i === island.ids.length - 1
-            ? bounds.bottom - rect.bottom
-            : parseFloat(style.marginBottom) || 0;
+          i === ids.length - 1 ? bounds.bottom - rect.bottom : parseFloat(style.marginBottom) || 0;
         if (Math.abs(top - (this.metrics.get(id)?.top ?? 0)) > 0.1) changed = true;
         this.metrics.set(id, {
           height: rect.height,
