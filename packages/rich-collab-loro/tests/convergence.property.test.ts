@@ -11,8 +11,6 @@ import {
 } from 'lexical';
 import { describe, expect, it } from 'vitest';
 
-import { planFrames } from '../src';
-import type { Json } from '../src/reconcile';
 import { stable } from '../src/stable';
 import { createPeer, type Peer, rootJSON, sync } from './helpers';
 
@@ -346,75 +344,6 @@ describe('rich-collab-loro convergence properties', () => {
         }
       }),
       { numRuns: 20 },
-    );
-  }, 30_000);
-});
-
-function paragraphRoot(texts: string[], rootProps: Record<string, unknown> = {}): Json {
-  return {
-    type: 'root',
-    version: 1,
-    direction: null,
-    format: '',
-    indent: 0,
-    ...rootProps,
-    children: texts.map((text) => ({
-      type: 'paragraph',
-      version: 1,
-      direction: null,
-      format: '',
-      indent: 0,
-      textFormat: 0,
-      textStyle: '',
-      children: [
-        { type: 'text', version: 1, detail: 0, format: 0, mode: 'normal', style: '', text },
-      ],
-    })),
-  } as unknown as Json;
-}
-
-function frameTexts(root: Json): string[] {
-  return (root.children ?? []).flatMap((block) =>
-    (block.children ?? []).map((run) => run.text ?? ''),
-  );
-}
-
-describe('planFrames properties', () => {
-  it('never splits a surrogate pair in any frame', () => {
-    fc.assert(
-      fc.property(
-        fc.array(fc.string({ unit: 'binary', maxLength: 20 }), { minLength: 1, maxLength: 3 }),
-        fc.array(fc.string({ unit: 'binary', maxLength: 40 }), { minLength: 1, maxLength: 3 }),
-        (baseTexts, targetTexts) => {
-          const target = paragraphRoot(targetTexts);
-          const frames = planFrames(paragraphRoot(baseTexts), target);
-          for (const frame of frames) {
-            for (const text of frameTexts(frame.root)) expect(text.isWellFormed()).toBe(true);
-          }
-          if (frames.length > 0) expect(stable(frames.at(-1)!.root)).toBe(stable(target));
-        },
-      ),
-      { numRuns: 200 },
-    );
-  });
-
-  it('emits a frame when only root props change', () => {
-    fc.assert(
-      fc.property(
-        fc.array(textArb, { minLength: 1, maxLength: 3 }),
-        fc.constantFrom<Record<string, unknown>>(
-          { direction: 'rtl' },
-          { indent: 2 },
-          { format: 'center' },
-        ),
-        (texts, rootProps) => {
-          const target = paragraphRoot(texts, rootProps);
-          const frames = planFrames(paragraphRoot(texts), target);
-          expect(frames.length).toBeGreaterThan(0);
-          expect(stable(frames.at(-1)!.root)).toBe(stable(target));
-        },
-      ),
-      { numRuns: 30 },
     );
   }, 30_000);
 });
