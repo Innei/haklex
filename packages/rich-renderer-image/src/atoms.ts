@@ -35,8 +35,8 @@ export const loadStateAtom = atom<ImageLoadState>('loading');
 export const hoveringAtom = atom(false);
 export const metaOpenAtom = atom(false);
 export const replaceOpenAtom = atom(false);
-export const sizeOpenAtom = atom(false);
-export const layoutOpenAtom = atom(false);
+const sizeOpenAtom = atom(false);
+const layoutOpenAtom = atom(false);
 export const resizingAtom = atom(false);
 export const toolbarVisibleAtom = atom(
   (get) =>
@@ -59,7 +59,7 @@ export const fileInputRefAtom = atom<RefObject<HTMLInputElement | null>>({
 });
 
 // --- Derived ---
-export const placeholderUrlAtom = atom((get) => {
+const placeholderUrlAtom = atom((get) => {
   const thumbhash = get(thumbhashAtom);
   return thumbhash ? decodeThumbHash(thumbhash) : undefined;
 });

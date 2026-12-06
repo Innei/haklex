@@ -57,7 +57,7 @@ export function bindArrowEnds(
   return relayoutBoundTexts(rerouteElbow(current, linearId), new Set([linearId]));
 }
 
-export function rerouteElbow(
+function rerouteElbow(
   elements: readonly ExcalidrawElement[],
   linearId: string,
 ): ExcalidrawElement[] {

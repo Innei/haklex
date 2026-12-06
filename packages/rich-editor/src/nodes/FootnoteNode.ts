@@ -1,11 +1,4 @@
-import type {
-  EditorConfig,
-  LexicalEditor,
-  LexicalNode,
-  NodeKey,
-  SerializedLexicalNode,
-  Spread,
-} from 'lexical';
+import type { EditorConfig, LexicalEditor, NodeKey, SerializedLexicalNode, Spread } from 'lexical';
 import { DecoratorNode } from 'lexical';
 import type { ReactElement } from 'react';
 
@@ -85,8 +78,4 @@ export class FootnoteNode extends DecoratorNode<ReactElement> {
 
 export function $createFootnoteNode(identifier: string): FootnoteNode {
   return new FootnoteNode(identifier);
-}
-
-export function $isFootnoteNode(node: LexicalNode | null | undefined): node is FootnoteNode {
-  return node instanceof FootnoteNode;
 }

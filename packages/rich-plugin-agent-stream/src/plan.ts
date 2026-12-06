@@ -17,7 +17,7 @@ interface BlockSnapshot {
   text: string;
 }
 
-export const $isRevealTextBlock = (node: LexicalNode | null): boolean =>
+const $isRevealTextBlock = (node: LexicalNode | null): boolean =>
   $isParagraphNode(node) || $isHeadingNode(node) || $isQuoteNode(node);
 
 export const $revealText = (node: LexicalNode | null): string =>

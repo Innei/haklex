@@ -9,7 +9,7 @@ export function createStepId(): string {
   return `s_${makeId()}`;
 }
 
-export function createEmptyContentState(): SerializedEditorState {
+function createEmptyContentState(): SerializedEditorState {
   return {
     root: {
       children: [

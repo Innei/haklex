@@ -1,6 +1,6 @@
 import type { BinaryFiles, ExcalidrawElement } from '../scene/types';
 
-export const CLIPBOARD_TYPE = 'excalidraw/clipboard';
+const CLIPBOARD_TYPE = 'excalidraw/clipboard';
 
 export type ClipboardContent =
   { elements: ExcalidrawElement[]; files: BinaryFiles } | { text: string };

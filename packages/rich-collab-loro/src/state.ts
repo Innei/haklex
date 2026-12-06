@@ -57,7 +57,7 @@ export function $depthOfLexical(node: LexicalNode): number {
   return depth;
 }
 
-export function $isTextLike(props: Props): boolean {
+function $isTextLike(props: Props): boolean {
   return typeof props.format === 'number' && typeof props.detail === 'number' && 'mode' in props;
 }
 

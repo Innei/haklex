@@ -23,12 +23,12 @@ function $getSelectionAnchorNode(): LexicalNode | null {
   return null;
 }
 
-export function $isSelectionInTableCell(): boolean {
+function $isSelectionInTableCell(): boolean {
   const anchorNode = $getSelectionAnchorNode();
   return anchorNode ? $getTableCellNodeFromLexicalNode(anchorNode) !== null : false;
 }
 
-export function $isInNestedEditor(): boolean {
+function $isInNestedEditor(): boolean {
   return $getEditor()._parentEditor !== null;
 }
 

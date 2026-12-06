@@ -24,7 +24,6 @@
   },
   "dependencies": {
     "@haklex/rich-agent-core": "workspace:*",
-    "@haklex/rich-diff-core": "workspace:*",
     "@haklex/rich-litexml": "workspace:*"
   },
   "devDependencies": {

@@ -6,7 +6,7 @@ const idAlphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const makeParticipantId = customAlphabet(idAlphabet, 6);
 const makeMessageId = customAlphabet(idAlphabet, 8);
 
-export function createParticipantId(): string {
+function createParticipantId(): string {
   return `p_${makeParticipantId()}`;
 }
 

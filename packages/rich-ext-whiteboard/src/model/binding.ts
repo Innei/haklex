@@ -9,7 +9,7 @@ import { bumpVersion } from './mutate';
 
 export { isBindable };
 
-export const BINDING_DISTANCE = 15;
+const BINDING_DISTANCE = 15;
 export const BINDING_GAP = 4;
 
 export type LinearEnd = 'start' | 'end';
@@ -125,7 +125,7 @@ function frameFor(target: ExcalidrawElement, from: Point) {
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
-export function computeFocus(target: ExcalidrawElement, from: Point, to: Point): number {
+function computeFocus(target: ExcalidrawElement, from: Point, to: Point): number {
   const f = frameFor(target, from);
   if (!f || f.half === 0) return 0;
   const p = toLocalPoint(target, to);

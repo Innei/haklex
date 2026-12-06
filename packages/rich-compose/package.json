@@ -115,7 +115,6 @@
     "@haklex/rich-ext-poll": "workspace:*",
     "@haklex/rich-ext-steps": "workspace:*",
     "@haklex/rich-ext-whiteboard": "workspace:*",
-    "@haklex/rich-litexml": "workspace:*",
     "@haklex/rich-plugin-slash-menu": "workspace:*",
     "@haklex/rich-renderer-alert": "workspace:*",
     "@haklex/rich-renderer-banner": "workspace:*",

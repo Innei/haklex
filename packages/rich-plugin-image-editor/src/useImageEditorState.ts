@@ -10,15 +10,7 @@ import { applyMosaic } from './mosaic';
 import { applyCropRebase } from './pipeline';
 
 export type EditorTool =
-  | 'crop'
-  | 'arrow'
-  | 'pen'
-  | 'rect'
-  | 'ellipse'
-  | 'text'
-  | 'counter'
-  | 'cover'
-  | 'mosaic';
+  'crop' | 'arrow' | 'pen' | 'rect' | 'ellipse' | 'text' | 'counter' | 'cover' | 'mosaic';
 
 export interface ImageNaturalSize {
   height: number;
@@ -26,7 +18,7 @@ export interface ImageNaturalSize {
 }
 
 // CleanShot-style default: the marquee starts as a full-image selection.
-export const FULL_IMAGE_CROP: Crop = { height: 100, unit: '%', width: 100, x: 0, y: 0 };
+const FULL_IMAGE_CROP: Crop = { height: 100, unit: '%', width: 100, x: 0, y: 0 };
 
 export interface ImageEditorState {
   activeTool: EditorTool;

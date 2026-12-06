@@ -18,7 +18,7 @@ export interface ShapeToolOptions {
   onCreated?: (ctx: ToolContext, el: ExcalidrawElement) => void;
 }
 
-export function shapeBox(start: Point, current: Point, square: boolean, fromCenter: boolean) {
+function shapeBox(start: Point, current: Point, square: boolean, fromCenter: boolean) {
   let w = current[0] - start[0];
   let h = current[1] - start[1];
   if (square) {

@@ -28,7 +28,7 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowDown: [0, 1],
 };
 
-export const TOOL_KEYS: Record<string, ToolType> = {
+const TOOL_KEYS: Record<string, ToolType> = {
   v: 'selection',
   h: 'hand',
   r: 'rectangle',
@@ -65,7 +65,7 @@ export function resetZoom(store: WhiteboardStore): void {
   store.setState({ viewport: zoomAt(viewport, [canvasSize.width / 2, canvasSize.height / 2], 1) });
 }
 
-export function zoomToFit(store: WhiteboardStore): void {
+function zoomToFit(store: WhiteboardStore): void {
   const { elements, canvasSize } = store.getState();
   const alive = elements.filter((el) => !el.isDeleted);
   if (alive.length === 0 || canvasSize.width === 0) return;

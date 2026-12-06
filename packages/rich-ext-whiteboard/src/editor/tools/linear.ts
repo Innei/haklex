@@ -23,7 +23,7 @@ export interface LinearToolOptions {
   onPointMoved?: (ctx: ToolContext, el: LinearElement, e: PointerInfo) => LinearElement;
 }
 
-export function withPoints(el: LinearElement, absolute: Point[]): LinearElement {
+function withPoints(el: LinearElement, absolute: Point[]): LinearElement {
   const [ox, oy] = absolute[0];
   const points = absolute.map(([x, y]) => [x - ox, y - oy] as [number, number]);
   const [minX, minY, maxX, maxY] = boundsOfPoints(points);

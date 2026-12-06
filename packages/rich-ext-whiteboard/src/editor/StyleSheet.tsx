@@ -6,7 +6,7 @@ import type { WhiteboardStore } from './store';
 import { useStore } from './store';
 import { useStyleRows } from './style-rows';
 
-export const SHEET_ROWS = 4;
+const SHEET_ROWS = 4;
 
 export const StyleSheet: FC<{ store: WhiteboardStore }> = ({ store }) => {
   const rows = useStyleRows(store);

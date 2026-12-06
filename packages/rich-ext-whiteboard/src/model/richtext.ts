@@ -54,9 +54,6 @@ export function hasFormat(node: RichNode, flag: number): boolean {
 }
 
 const BLOCK_CONTAINERS = new Set(['root', 'list', 'listitem', 'quote']);
-export const BLOCK_TYPES = new Set(['paragraph', 'heading', 'quote', 'list', 'listitem']);
-export const INLINE_TYPES = new Set(['text', 'linebreak', 'tab', 'link', 'autolink']);
-
 export function isBlockContainer(node: RichNode): boolean {
   return BLOCK_CONTAINERS.has(node.type);
 }

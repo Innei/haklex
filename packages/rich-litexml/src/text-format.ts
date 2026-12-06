@@ -1,17 +1,6 @@
 import type { XmlContent, XmlElement } from './types';
 
 /** Lexical text format bitmask values */
-export const FORMAT_BITS = {
-  bold: 1,
-  italic: 2,
-  strikethrough: 4,
-  underline: 8,
-  code: 16,
-  subscript: 32,
-  superscript: 64,
-  highlight: 128,
-} as const;
-
 /** Ordered list: bit value → XML tag. Order determines nesting (outer→inner). */
 const FORMAT_BIT_TO_TAG: [number, string][] = [
   [1, 'b'],

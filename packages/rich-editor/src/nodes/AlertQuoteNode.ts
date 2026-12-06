@@ -141,13 +141,6 @@ export class AlertQuoteNode extends DecoratorNode<ReactElement> {
   }
 }
 
-export function $createAlertQuoteNode(
-  alertType: AlertType,
-  contentState?: SerializedEditorState,
-): AlertQuoteNode {
-  return new AlertQuoteNode(alertType, contentState);
-}
-
 export function $isAlertQuoteNode(node: LexicalNode | null | undefined): node is AlertQuoteNode {
   return node instanceof AlertQuoteNode;
 }

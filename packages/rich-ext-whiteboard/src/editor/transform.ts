@@ -7,9 +7,9 @@ import type { ExcalidrawElement, TextElement } from '../scene/types';
 
 export type TransformHandle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw' | 'rotation';
 
-export const HANDLE_PADDING = 8;
-export const ROTATION_OFFSET = 24;
-export const HANDLE_HIT_RADIUS = 8;
+const HANDLE_PADDING = 8;
+const ROTATION_OFFSET = 24;
+const HANDLE_HIT_RADIUS = 8;
 const MIN_SIZE = 1;
 const SNAP_ANGLE = Math.PI / 12;
 
