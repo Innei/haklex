@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { applyOpsToSnapshot } from '../src/apply-ops';
 import {
   acceptAndRebaseBatch,
   appendReviewBatch,
-  applyOpsToSnapshot,
   createReviewBatch,
   detectConflicts,
   resolveReviewEntry,
