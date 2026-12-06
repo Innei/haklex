@@ -31,7 +31,7 @@ export const builtinNodes: Array<Klass<LexicalNode> | LexicalNodeReplacement> = 
   HeadingNode,
   QuoteNode,
   RichQuoteNode,
-  { replace: QuoteNode, with: () => new RichQuoteNode() },
+  { replace: QuoteNode, with: () => new RichQuoteNode(), withKlass: RichQuoteNode },
   ListNode,
   ListItemNode,
   LinkNode,
