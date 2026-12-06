@@ -72,6 +72,7 @@ export {
   TAG_NODE_KEY,
   VIDEO_NODE_KEY,
 } from './types/renderer-keys';
+export { getBlockElement, getDropTargetBlock, getNearestBlockByY } from './utils/block-dom';
 export type {
   AnchorError,
   AnchorResult,
