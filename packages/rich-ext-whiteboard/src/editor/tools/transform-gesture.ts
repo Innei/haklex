@@ -22,7 +22,7 @@ export interface TransformGesture {
   move: (e: PointerInfo) => void;
 }
 
-export function getTransformTargets(state: EditorState): ExcalidrawElement[] {
+function getTransformTargets(state: EditorState): ExcalidrawElement[] {
   const selected = getSelectedElements(state).filter(
     (el) => !(el.type === 'text' && el.containerId),
   );

@@ -37,7 +37,7 @@ export const INITIAL_STATE: ToolbarState = {
   backgroundColor: '',
 };
 
-export function isEffectiveLinkNode(node: LexicalNode | null | undefined): boolean {
+function isEffectiveLinkNode(node: LexicalNode | null | undefined): boolean {
   if (!$isLinkNode(node)) return false;
   return !$isAutoLinkNode(node) || !node.getIsUnlinked();
 }

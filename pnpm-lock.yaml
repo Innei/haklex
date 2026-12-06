@@ -646,9 +646,6 @@ importers:
       '@haklex/rich-ext-whiteboard':
         specifier: workspace:*
         version: link:../rich-ext-whiteboard
-      '@haklex/rich-litexml':
-        specifier: workspace:*
-        version: link:../rich-litexml
       '@haklex/rich-plugin-slash-menu':
         specifier: workspace:*
         version: link:../rich-plugin-slash-menu
@@ -929,9 +926,6 @@ importers:
       '@haklex/rich-compose':
         specifier: workspace:^
         version: link:../rich-compose
-      '@haklex/rich-diff-core':
-        specifier: workspace:*
-        version: link:../rich-diff-core
       '@haklex/rich-editor':
         specifier: workspace:^
         version: link:../rich-editor

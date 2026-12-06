@@ -12,7 +12,7 @@ const ESCAPE_MAP: Record<string, string> = {
   "'": '&apos;',
 };
 
-export function escapeXml(text: string): string {
+function escapeXml(text: string): string {
   return text.replaceAll(/["&'<>]/g, (ch) => ESCAPE_MAP[ch]);
 }
 

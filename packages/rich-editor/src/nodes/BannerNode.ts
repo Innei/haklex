@@ -172,13 +172,6 @@ export class BannerNode extends DecoratorNode<ReactElement> {
   }
 }
 
-export function $createBannerNode(
-  bannerType: BannerType,
-  contentState?: SerializedEditorState,
-): BannerNode {
-  return new BannerNode(bannerType, contentState);
-}
-
 export function $isBannerNode(node: LexicalNode | null | undefined): node is BannerNode {
   return node instanceof BannerNode;
 }

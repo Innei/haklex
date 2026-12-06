@@ -5,7 +5,7 @@ import type { Bounds, Point } from './geometry';
 import { angleOf, boundsOfPoints } from './geometry';
 import { bumpVersion } from './mutate';
 
-export const ELBOW_PADDING = 20;
+const ELBOW_PADDING = 20;
 const BEND_PENALTY = 60;
 
 export type Heading = [number, number];

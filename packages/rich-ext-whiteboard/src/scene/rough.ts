@@ -16,10 +16,7 @@ const diamondCache = new WeakMap<BaseElement, Drawable>();
 const linearCache = new WeakMap<LinearElement, Drawable>();
 const opSetsCache = new WeakMap<Drawable, RenderedOpSet[]>();
 
-export function roughOptionsForElement(
-  el: BaseElement,
-  override?: Partial<RoughOptions>,
-): RoughOptions {
+function roughOptionsForElement(el: BaseElement, override?: Partial<RoughOptions>): RoughOptions {
   const dashes = strokeDash(el.strokeStyle, el.strokeWidth);
   const opts: RoughOptions = {
     seed: el.seed || 1,
@@ -118,7 +115,7 @@ export function path(d: string, options: RoughOptions): Drawable {
   return gen().path(d, options);
 }
 
-export function linearPath(points: Array<[number, number]>, options: RoughOptions): Drawable {
+function linearPath(points: Array<[number, number]>, options: RoughOptions): Drawable {
   return gen().linearPath(points, options);
 }
 
@@ -130,7 +127,7 @@ export function polygon(points: Array<[number, number]>, options: RoughOptions):
   return gen().polygon(points, options);
 }
 
-export function opsToPath(ops: Op[]): string {
+function opsToPath(ops: Op[]): string {
   let d = '';
   for (const { op, data } of ops) {
     switch (op) {
@@ -164,7 +161,7 @@ export function drawableToOpSets(drawable: Drawable): RenderedOpSet[] {
   return sets;
 }
 
-export function roundedRectPath(width: number, height: number, radius: number): string {
+function roundedRectPath(width: number, height: number, radius: number): string {
   const r = Math.max(0, Math.min(radius, width / 2, height / 2));
   return [
     `M ${r} 0`,

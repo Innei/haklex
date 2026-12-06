@@ -18,11 +18,7 @@ import { DRAG_THRESHOLD, HIT_TOLERANCE } from './types';
 
 type Mode = 'idle' | 'drag' | 'box' | 'transform' | 'point';
 
-export function moveElements(
-  originals: ReadonlyMap<string, ExcalidrawElement>,
-  dx: number,
-  dy: number,
-) {
+function moveElements(originals: ReadonlyMap<string, ExcalidrawElement>, dx: number, dy: number) {
   return (elements: readonly ExcalidrawElement[]) =>
     elements.map((el) => {
       const original = originals.get(el.id);

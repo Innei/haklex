@@ -1,6 +1,6 @@
 import type { ElementType, ExcalidrawElement } from '../scene/types';
 
-export const SHADOW_TYPES: ReadonlySet<ElementType> = new Set<ElementType>([
+const SHADOW_TYPES: ReadonlySet<ElementType> = new Set<ElementType>([
   'rectangle',
   'diamond',
   'ellipse',

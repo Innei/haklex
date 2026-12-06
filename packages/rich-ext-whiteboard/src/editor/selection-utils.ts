@@ -19,7 +19,7 @@ export function getContainerId(el: ExcalidrawElement): string | null {
   return el.type === 'text' ? (el.containerId ?? null) : null;
 }
 
-export function groupMembers(elements: readonly ExcalidrawElement[], groupId: string): string[] {
+function groupMembers(elements: readonly ExcalidrawElement[], groupId: string): string[] {
   return elements.filter((el) => isAlive(el) && el.groupIds?.includes(groupId)).map((el) => el.id);
 }
 
@@ -31,7 +31,7 @@ function targetGroupFor(el: ExcalidrawElement, editingGroupId: string | null): s
   return depth > 0 ? groups[depth - 1] : groups.at(-1)!;
 }
 
-export function selectionForElement(state: EditorState, el: ExcalidrawElement): string[] {
+function selectionForElement(state: EditorState, el: ExcalidrawElement): string[] {
   const target = targetGroupFor(el, state.editingGroupId);
   if (!target) return [el.id];
   return groupMembers(state.elements, target);

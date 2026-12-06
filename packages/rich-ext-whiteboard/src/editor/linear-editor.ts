@@ -8,9 +8,9 @@ import type { EditorState } from './types';
 
 export { fromAbsolutePoints, movePoint };
 
-export const POINT_HIT_RADIUS = 8;
+const POINT_HIT_RADIUS = 8;
 
-export function isEditableLinear(el: ExcalidrawElement | undefined): el is LinearElement {
+function isEditableLinear(el: ExcalidrawElement | undefined): el is LinearElement {
   return !!el && (el.type === 'line' || el.type === 'arrow') && !el.locked;
 }
 

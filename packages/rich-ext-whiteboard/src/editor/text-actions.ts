@@ -13,7 +13,7 @@ export function canHoldText(el: ExcalidrawElement): boolean {
   return TEXT_CONTAINERS.has(el.type);
 }
 
-export function getBoundTextId(el: ExcalidrawElement): string | null {
+function getBoundTextId(el: ExcalidrawElement): string | null {
   return el.boundElements?.find((b) => b.type === 'text')?.id ?? null;
 }
 

@@ -15,7 +15,7 @@ export interface SnippetInsertionResult {
   value: string;
 }
 
-export const katexSnippets: KaTeXSnippet[] = [
+const katexSnippets: KaTeXSnippet[] = [
   {
     id: 'frac',
     title: 'Fraction',

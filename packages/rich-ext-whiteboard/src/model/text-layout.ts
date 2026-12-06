@@ -113,7 +113,7 @@ export function getContainerTextMaxWidth(container: ExcalidrawElement): number {
   return container.width - pad;
 }
 
-export function getContainerTextMaxHeight(container: ExcalidrawElement): number {
+function getContainerTextMaxHeight(container: ExcalidrawElement): number {
   const pad = BOUND_TEXT_PADDING * 2;
   if (container.type === 'ellipse') return Math.round((container.height / 2) * Math.SQRT2) - pad;
   if (container.type === 'diamond') return Math.round(container.height / 2) - pad;

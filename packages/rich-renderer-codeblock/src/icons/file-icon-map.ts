@@ -1,7 +1,7 @@
 import { getMaterialIconSvg } from './material-icon';
 
 /** Maps file extension to material-icon-theme icon name. */
-export const EXT_TO_ICON: Record<string, string> = {
+const EXT_TO_ICON: Record<string, string> = {
   ts: 'typescript',
   tsx: 'react-ts', // TSX → React icon (same as JSX)
   mts: 'typescript',

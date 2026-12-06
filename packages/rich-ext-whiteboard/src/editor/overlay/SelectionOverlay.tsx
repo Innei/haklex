@@ -11,8 +11,6 @@ import { sceneToScreen } from '../viewport';
 import { LinearHandles } from './LinearHandles';
 import { TransformHandles } from './TransformHandles';
 
-export const SELECTION_PADDING = 8;
-
 function outline(el: ExcalidrawElement): Point[] {
   if (isLinear(el)) {
     const [minX, minY, maxX, maxY] = getCommonBounds([el]);

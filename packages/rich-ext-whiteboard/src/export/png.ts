@@ -10,7 +10,7 @@ export interface ExportBlobOptions extends ExportSvgOptions {
 
 const DEFAULT_MAX_SIZE = 8192;
 
-export function rasterScale(width: number, height: number, scale: number, maxSize: number): number {
+function rasterScale(width: number, height: number, scale: number, maxSize: number): number {
   const longest = Math.max(width, height) * scale;
   return longest > maxSize ? (scale * maxSize) / longest : scale;
 }

@@ -112,7 +112,7 @@ interface ImageWidthControlProps {
   size: ImageDisplaySize;
 }
 
-export function ImageWidthControl({ size, onChange }: ImageWidthControlProps) {
+function ImageWidthControl({ size, onChange }: ImageWidthControlProps) {
   const id = useId();
   const store = useStore();
   const intrinsicWidth = useAtomValue(widthAtom);

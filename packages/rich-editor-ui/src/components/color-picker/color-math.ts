@@ -65,13 +65,6 @@ export function hsvaToHex(hsva: HSVA): string {
   return hsva.a < 1 ? `${hex}${pad2(to255(hsva.a))}` : hex;
 }
 
-export function hsvaToCss(hsva: HSVA): string {
-  const { r, g, b } = hsvToRgb(hsva.h, hsva.s, hsva.v);
-  return hsva.a < 1
-    ? `rgba(${to255(r)}, ${to255(g)}, ${to255(b)}, ${Number(hsva.a.toFixed(3))})`
-    : `rgb(${to255(r)}, ${to255(g)}, ${to255(b)})`;
-}
-
 export function parseHex(input: string): RGBA | null {
   let s = input.trim().replace(/^#/, '');
   if (!/^[\da-f]+$/i.test(s)) return null;

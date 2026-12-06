@@ -21,11 +21,7 @@ interface ToolbarMenuButtonProps {
   title: string;
 }
 
-export function ToolbarMenuButton({
-  children,
-  handle,
-  title,
-}: ToolbarMenuButtonProps): ReactElement {
+function ToolbarMenuButton({ children, handle, title }: ToolbarMenuButtonProps): ReactElement {
   return (
     <TooltipTrigger
       handle={handle as any}

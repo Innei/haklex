@@ -43,7 +43,7 @@ function isPinned(el: Element) {
   return position === 'sticky' || position === 'fixed';
 }
 
-export function findScrollParent(el: HTMLElement | null): HTMLElement | null {
+function findScrollParent(el: HTMLElement | null): HTMLElement | null {
   let current = el?.parentElement ?? null;
   while (current) {
     const { overflowY } = window.getComputedStyle(current);

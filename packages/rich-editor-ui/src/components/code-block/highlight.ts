@@ -75,7 +75,7 @@ function renderToken(token: ThemedToken): string {
   return `<span${attr}>${escapeHtml(token.content)}</span>`;
 }
 
-export function resolveHighlightLanguage(
+function resolveHighlightLanguage(
   language: string | undefined,
   isSupported: (lang: string) => boolean,
 ): Lang {
