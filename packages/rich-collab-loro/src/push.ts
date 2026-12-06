@@ -22,7 +22,7 @@ export function createPusher(
   s: BindingState,
   editor: LexicalEditor,
   doc: LoroDoc,
-  commitMessage: string | undefined,
+  getCommitMessage: () => string | undefined,
 ) {
   const {
     alive,
@@ -156,7 +156,7 @@ export function createPusher(
 
   const pushFull = () => {
     editor.getEditorState().read($pushFullInRead);
-    doc.commit({ message: commitMessage });
+    doc.commit({ message: getCommitMessage() });
   };
 
   const $syncDirectChildren = (
@@ -406,7 +406,7 @@ export function createPusher(
       }
     });
 
-    doc.commit({ message: commitMessage });
+    doc.commit({ message: getCommitMessage() });
   };
 
   return { pushFull, pushIncremental };

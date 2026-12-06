@@ -8,9 +8,11 @@ import {
   type LexicalNode,
   type TextNode,
 } from 'lexical';
+import { LoroDoc } from 'loro-crdt';
 import { describe, expect, it } from 'vitest';
 
-import { createPeer, type Peer, rootJSON, sync } from './helpers';
+import { createLoroBinding } from '../src';
+import { createEditor, createPeer, type Peer, rootJSON, sync } from './helpers';
 
 function write(peer: Peer, fn: () => void): void {
   peer.editor.update(fn, { discrete: true });
@@ -178,5 +180,35 @@ describe('createLoroBinding', () => {
     const paragraph = a.doc.getTree('lexical').toJSON()[0].children[0].meta;
     expect(paragraph).not.toHaveProperty('textFormat');
     expect(paragraph).not.toHaveProperty('textStyle');
+  });
+
+  it('reads options.commitMessage live on every commit when the caller mutates options', () => {
+    const doc = new LoroDoc();
+    doc.setPeerId(1);
+    const editor = createEditor();
+    const options: { commitMessage?: string } = { commitMessage: 'human' };
+    const binding = createLoroBinding(editor, doc, options);
+
+    editor.update(
+      () => {
+        $getRoot()
+          .clear()
+          .append($createParagraphNode().append($createTextNode('first')));
+      },
+      { discrete: true },
+    );
+
+    options.commitMessage = 'human:alice';
+    editor.update(
+      () => {
+        $getRoot().append($createParagraphNode().append($createTextNode('second')));
+      },
+      { discrete: true },
+    );
+
+    const messages = [...doc.getAllChanges().values()].flat().map((c) => c.message);
+    expect(messages).toContain('human');
+    expect(messages).toContain('human:alice');
+    binding.dispose();
   });
 });

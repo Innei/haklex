@@ -36,7 +36,7 @@ export function createLoroBinding(
   const tree = doc.getTree(TREE_NAME);
   tree.enableFractionalIndex(0);
   const s = createBindingState(tree);
-  const { pushFull, pushIncremental } = createPusher(s, editor, doc, options.commitMessage);
+  const { pushFull, pushIncremental } = createPusher(s, editor, doc, () => options.commitMessage);
   const { pullFull, pullIncremental } = createPuller(s, editor);
 
   let capturing = false;
