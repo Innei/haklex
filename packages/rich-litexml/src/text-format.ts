@@ -42,6 +42,7 @@ export const FORMAT_TAG_TO_BIT: Record<string, number> = {
 
 /** Wrap text content with nested format tags based on bitmask. */
 export function wrapWithFormatTags(text: string, format: number): XmlContent[] {
+  if (text === '') return [];
   return wrapContentWithFormatTags([text], format);
 }
 

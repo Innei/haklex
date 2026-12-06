@@ -245,4 +245,53 @@ describe('createDocumentTools', () => {
     expect(matches.map((m) => m.textContent)).toEqual(['Bye world', 'Fresh']);
     expect(matches[0].blockId).toBe('p1');
   });
+
+  it('search_document preserves FIFO order for multi-node replace_node and root insert (B21/B24)', async () => {
+    const { snapshot, operations } = makeSnapshot();
+    const tools = createDocumentTools(snapshot, operations);
+    const replaceTool = tools.find((t) => t.name === 'replace_node')!;
+    const insertTool = tools.find((t) => t.name === 'insert_node')!;
+    const searchTool = tools.find((t) => t.name === 'search_document')!;
+
+    await replaceTool.execute({ blockId: 'p1', xml: '<p>A</p><p>B</p><p>C</p>' });
+    await insertTool.execute({
+      position: { type: 'root', index: 0 },
+      xml: '<p>First</p><p>Second</p>',
+    });
+
+    const result = await searchTool.execute({ query: '' });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const matches = JSON.parse(result.content) as Array<{ textContent: string }>;
+    expect(matches.map((m) => m.textContent)).toEqual(['First', 'Second', 'A', 'B', 'C', 'Title']);
+  });
+
+  it('rejects ops targeting a block already deleted in the same turn (B25)', async () => {
+    const { snapshot, operations } = makeSnapshot();
+    const tools = createDocumentTools(snapshot, operations);
+    const deleteTool = tools.find((t) => t.name === 'delete_node')!;
+    const insertTool = tools.find((t) => t.name === 'insert_node')!;
+    const replaceTool = tools.find((t) => t.name === 'replace_node')!;
+
+    expect((await deleteTool.execute({ blockId: 'p1' })).ok).toBe(true);
+    expect(
+      (
+        await insertTool.execute({
+          position: { type: 'after', blockId: 'p1' },
+          xml: '<p>Ghost</p>',
+        })
+      ).ok,
+    ).toBe(false);
+    expect(
+      (
+        await insertTool.execute({
+          position: { type: 'before', blockId: 'p1' },
+          xml: '<p>Ghost</p>',
+        })
+      ).ok,
+    ).toBe(false);
+    expect((await replaceTool.execute({ blockId: 'p1', xml: '<p>Ghost</p>' })).ok).toBe(false);
+    expect((await deleteTool.execute({ blockId: 'p1' })).ok).toBe(false);
+    expect(operations).toHaveLength(1);
+  });
 });

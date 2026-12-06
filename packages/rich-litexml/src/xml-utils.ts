@@ -28,7 +28,8 @@ function isCdata(item: XmlContent): item is XmlCdata {
 }
 
 function renderCdata(item: XmlCdata): string {
-  return `<![CDATA[${item.cdata}]]>`;
+  const escaped = item.cdata.replaceAll(']]>', ']]]]><![CDATA[>');
+  return `<![CDATA[${escaped}]]>`;
 }
 
 /** Render XmlContent tree to XML string. */

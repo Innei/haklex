@@ -41,6 +41,7 @@
     "@vanilla-extract/css": "^1.21.3",
     "bumpp": "^12.3.0",
     "commitlint": "^21.2.4",
+    "fast-check": "^4.11.0",
     "knip": "^6.43.0",
     "lint-staged": "17.6.0",
     "mdast-util-to-string": "^4.0.0",

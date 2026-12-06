@@ -18,7 +18,7 @@
  * right tradeoff.
  */
 
-import type { Klass, LexicalNode } from 'lexical';
+import { type Klass, type LexicalNode, TextNode } from 'lexical';
 
 interface AnyNode {
   [key: string]: unknown;
@@ -43,20 +43,133 @@ export interface SanitizeOptions {
 // turns the sanitizer into a wood-chipper for normal content.
 const INTRINSIC_TYPES = ['root', 'paragraph', 'text', 'linebreak', 'tab'];
 
-function collectKnownTypes(nodes: Klass<LexicalNode>[]): Set<string> {
-  const out = new Set<string>(INTRINSIC_TYPES);
+const DEFAULT_INLINE_TYPES = [
+  'text',
+  'linebreak',
+  'tab',
+  'code-highlight',
+  'link',
+  'autolink',
+  'spoiler',
+  'ruby',
+  'mention',
+  'footnote',
+  'katex-inline',
+  'tag',
+  'comment',
+];
+
+function collectKnownTypes(nodes: Klass<LexicalNode>[]): {
+  inlineTypes: Set<string>;
+  known: Set<string>;
+} {
+  const known = new Set<string>(INTRINSIC_TYPES);
+  const inlineTypes = new Set<string>(DEFAULT_INLINE_TYPES);
   for (const klass of nodes) {
     const fn = (klass as unknown as { getType?: () => string }).getType;
-    if (typeof fn === 'function') {
-      out.add(fn.call(klass));
+    if (typeof fn !== 'function') continue;
+    const type = fn.call(klass);
+    known.add(type);
+    if (Object.prototype.isPrototypeOf.call(TextNode, klass)) {
+      inlineTypes.add(type);
+      continue;
+    }
+    const proto = (klass as unknown as { prototype?: { isInline?: () => boolean } }).prototype;
+    if (typeof proto?.isInline === 'function') {
+      try {
+        if (proto.isInline()) inlineTypes.add(type);
+        else inlineTypes.delete(type);
+      } catch {
+        // Keep default classification if isInline inspects instance state
+      }
     }
   }
-  return out;
+  return { known, inlineTypes };
+}
+
+function isSerializedState(value: unknown): value is { root: AnyNode } {
+  return (
+    Boolean(value) &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Boolean((value as Record<string, unknown>).root) &&
+    typeof (value as Record<string, unknown>).root === 'object' &&
+    Array.isArray(((value as Record<string, unknown>).root as AnyNode).children)
+  );
+}
+
+function wrapOrphanedInlineNodes(children: AnyNode[], inlineTypes: Set<string>): AnyNode[] {
+  const result: AnyNode[] = [];
+  let inlineBuf: AnyNode[] = [];
+  const flushInline = () => {
+    if (inlineBuf.length === 0) return;
+    result.push({
+      type: 'paragraph',
+      children: inlineBuf,
+      direction: null,
+      format: '',
+      indent: 0,
+      textFormat: 0,
+      textStyle: '',
+      version: 1,
+    });
+    inlineBuf = [];
+  };
+  for (const child of children) {
+    const type = typeof child.type === 'string' ? child.type : '';
+    if (inlineTypes.has(type)) {
+      inlineBuf.push(child);
+    } else {
+      flushInline();
+      result.push(child);
+    }
+  }
+  flushInline();
+  return result;
+}
+
+function sanitizeRootState<T extends { root?: AnyNode }>(
+  state: T,
+  known: Set<string>,
+  inlineTypes: Set<string>,
+  reported: Set<string>,
+  onUnknown: ((type: string) => void) | undefined,
+): T {
+  const root = state.root;
+  if (!root || !Array.isArray(root.children)) return state;
+
+  const newChildren: AnyNode[] = [];
+  for (const child of root.children as AnyNode[]) {
+    newChildren.push(...sanitizeNode(child, known, inlineTypes, reported, onUnknown));
+  }
+  const wrapped = wrapOrphanedInlineNodes(newChildren, inlineTypes);
+  // Lexical's `setEditorState` throws if a non-empty state sanitizes down to an
+  // empty root, so preserve parse+mount safety with a single empty paragraph.
+  const finalChildren =
+    wrapped.length === 0 && root.children.length > 0
+      ? [
+          {
+            type: 'paragraph',
+            children: [],
+            direction: null,
+            format: '',
+            indent: 0,
+            textFormat: 0,
+            textStyle: '',
+            version: 1,
+          },
+        ]
+      : wrapped;
+  return {
+    ...state,
+    root: { ...root, children: finalChildren },
+  };
 }
 
 function sanitizeNode(
   node: AnyNode,
   known: Set<string>,
+  inlineTypes: Set<string>,
   reported: Set<string>,
   onUnknown: ((type: string) => void) | undefined,
 ): AnyNode[] {
@@ -65,7 +178,7 @@ function sanitizeNode(
   const sanitizedChildren: AnyNode[] = [];
   if (Array.isArray(node.children)) {
     for (const child of node.children as AnyNode[]) {
-      sanitizedChildren.push(...sanitizeNode(child, known, reported, onUnknown));
+      sanitizedChildren.push(...sanitizeNode(child, known, inlineTypes, reported, onUnknown));
     }
   }
 
@@ -80,11 +193,47 @@ function sanitizeNode(
     return sanitizedChildren;
   }
 
-  if (Array.isArray(node.children)) {
-    return [{ ...node, children: sanitizedChildren }];
+  let out: AnyNode = Array.isArray(node.children) ? { ...node, children: sanitizedChildren } : node;
+
+  if (
+    (type === 'banner' || type === 'alert-quote' || type === 'nested-doc') &&
+    isSerializedState(out.content)
+  ) {
+    out = {
+      ...out,
+      content: sanitizeRootState(out.content, known, inlineTypes, reported, onUnknown),
+    };
+  } else if (type === 'grid-container' && Array.isArray(out.cells)) {
+    out = {
+      ...out,
+      cells: out.cells.map((cell) =>
+        isSerializedState(cell)
+          ? sanitizeRootState(cell, known, inlineTypes, reported, onUnknown)
+          : cell,
+      ),
+    };
+  } else if (type === 'steps' && Array.isArray(out.steps)) {
+    out = {
+      ...out,
+      steps: out.steps.map((step) => {
+        if (step && typeof step === 'object' && isSerializedState((step as AnyNode).content)) {
+          return {
+            ...(step as AnyNode),
+            content: sanitizeRootState(
+              (step as AnyNode).content as { root: AnyNode },
+              known,
+              inlineTypes,
+              reported,
+              onUnknown,
+            ),
+          };
+        }
+        return step;
+      }),
+    };
   }
 
-  return [node];
+  return [out];
 }
 
 /**
@@ -96,16 +245,9 @@ export function sanitizeSerializedState<T extends { root?: AnyNode }>(
   state: T,
   options: SanitizeOptions & { nodes: Klass<LexicalNode>[] },
 ): T {
-  const known = collectKnownTypes(options.nodes);
+  const { known, inlineTypes } = collectKnownTypes(options.nodes);
   const reported = new Set<string>();
-  const root = state.root;
-  if (!root || !Array.isArray(root.children)) return state;
-
-  const newChildren: AnyNode[] = [];
-  for (const child of root.children as AnyNode[]) {
-    newChildren.push(...sanitizeNode(child, known, reported, options.onUnknown));
-  }
-  return { ...state, root: { ...root, children: newChildren } };
+  return sanitizeRootState(state, known, inlineTypes, reported, options.onUnknown);
 }
 
 /**

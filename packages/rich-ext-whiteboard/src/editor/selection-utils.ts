@@ -1,5 +1,6 @@
-import { elementsInBox, hitTestElement } from '../model/bounds';
+import { getElementBounds, hitTestElement } from '../model/bounds';
 import type { Bounds, Point } from '../model/geometry';
+import { boundsContain } from '../model/geometry';
 import type { ExcalidrawElement } from '../scene/types';
 import type { EditorState } from './types';
 
@@ -22,13 +23,17 @@ export function groupMembers(elements: readonly ExcalidrawElement[], groupId: st
   return elements.filter((el) => isAlive(el) && el.groupIds?.includes(groupId)).map((el) => el.id);
 }
 
-export function selectionForElement(state: EditorState, el: ExcalidrawElement): string[] {
+function targetGroupFor(el: ExcalidrawElement, editingGroupId: string | null): string | null {
   const groups = el.groupIds ?? [];
-  if (groups.length === 0) return [el.id];
-  const editing = state.editingGroupId;
-  const depth = editing ? groups.indexOf(editing) : -1;
-  if (depth === 0) return [el.id];
-  const target = depth > 0 ? groups[depth - 1] : groups.at(-1)!;
+  if (groups.length === 0) return null;
+  const depth = editingGroupId ? groups.indexOf(editingGroupId) : -1;
+  if (depth === 0) return null;
+  return depth > 0 ? groups[depth - 1] : groups.at(-1)!;
+}
+
+export function selectionForElement(state: EditorState, el: ExcalidrawElement): string[] {
+  const target = targetGroupFor(el, state.editingGroupId);
+  if (!target) return [el.id];
   return groupMembers(state.elements, target);
 }
 
@@ -36,14 +41,17 @@ export function getHitElement(
   elements: readonly ExcalidrawElement[],
   p: Point,
   tolerance: number,
+  byId?: ReadonlyMap<string, ExcalidrawElement>,
 ): ExcalidrawElement | null {
-  const byId = new Map(elements.map((el) => [el.id, el]));
   for (let i = elements.length - 1; i >= 0; i--) {
     const el = elements[i];
     if (!isSelectable(el)) continue;
     if (!hitTestElement(el, p, tolerance)) continue;
     const containerId = getContainerId(el);
-    const container = containerId ? byId.get(containerId) : undefined;
+    if (!containerId) return el;
+    const container = byId
+      ? byId.get(containerId)
+      : elements.find((candidate) => candidate.id === containerId);
     if (container && isSelectable(container)) return container;
     return el;
   }
@@ -73,13 +81,54 @@ export function withBoundText(
 }
 
 export function selectInBox(state: EditorState, box: Bounds): Set<string> {
-  const candidates = state.elements.filter((el) => isSelectable(el) && !getContainerId(el));
-  const inside = new Set(elementsInBox(candidates, box).map((el) => el.id));
+  const insideElements: ExcalidrawElement[] = [];
+  const inside = new Set<string>();
+  for (const el of state.elements) {
+    if (!isSelectable(el) || getContainerId(el)) continue;
+    if (boundsContain(box, getElementBounds(el))) {
+      insideElements.push(el);
+      inside.add(el.id);
+    }
+  }
+  if (inside.size === 0) return new Set();
+
+  const neededGroups = new Set<string>();
+  for (const el of insideElements) {
+    const group = targetGroupFor(el, state.editingGroupId);
+    if (group) neededGroups.add(group);
+  }
+
+  let membersByGroup: Map<string, string[]> | null = null;
+  if (neededGroups.size > 0) {
+    membersByGroup = new Map();
+    for (const el of state.elements) {
+      if (!isAlive(el) || !el.groupIds || el.groupIds.length === 0) continue;
+      for (const gid of el.groupIds) {
+        if (!neededGroups.has(gid)) continue;
+        let list = membersByGroup.get(gid);
+        if (!list) {
+          list = [];
+          membersByGroup.set(gid, list);
+        }
+        list.push(el.id);
+      }
+    }
+  }
+
   const result = new Set<string>();
-  for (const id of inside) {
-    const el = state.elements.find((e) => e.id === id)!;
-    const ids = selectionForElement(state, el);
-    if (ids.every((member) => inside.has(member))) for (const member of ids) result.add(member);
+  const checkedGroups = new Set<string>();
+  for (const el of insideElements) {
+    const group = targetGroupFor(el, state.editingGroupId);
+    if (!group) {
+      result.add(el.id);
+      continue;
+    }
+    if (checkedGroups.has(group)) continue;
+    checkedGroups.add(group);
+    const members = membersByGroup!.get(group) ?? [el.id];
+    if (members.every((member) => inside.has(member))) {
+      for (const member of members) result.add(member);
+    }
   }
   return result;
 }

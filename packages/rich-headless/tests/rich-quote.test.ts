@@ -62,10 +62,24 @@ describe('rich-quote headless', () => {
     state.read(() => {
       md = $toMarkdown();
     });
-    expect(md).toBe('> Hello quote');
+    expect(md).toBe('> Hello quote\n> — Lu Xun');
 
     const json = state.toJSON() as any;
     expect(json.root.children[0].type).toBe('rich-quote');
     expect(json.root.children[0].attribution).toBe('Lu Xun');
+  });
+
+  it('exports without an attribution footer when attribution is null', () => {
+    const noAttr = JSON.parse(richQuoteState);
+    noAttr.root.children[0].attribution = null;
+    const editor = createHeadlessEditor({ nodes: allHeadlessNodes });
+    const state = editor.parseEditorState(JSON.stringify(noAttr));
+    editor.setEditorState(state);
+
+    let md = '';
+    state.read(() => {
+      md = $toMarkdown();
+    });
+    expect(md).toBe('> Hello quote');
   });
 });

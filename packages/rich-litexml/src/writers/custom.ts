@@ -42,7 +42,13 @@ export function registerCustomWriters(registry: LitexmlRegistry): void {
     const n = node as any;
     return {
       tag: 'video',
-      attrs: optAttr({ ...blockId(n), src: n.src, poster: n.poster }),
+      attrs: optAttr({
+        ...blockId(n),
+        src: n.src,
+        poster: n.poster,
+        width: n.width != null ? String(n.width) : undefined,
+        height: n.height != null ? String(n.height) : undefined,
+      }),
       selfClosing: true,
     };
   });

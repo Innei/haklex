@@ -94,22 +94,23 @@ export function registerBuiltinReaders(registry: LitexmlRegistry): void {
   });
 
   // ordered list
-  registry.registerReader(
-    'ol',
-    (el, ctx) =>
-      ({
-        type: 'list',
-        listType: 'number',
-        tag: 'ol',
-        start: Number(el.getAttribute('start') ?? 1),
-        ...extractBlockId(el),
-        children: ctx.parseChildren(el),
-        direction: 'ltr',
-        format: '',
-        indent: 0,
-        version: 1,
-      }) as any,
-  );
+  registry.registerReader('ol', (el, ctx) => {
+    const startAttr = el.getAttribute('start');
+    const parsedStart = startAttr !== null ? Number(startAttr) : 1;
+    const start = Number.isFinite(parsedStart) ? parsedStart : 1;
+    return {
+      type: 'list',
+      listType: 'number',
+      tag: 'ol',
+      start,
+      ...extractBlockId(el),
+      children: ctx.parseChildren(el),
+      direction: 'ltr',
+      format: '',
+      indent: 0,
+      version: 1,
+    } as any;
+  });
 
   // list item
   registry.registerReader('li', (el, ctx) => {
@@ -171,33 +172,45 @@ export function registerBuiltinReaders(registry: LitexmlRegistry): void {
       }) as any,
   );
 
-  // table header cell
-  registry.registerReader(
-    'th',
-    (el, ctx) =>
-      ({
+  const readTableCell =
+    (defaultHeaderState: number) =>
+    (el: Element, ctx: { parseChildren: (el: Element) => any[] }) => {
+      const headerStateAttr = el.getAttribute('header-state');
+      const parsedHeaderState =
+        headerStateAttr !== null ? Number(headerStateAttr) : defaultHeaderState;
+      const headerState = Number.isFinite(parsedHeaderState)
+        ? parsedHeaderState
+        : defaultHeaderState;
+
+      const colSpanAttr = el.getAttribute('colspan');
+      const parsedColSpan = colSpanAttr !== null ? Number(colSpanAttr) : undefined;
+      const colSpan =
+        parsedColSpan !== undefined && Number.isFinite(parsedColSpan) && parsedColSpan > 1
+          ? Math.floor(parsedColSpan)
+          : undefined;
+
+      const rowSpanAttr = el.getAttribute('rowspan');
+      const parsedRowSpan = rowSpanAttr !== null ? Number(rowSpanAttr) : undefined;
+      const rowSpan =
+        parsedRowSpan !== undefined && Number.isFinite(parsedRowSpan) && parsedRowSpan > 1
+          ? Math.floor(parsedRowSpan)
+          : undefined;
+
+      return {
         type: 'tablecell',
-        headerState: 1,
+        headerState,
+        ...(colSpan !== undefined ? { colSpan } : {}),
+        ...(rowSpan !== undefined ? { rowSpan } : {}),
         children: ctx.parseChildren(el),
         direction: 'ltr',
         format: '',
         indent: 0,
         version: 1,
-      }) as any,
-  );
+      } as any;
+    };
+
+  registry.registerReader('th', readTableCell(1));
 
   // table data cell
-  registry.registerReader(
-    'td',
-    (el, ctx) =>
-      ({
-        type: 'tablecell',
-        headerState: 0,
-        children: ctx.parseChildren(el),
-        direction: 'ltr',
-        format: '',
-        indent: 0,
-        version: 1,
-      }) as any,
-  );
+  registry.registerReader('td', readTableCell(0));
 }

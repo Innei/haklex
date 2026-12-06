@@ -143,10 +143,10 @@ export function createWhiteboardStore(
       const known = new Set(doc.elements.map((el) => el.id));
       return {
         ...doc,
-        elements: [
+        elements: orderByIndex([
           ...doc.elements.map((el) => taken.get(el.id) ?? el),
           ...accepted.filter((el) => !known.has(el.id)),
-        ],
+        ]),
       };
     };
     history.rewrite(rewrite);
@@ -201,7 +201,7 @@ export function createWhiteboardStore(
   };
 
   const restore = (doc: Doc) => {
-    const elements = sync ? supersede(state.elements, doc.elements) : doc.elements;
+    const elements = sync ? orderByIndex(supersede(state.elements, doc.elements)) : doc.elements;
     const alive = new Set(elements.filter((el) => !el.isDeleted).map((el) => el.id));
     set({
       elements,

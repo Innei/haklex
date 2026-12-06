@@ -3,8 +3,13 @@ import type { SerializedLexicalNode } from 'lexical';
 
 import { type LitexmlRegistryOptions, resolveLitexmlRegistry } from './litexml';
 import type { AgentToolConfig, AgentToolResult } from './protocol';
+import { applyOpsToBlocks } from './review-engine';
 import type { EditorSnapshot } from './snapshot';
 import type { AgentOperation } from './types';
+
+function getBlockId(node: SerializedLexicalNode): string | undefined {
+  return (node as any).$?.blockId as string | undefined;
+}
 
 function extractText(node: SerializedLexicalNode): string {
   const n = node as any;
@@ -21,29 +26,42 @@ type StagedBlock = { blockId: string; node: SerializedLexicalNode };
 // Ops are queued, not applied, so a search after an edit must overlay the
 // queue on the snapshot or the model sees its own edit as "not taken".
 function stagedBlocks(snapshot: EditorSnapshot, operations: AgentOperation[]): StagedBlock[] {
-  let blocks: StagedBlock[] = snapshot.blockIds.map((blockId) => ({
+  const initial = snapshot.blockIds.map((blockId) => ({
     blockId,
     node: snapshot.getBlock(blockId)!,
   }));
-  let inserted = 0;
+  return applyOpsToBlocks(initial, operations).map((block) => ({
+    blockId: block.displayId,
+    node: block.node,
+  }));
+}
+
+function hasStagedBlock(
+  snapshot: EditorSnapshot,
+  operations: AgentOperation[],
+  blockId: string,
+): boolean {
+  let exists = snapshot.getBlock(blockId) !== undefined;
+  if (operations.length === 0) return exists;
+
   for (const op of operations) {
-    if (op.op === 'replace') {
-      blocks = blocks.map((b) => (b.blockId === op.blockId ? { ...b, node: op.node } : b));
-    } else if (op.op === 'delete') {
-      blocks = blocks.filter((b) => b.blockId !== op.blockId);
-    } else {
-      const staged = { blockId: `staged-${++inserted}`, node: op.node };
-      if (op.position.type === 'root') {
-        blocks.splice(op.position.index ?? blocks.length, 0, staged);
-      } else {
-        const anchor = op.position.blockId;
-        const idx = blocks.findIndex((b) => b.blockId === anchor);
-        if (idx === -1) blocks.push(staged);
-        else blocks.splice(op.position.type === 'after' ? idx + 1 : idx, 0, staged);
+    if (op.op === 'delete') {
+      if (op.blockId === blockId) exists = false;
+    } else if (op.op === 'replace') {
+      if (!op.node?.type) continue;
+      if (op.blockId === blockId) {
+        if (exists && getBlockId(op.node) !== blockId) {
+          exists = false;
+        }
+      } else if (getBlockId(op.node) === blockId) {
+        return stagedBlocks(snapshot, operations).some((b) => b.blockId === blockId);
       }
+    } else if (op.op === 'insert' && op.node?.type && getBlockId(op.node) === blockId) {
+      return stagedBlocks(snapshot, operations).some((b) => b.blockId === blockId);
     }
   }
-  return blocks;
+
+  return exists;
 }
 
 export function createDocumentTools(
@@ -89,7 +107,10 @@ export function createDocumentTools(
           },
         };
       }
-      if (position.type !== 'root' && !snapshot.getBlock(position.blockId)) {
+      if (
+        position.type !== 'root' &&
+        (!position.blockId || !hasStagedBlock(snapshot, operations, position.blockId))
+      ) {
         return {
           ok: false,
           error: {
@@ -150,8 +171,7 @@ export function createDocumentTools(
           error: { error: 'invalid_xml', message: 'Missing or invalid "xml" parameter.' },
         };
       }
-      const existing = snapshot.getBlock(blockId);
-      if (!existing) {
+      if (!hasStagedBlock(snapshot, operations, blockId)) {
         return {
           ok: false,
           error: { error: 'block_not_found', blockId, message: `Block "${blockId}" not found.` },
@@ -200,7 +220,7 @@ export function createDocumentTools(
     },
     execute: async (params: unknown): Promise<AgentToolResult> => {
       const { blockId } = params as { blockId: string };
-      if (!snapshot.getBlock(blockId)) {
+      if (!hasStagedBlock(snapshot, operations, blockId)) {
         return {
           ok: false,
           error: { error: 'block_not_found', blockId, message: `Block "${blockId}" not found.` },

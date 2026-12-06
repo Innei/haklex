@@ -95,7 +95,9 @@ function serializeSiblings(nodes: SerializedLexicalNode[], ctx: WriterContext): 
   for (const node of nodes) {
     if (isTextRun(node)) {
       const n = node as any;
-      run.push({ text: n.text ?? '', format: n.format ?? 0 });
+      const text = n.text ?? '';
+      if (text === '') continue;
+      run.push({ text, format: n.format ?? 0 });
       continue;
     }
     flush();
@@ -148,14 +150,25 @@ function createWriterContext(registry: LitexmlRegistry): WriterContext {
 
 function serializeFallback(node: SerializedLexicalNode): XmlContent {
   const n = node as any;
-  const blockId = n.$?.blockId;
-  const { type, $: _meta, version: _v, ...rest } = n;
+  const { type, $: meta, version, ...rest } = n;
   const attrs: Record<string, string> = { type };
-  if (blockId) attrs.id = blockId;
+  if (meta?.blockId) attrs.id = meta.blockId;
 
-  const dataKeys = Object.keys(rest);
-  if (dataKeys.length > 0) {
-    attrs.data = JSON.stringify(rest);
+  const extraMeta =
+    meta && typeof meta === 'object' && !Array.isArray(meta)
+      ? Object.fromEntries(Object.entries(meta).filter(([k]) => k !== 'blockId'))
+      : undefined;
+
+  const payload: Record<string, unknown> = { ...rest };
+  if (extraMeta && Object.keys(extraMeta).length > 0) {
+    payload.$ = extraMeta;
+  }
+  if (version !== undefined && version !== 1) {
+    payload.version = version;
+  }
+
+  if (Object.keys(payload).length > 0) {
+    attrs.data = JSON.stringify(payload);
   }
 
   return { tag: 'node', attrs, selfClosing: true };

@@ -6,6 +6,7 @@ import {
   applyOpsToSnapshot,
   createReviewBatch,
   detectConflicts,
+  resolveReviewEntry,
 } from '../src/review-engine';
 import type { AgentOperation } from '../src/types';
 
@@ -112,6 +113,58 @@ describe('applyOpsToSnapshot', () => {
     expect(children[0].children[0].text).toBe('Replaced');
     expect(children[1].children[0].text).toBe('Trailing');
     expect(children[0].$?.blockId).toBe('b1');
+  });
+
+  it('preserves FIFO order for multi-node inserts before a block (B20)', () => {
+    const doc = makeDoc([
+      makeParagraph('B1', 'b1'),
+      makeParagraph('B2', 'b2'),
+      makeParagraph('B3', 'b3'),
+    ]);
+    const ops: AgentOperation[] = [
+      {
+        op: 'insert',
+        position: { type: 'before', blockId: 'b2' },
+        node: makeParagraph('X', 'x') as any,
+      },
+      {
+        op: 'insert',
+        position: { type: 'before', blockId: 'b2' },
+        node: makeParagraph('Y', 'y') as any,
+      },
+      {
+        op: 'insert',
+        position: { type: 'before', blockId: 'b2' },
+        node: makeParagraph('Z', 'z') as any,
+      },
+    ];
+    const result = applyOpsToSnapshot(doc, ops);
+    const texts = (result.root as any).children.map((c: any) => c.children[0].text);
+    expect(texts).toEqual(['B1', 'X', 'Y', 'Z', 'B2', 'B3']);
+  });
+
+  it('preserves FIFO order for multi-node inserts at root index 0 (B21)', () => {
+    const doc = makeDoc([makeParagraph('B1', 'b1')]);
+    const ops: AgentOperation[] = [
+      {
+        op: 'insert',
+        position: { type: 'root', index: 0 },
+        node: makeParagraph('First', 'n1') as any,
+      },
+      {
+        op: 'insert',
+        position: { type: 'root', index: 0 },
+        node: makeParagraph('Second', 'n2') as any,
+      },
+      {
+        op: 'insert',
+        position: { type: 'root', index: 0 },
+        node: makeParagraph('Third', 'n3') as any,
+      },
+    ];
+    const result = applyOpsToSnapshot(doc, ops);
+    const texts = (result.root as any).children.map((c: any) => c.children[0].text);
+    expect(texts).toEqual(['First', 'Second', 'Third', 'B1']);
   });
 });
 
@@ -385,6 +438,66 @@ describe('acceptAndRebaseBatch', () => {
     expect(result.documentRevision).toBe(1);
     expect(rebased.status).toBe('conflicted');
     expect(rebased.baseRevision).toBe(0);
+  });
+
+  it('preserves write-write conflict when accepted batch modifies the same block (B22)', () => {
+    const first = createReviewBatch(
+      [{ op: 'replace', blockId: 'b1', node: makeParagraph('Edit 1', 'b1') as any }],
+      base,
+      0,
+    );
+    const second = createReviewBatch(
+      [{ op: 'replace', blockId: 'b1', node: makeParagraph('Edit 2', 'b1') as any }],
+      base,
+      0,
+    );
+    const originalFp = second.entries[0]!.originalFingerprint;
+
+    const conflicted = detectConflicts({ documentRevision: 0, batches: [first, second] });
+    const afterAccept = acceptAndRebaseBatch(conflicted, first.id);
+    const sibling = afterAccept.batches.find((b) => b.id === second.id)!;
+
+    expect(sibling.status).toBe('conflicted');
+    expect(sibling.baseRevision).toBe(0);
+    expect(sibling.entries[0]!.status).toBe('conflicted');
+    expect(sibling.entries[0]!.originalFingerprint).toBe(originalFp);
+  });
+
+  it('excludes rejected entries from previewSnapshot and sibling rebase base (B23)', () => {
+    const first = createReviewBatch(
+      [
+        { op: 'replace', blockId: 'b1', node: makeParagraph('B1-new', 'b1') as any },
+        { op: 'delete', blockId: 'b2' },
+      ],
+      base,
+      0,
+    );
+    const second = createReviewBatch(
+      [{ op: 'replace', blockId: 'b2', node: makeParagraph('B2-edited', 'b2') as any }],
+      base,
+      0,
+    );
+
+    let state = resolveReviewEntry(
+      { documentRevision: 0, batches: [first, second] },
+      first.id,
+      first.entries[1]!.id,
+      'rejected',
+    );
+    const textsAfterReject = (state.batches[0]!.previewSnapshot.root as any).children.map(
+      (c: any) => c.children[0].text,
+    );
+    expect(textsAfterReject).toEqual(['B1-new', 'World']);
+
+    state = acceptAndRebaseBatch(state, first.id);
+    const accepted = state.batches.find((b) => b.id === first.id)!;
+    const sibling = state.batches.find((b) => b.id === second.id)!;
+
+    expect(
+      (accepted.previewSnapshot.root as any).children.map((c: any) => c.children[0].text),
+    ).toEqual(['B1-new', 'World']);
+    expect(sibling.status).toBe('pending');
+    expect(sibling.baseRevision).toBe(1);
   });
 });
 

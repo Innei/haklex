@@ -36,6 +36,9 @@ interface PointerLike {
   shiftKey?: boolean;
 }
 const WHEEL_ZOOM_FACTOR = 0.01;
+const EDITING_CARD_PROPS = { className: richtextCss.editingCard };
+const ERASING_PROPS = { opacity: 0.25 };
+const PENDING_IMAGE_PROPS = { opacity: 0.5 };
 
 export interface WhiteboardCanvasProps {
   children?: ReactNode;
@@ -88,9 +91,9 @@ export const WhiteboardCanvas: FC<WhiteboardCanvasProps> = ({
   );
   const elementProps = useCallback(
     (el: ExcalidrawElement) => {
-      if (el.id === editingRichTextId) return { className: richtextCss.editingCard };
-      if (erasingIds.has(el.id)) return { opacity: 0.25 };
-      if (el.type === 'image' && el.status === 'pending') return { opacity: 0.5 };
+      if (el.id === editingRichTextId) return EDITING_CARD_PROPS;
+      if (erasingIds.has(el.id)) return ERASING_PROPS;
+      if (el.type === 'image' && el.status === 'pending') return PENDING_IMAGE_PROPS;
       return undefined;
     },
     [erasingIds, editingRichTextId],

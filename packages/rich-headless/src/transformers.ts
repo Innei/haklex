@@ -37,10 +37,58 @@ function fence(content: string): string {
   return '`'.repeat(Math.max(3, max + 1));
 }
 
+const INLINE_SERIALIZED_TYPES = new Set([
+  'text',
+  'linebreak',
+  'tab',
+  'link',
+  'autolink',
+  'spoiler',
+  'ruby',
+  'mention',
+  'tag',
+  'comment',
+  'footnote',
+  'katex-inline',
+  'code-highlight',
+]);
+
+function isInlineSerializedNode(node: Record<string, unknown>): boolean {
+  const type = node.type;
+  return typeof type === 'string' && INLINE_SERIALIZED_TYPES.has(type);
+}
+
 function walkText(node: Record<string, unknown>): string {
+  const type = node.type;
+  if (type === 'linebreak') return '\n';
+  if (type === 'tab') return '\t';
   const children = node.children as Record<string, unknown>[] | undefined;
-  if (!children) return (node.text as string) ?? '';
-  return children.map(walkText).join('\n');
+  if (!children) {
+    if (typeof node.text === 'string') return node.text;
+    if ((type === 'banner' || type === 'alert-quote' || type === 'nested-doc') && node.content) {
+      return stateText(node.content);
+    }
+    if (type === 'grid-container' && Array.isArray(node.cells)) {
+      return node.cells.map((cell) => stateText(cell)).join('\n');
+    }
+    if (type === 'steps' && Array.isArray(node.steps)) {
+      return (node.steps as Array<{ title?: string; content?: unknown }>)
+        .map((step) => [step.title, stateText(step.content)].filter(Boolean).join('\n'))
+        .join('\n');
+    }
+    return '';
+  }
+  let out = '';
+  for (let i = 0; i < children.length; i++) {
+    if (
+      i > 0 &&
+      (!isInlineSerializedNode(children[i - 1]) || !isInlineSerializedNode(children[i]))
+    ) {
+      out += '\n';
+    }
+    out += walkText(children[i]);
+  }
+  return out;
 }
 
 function stateText(state: unknown): string {
@@ -220,6 +268,67 @@ export const KATEX_BLOCK_TRANSFORMER: TextMatchTransformer = {
   replace: NOOP as any,
   trigger: '$',
   type: 'text-match',
+};
+
+export const KATEX_BLOCK_ELEMENT_TRANSFORMER: ElementTransformer = {
+  dependencies: [],
+  export: (node) => {
+    if (node.getType() !== 'katex-block') return null;
+    const eq = (node as any).__equation ?? '';
+    return `$$\n${eq}\n$$`;
+  },
+  regExp: NEVER,
+  replace: NOOP,
+  type: 'element',
+};
+
+export const RICH_QUOTE_BLOCK_TRANSFORMER: ElementTransformer = {
+  dependencies: [],
+  export: (node, exportChildren) => {
+    if (node.getType() !== 'rich-quote') return null;
+    const body = exportChildren(node as any);
+    const lines = body.split('\n').map((line) => `> ${line}`);
+    const attribution = ((node as any).__attribution as string | null | undefined)?.trim();
+    if (attribution) {
+      const footer = attribution.startsWith('—') ? attribution : `— ${attribution}`;
+      lines.push(`> ${footer}`);
+    }
+    return lines.join('\n');
+  },
+  regExp: NEVER,
+  replace: NOOP,
+  type: 'element',
+};
+
+export const FILE_BLOCK_TRANSFORMER: ElementTransformer = {
+  dependencies: [],
+  export: (node) => {
+    if (node.getType() !== 'file') return null;
+    const j = node.exportJSON() as any;
+    const label = j.name || j.src || 'attachment';
+    return j.src ? `[${label}](${j.src})` : label;
+  },
+  regExp: NEVER,
+  replace: NOOP,
+  type: 'element',
+};
+
+export const DYNAMIC_BLOCK_TRANSFORMER: ElementTransformer = {
+  dependencies: [],
+  export: (node) => {
+    if (node.getType() !== 'dynamic') return null;
+    const j = node.exportJSON() as any;
+    const attrs = [`url="${qA(String(j.url ?? ''))}"`];
+    if (j.initialHeight != null) attrs.push(`initial-height=${j.initialHeight}`);
+    const hasProps = j.props && typeof j.props === 'object' && Object.keys(j.props).length > 0;
+    if (!hasProps) {
+      return `<dynamic ${attrs.join(' ')} />`;
+    }
+    return `<dynamic ${attrs.join(' ')}>\n${JSON.stringify(j.props)}\n</dynamic>`;
+  },
+  regExp: NEVER,
+  replace: NOOP,
+  type: 'element',
 };
 
 export const IMAGE_BLOCK_TRANSFORMER: ElementTransformer = {
@@ -538,9 +647,13 @@ export const allHeadlessTransformers = [
   CONTAINER_TRANSFORMER,
   GIT_ALERT_TRANSFORMER,
   CHECK_LIST,
+  RICH_QUOTE_BLOCK_TRANSFORMER,
+  KATEX_BLOCK_ELEMENT_TRANSFORMER,
   KATEX_BLOCK_TRANSFORMER,
   IMAGE_BLOCK_TRANSFORMER,
   VIDEO_BLOCK_TRANSFORMER,
+  FILE_BLOCK_TRANSFORMER,
+  DYNAMIC_BLOCK_TRANSFORMER,
   CODE_BLOCK_NODE_TRANSFORMER,
   LEGACY_CODE_NODE_TRANSFORMER,
   LINK_CARD_BLOCK_TRANSFORMER,
