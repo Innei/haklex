@@ -1,11 +1,13 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import {
   $addUpdateTag,
+  $getNodeByKey,
   $getRoot,
   $getState,
   $setState,
   type EditorState,
   type LexicalNode,
+  type NodeKey,
 } from 'lexical';
 import { nanoid } from 'nanoid';
 import { useEffect } from 'react';
@@ -114,6 +116,19 @@ function normalizeRootBlockIds(
   );
 }
 
+function $touchesRootChildren(
+  dirtyElements: Map<NodeKey, boolean>,
+  dirtyLeaves: Set<NodeKey>,
+): boolean {
+  for (const [key, intentional] of dirtyElements) {
+    if (intentional && $getNodeByKey(key)?.getParent()?.getKey() === 'root') return true;
+  }
+  for (const key of dirtyLeaves) {
+    if ($getNodeByKey(key)?.getParent()?.getKey() === 'root') return true;
+  }
+  return false;
+}
+
 function syncBlockIdAttributes(editor: ReturnType<typeof useLexicalComposerContext>[0]) {
   editor.getEditorState().read(() => {
     for (const child of $getRoot().getChildren()) {
@@ -138,21 +153,20 @@ export function BlockIdPlugin() {
     }
     syncBlockIdAttributes(editor);
 
-    return editor.registerUpdateListener(({ tags, editorState, prevEditorState }) => {
-      if (tags.has(NORMALIZATION_TAG)) {
-        syncBlockIdAttributes(editor);
-        return;
-      }
+    return editor.registerUpdateListener(
+      ({ dirtyElements, dirtyLeaves, editorState, prevEditorState }) => {
+        const touched =
+          editorState.read($getRoot) !== prevEditorState.read($getRoot) ||
+          editorState.read(() => $touchesRootChildren(dirtyElements, dirtyLeaves));
+        if (!touched) return;
 
-      const children = collectRootChildren(editorState);
-      if (!hasDuplicateOrMissingId(children)) {
+        if (hasDuplicateOrMissingId(collectRootChildren(editorState))) {
+          normalizeRootBlockIds(editor, buildPreviousIdIndex(prevEditorState));
+          return;
+        }
         syncBlockIdAttributes(editor);
-        return;
-      }
-
-      const previousIdIndex = buildPreviousIdIndex(prevEditorState);
-      normalizeRootBlockIds(editor, previousIdIndex);
-    });
+      },
+    );
   }, [editor]);
 
   return null;
