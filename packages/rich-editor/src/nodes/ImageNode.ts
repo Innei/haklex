@@ -7,15 +7,14 @@ import type {
   Spread,
 } from 'lexical';
 import { $insertNodes, DecoratorNode } from 'lexical';
-import { ImageIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
-import { createElement } from 'react';
 
 import { createRendererDecoration } from '../components/renderer-decoration';
 import { ImageRenderer } from '../components/renderers/ImageRenderer';
 import { OPEN_IMAGE_UPLOAD_DIALOG_COMMAND } from '../plugins/image-upload-command';
 import { IMAGE_NODE_KEY } from '../types/renderer-keys';
 import type { CommandItemConfig } from '../types/slash-menu';
+import { imageCommandIcon } from '../utils/command-icons';
 import {
   imageDisplayFieldsFromSize,
   type ImageDisplaySize,
@@ -140,7 +139,7 @@ export class ImageNode extends DecoratorNode<ReactElement> {
   static commandItems: CommandItemConfig[] = [
     {
       title: 'Image',
-      icon: createElement(ImageIcon, { size: 20 }),
+      icon: imageCommandIcon,
       description: 'Upload or embed an image',
       keywords: ['image', 'picture', 'photo'],
       section: 'MEDIA',

@@ -7,9 +7,7 @@ import type {
   Spread,
 } from 'lexical';
 import { DecoratorNode } from 'lexical';
-import { Paperclip } from 'lucide-react';
 import type { ReactElement } from 'react';
-import { createElement } from 'react';
 
 import { createRendererDecoration } from '../components/renderer-decoration';
 import { FileRenderer } from '../components/renderers/FileRenderer';
@@ -17,6 +15,7 @@ import { OPEN_FILE_PICKER_COMMAND } from '../plugins/file-upload-command';
 import { markInlineDraggable } from '../plugins/inline-dnd-shared';
 import { FILE_NODE_KEY } from '../types/renderer-keys';
 import type { CommandItemConfig } from '../types/slash-menu';
+import { paperclipCommandIcon } from '../utils/command-icons';
 
 export type FileDisplay = 'block' | 'inline';
 
@@ -59,7 +58,7 @@ export class FileNode extends DecoratorNode<ReactElement> {
   static commandItems: CommandItemConfig[] = [
     {
       title: 'File',
-      icon: createElement(Paperclip, { size: 20 }),
+      icon: paperclipCommandIcon,
       description: 'Attach a file',
       keywords: ['file', 'attachment', 'upload', 'wenjian', 'fujian'],
       section: 'MEDIA',

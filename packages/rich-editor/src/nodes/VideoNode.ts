@@ -7,14 +7,13 @@ import type {
   Spread,
 } from 'lexical';
 import { $insertNodes, DecoratorNode } from 'lexical';
-import { Video } from 'lucide-react';
 import type { ReactElement } from 'react';
-import { createElement } from 'react';
 
 import { createRendererDecoration } from '../components/renderer-decoration';
 import { VideoRenderer } from '../components/renderers/VideoRenderer';
 import { VIDEO_NODE_KEY } from '../types/renderer-keys';
 import type { CommandItemConfig } from '../types/slash-menu';
+import { videoCommandIcon } from '../utils/command-icons';
 
 export type SerializedVideoNode = Spread<
   {
@@ -42,7 +41,7 @@ export class VideoNode extends DecoratorNode<ReactElement> {
   static commandItems: CommandItemConfig[] = [
     {
       title: 'Video',
-      icon: createElement(Video, { size: 20 }),
+      icon: videoCommandIcon,
       description: 'Embed a video',
       keywords: ['video', 'media', 'mp4'],
       section: 'MEDIA',

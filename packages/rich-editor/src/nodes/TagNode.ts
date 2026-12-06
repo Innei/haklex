@@ -10,11 +10,10 @@ import type {
   SerializedTextNode,
 } from 'lexical';
 import { $insertNodes, TextNode } from 'lexical';
-import { Tag } from 'lucide-react';
-import { createElement } from 'react';
 
 import { semanticClassNames, sharedStyles } from '../styles/shared.css';
 import type { CommandItemConfig } from '../types/slash-menu';
+import { tagCommandIcon } from '../utils/command-icons';
 import { getTagBgColor } from '../utils/tag-color';
 
 const tagClassName = `${semanticClassNames.tag} ${sharedStyles.tag}`;
@@ -27,7 +26,7 @@ export class TagNode extends TextNode {
   static commandItems: CommandItemConfig[] = [
     {
       title: 'Tag',
-      icon: createElement(Tag, { size: 20 }),
+      icon: tagCommandIcon,
       description: 'Insert a tag',
       keywords: ['tag', 'label', 'badge'],
       section: 'INLINE',

@@ -7,13 +7,12 @@ import type {
   Spread,
 } from 'lexical';
 import { $insertNodes, DecoratorNode } from 'lexical';
-import { Code } from 'lucide-react';
 import type { ReactElement } from 'react';
-import { createElement } from 'react';
 
 import { createRendererDecoration } from '../components/renderer-decoration';
 import { CODE_BLOCK_NODE_KEY } from '../types/renderer-keys';
 import type { CommandItemConfig } from '../types/slash-menu';
+import { codeCommandIcon } from '../utils/command-icons';
 
 export type SerializedCodeBlockNode = Spread<
   {
@@ -30,7 +29,7 @@ export class CodeBlockNode extends DecoratorNode<ReactElement> {
   static commandItems: CommandItemConfig[] = [
     {
       title: 'Code Block',
-      icon: createElement(Code, { size: 20 }),
+      icon: codeCommandIcon,
       description: 'Syntax-highlighted code',
       keywords: ['code', 'snippet', 'codeblock'],
       section: 'MEDIA',

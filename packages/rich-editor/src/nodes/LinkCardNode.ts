@@ -7,14 +7,13 @@ import type {
   Spread,
 } from 'lexical';
 import { $insertNodes, DecoratorNode } from 'lexical';
-import { Link } from 'lucide-react';
 import type { ReactElement } from 'react';
-import { createElement } from 'react';
 
 import { createRendererDecoration } from '../components/renderer-decoration';
 import { LinkCardRenderer } from '../components/renderers/LinkCardRenderer';
 import { LINK_CARD_NODE_KEY } from '../types/renderer-keys';
 import type { CommandItemConfig } from '../types/slash-menu';
+import { linkCommandIcon } from '../utils/command-icons';
 
 export type SerializedLinkCardNode = Spread<
   {
@@ -51,7 +50,7 @@ export class LinkCardNode extends DecoratorNode<ReactElement> {
   static commandItems: CommandItemConfig[] = [
     {
       title: 'Link Card',
-      icon: createElement(Link, { size: 20 }),
+      icon: linkCommandIcon,
       description: 'Link preview card',
       keywords: ['link', 'card', 'bookmark', 'embed'],
       section: 'MEDIA',

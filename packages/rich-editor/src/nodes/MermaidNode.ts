@@ -7,14 +7,13 @@ import type {
   Spread,
 } from 'lexical';
 import { $getNodeByKey, $insertNodes, DecoratorNode } from 'lexical';
-import { Workflow } from 'lucide-react';
 import type { ReactElement } from 'react';
-import { createElement } from 'react';
 
 import { createRendererDecoration } from '../components/renderer-decoration';
 import { MermaidRenderer } from '../components/renderers/MermaidRenderer';
 import { MERMAID_NODE_KEY } from '../types/renderer-keys';
 import type { CommandItemConfig } from '../types/slash-menu';
+import { workflowCommandIcon } from '../utils/command-icons';
 
 export type SerializedMermaidNode = Spread<
   {
@@ -29,7 +28,7 @@ export class MermaidNode extends DecoratorNode<ReactElement> {
   static commandItems: CommandItemConfig[] = [
     {
       title: 'Mermaid Diagram',
-      icon: createElement(Workflow, { size: 20 }),
+      icon: workflowCommandIcon,
       description: 'Flowchart, sequence diagram',
       keywords: ['mermaid', 'diagram', 'chart', 'flowchart'],
       section: 'MEDIA',
