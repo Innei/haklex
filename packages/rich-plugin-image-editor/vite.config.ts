@@ -1,4 +1,4 @@
-import { createViteConfig } from '../vite.shared';
+import { createViteConfig } from '../../vite.shared';
 
 const config = await createViteConfig();
 

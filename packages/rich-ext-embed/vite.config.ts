@@ -1,4 +1,4 @@
-import { createViteConfig } from '../vite.shared'
+import { createViteConfig } from '../../vite.shared';
 
 export default createViteConfig({
   vanillaExtract: true,
@@ -6,4 +6,4 @@ export default createViteConfig({
     index: 'src/index.ts',
     static: 'src/static.ts',
   },
-})
+});
