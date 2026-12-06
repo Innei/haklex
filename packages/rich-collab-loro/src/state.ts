@@ -61,6 +61,10 @@ function $isTextLike(props: Props): boolean {
   return typeof props.format === 'number' && typeof props.detail === 'number' && 'mode' in props;
 }
 
+export function primaryRootOnly(roots: LoroTreeNode[]): boolean {
+  return roots.length > 0 && roots.slice(1).every((root) => (root.children()?.length ?? 0) === 0);
+}
+
 export type BindingState = ReturnType<typeof createBindingState>;
 
 export function createBindingState(tree: LoroTree) {

@@ -9,7 +9,7 @@ import {
 } from 'lexical';
 import type { LoroDoc, LoroTreeNode, TreeID } from 'loro-crdt';
 
-import { $depthOfLexical, type BindingState } from './state';
+import { $depthOfLexical, type BindingState, primaryRootOnly } from './state';
 
 interface PrevNodeMeta {
   next: NodeKey | null;
@@ -48,12 +48,18 @@ export function createPusher(
   ) => {
     let index = 0;
     for (const child of parent.getChildren()) {
-      const created = tree.createNode(parentId, index);
       const childKey = child.getKey();
-      link(childKey, created.id);
-      createdSubtrees.add(childKey);
-      writeNode(child, created, true);
-      if ($isElementNode(child)) createSubtreeChildren(child, created.id, createdSubtrees);
+      const existing = keyToId.get(childKey);
+      if (alive(existing)) {
+        tree.move(existing, parentId, index);
+        writeNode(child, tree.getNodeByID(existing)!);
+      } else {
+        const created = tree.createNode(parentId, index);
+        link(childKey, created.id);
+        createdSubtrees.add(childKey);
+        writeNode(child, created, true);
+        if ($isElementNode(child)) createSubtreeChildren(child, created.id, createdSubtrees);
+      }
       index += 1;
     }
   };
@@ -132,7 +138,7 @@ export function createPusher(
       rootId = tree.createNode().id;
     }
     link('root', rootId);
-    const visited = new Set<TreeID>([rootId]);
+    const visited = new Set<TreeID>(roots.map((root) => root.id).concat(rootId));
     const rootNode = $getRoot();
     writeNode(rootNode, tree.getNodeByID(rootId)!);
     const allRootChildren = roots.length > 1 ? roots.flatMap((r) => r.children() ?? []) : undefined;
@@ -181,15 +187,10 @@ export function createPusher(
         anchor = sibling.id;
         liveLoroOrder.push(sibling.id);
       } else {
-        const siblingKey = idToKey.get(sibling.id);
-        if (siblingKey === undefined || $getNodeByKey(siblingKey) === null) {
-          // Removed from Lexical entirely; delete immediately so surviving siblings don't shift.
-          deleteLoroSubtree(sibling);
-        } else {
-          // Still exists in Lexical (moved to another parent); leave for that parent to move.
-          staleCandidates.push(sibling);
-          liveLoroOrder.push(sibling.id);
-        }
+        // Deleted only after every dirty parent is synced, so descendants that moved
+        // into a new block keep their Loro ids (and concurrent remote edits to them).
+        staleCandidates.push(sibling);
+        liveLoroOrder.push(sibling.id);
       }
     }
 
@@ -232,7 +233,7 @@ export function createPusher(
     prevEditorState: EditorState,
   ) => {
     const roots = tree.roots();
-    if (!s.initialized || roots.length !== 1 || !alive(keyToId.get('root'))) {
+    if (!s.initialized || !primaryRootOnly(roots) || !alive(keyToId.get('root'))) {
       pushFull();
       return;
     }

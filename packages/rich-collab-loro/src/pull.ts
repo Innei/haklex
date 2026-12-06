@@ -15,6 +15,7 @@ import {
   type BindingState,
   COLLAB_TAG,
   nodeProps,
+  primaryRootOnly,
   type PullAudit,
   sameValue,
   storedProps,
@@ -86,7 +87,7 @@ export function createPuller(s: BindingState, editor: LexicalEditor) {
     const rootTreeNode = roots[0];
     if (
       !s.initialized ||
-      roots.length !== 1 ||
+      !primaryRootOnly(roots) ||
       !rootTreeNode ||
       keyToId.get('root') !== rootTreeNode.id
     ) {
