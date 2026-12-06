@@ -61,8 +61,10 @@ function sliceRuns(runs: Json[], start: number, end: number): Json[] {
 }
 
 function typingSpan(item: Item) {
-  const before = textOf(item.old);
-  const after = textOf(item.next);
+  const before = Array.from(textOf(item.old));
+  const after = Array.from(textOf(item.next));
+  const cpOffsets = [0];
+  for (const char of after) cpOffsets.push(cpOffsets.at(-1)! + char.length);
   const limit = Math.min(before.length, after.length);
   let prefix = 0;
   while (prefix < limit && before[prefix] === after[prefix]) prefix++;
@@ -73,7 +75,14 @@ function typingSpan(item: Item) {
   ) {
     suffix++;
   }
-  return { after, prefix, suffix, middle: after.length - prefix - suffix };
+  return {
+    afterLength: cpOffsets[after.length]!,
+    cpOffsets,
+    middle: after.length - prefix - suffix,
+    prefix,
+    suffix,
+    suffixStart: cpOffsets[after.length - suffix]!,
+  };
 }
 
 function pairGap(dels: Json[], adds: Json[]): Item[] {
@@ -138,7 +147,7 @@ export function planFrames(base: Json, target: Json): Frame[] {
       };
       const span = typingSpan(item);
       if (!isFlat(item.old) || !isFlat(item.next) || span.middle === 0) {
-        place(item.next, item.old ? span.prefix : 0, true);
+        place(item.next, item.old ? span.cpOffsets[span.prefix]! : 0, true);
         return;
       }
       const runs = item.next.children ?? [];
@@ -146,23 +155,30 @@ export function planFrames(base: Json, target: Json): Frame[] {
       const chunk = Math.ceil(span.middle / count);
       let first = true;
       for (let revealed = chunk; revealed < span.middle; revealed += chunk) {
-        const cut = span.prefix + revealed;
+        const cutOffset = span.cpOffsets[span.prefix + revealed]!;
         place(
           {
             ...item.next,
             children: [
-              ...sliceRuns(runs, 0, cut),
-              ...sliceRuns(runs, span.after.length - span.suffix, span.after.length),
+              ...sliceRuns(runs, 0, cutOffset),
+              ...sliceRuns(runs, span.suffixStart, span.afterLength),
             ],
           },
-          cut,
+          cutOffset,
           first,
         );
         first = false;
       }
-      place(item.next, span.prefix + span.middle, first);
+      place(item.next, span.cpOffsets[span.prefix + span.middle]!, first);
     });
   });
+  if (frames.length === 0) {
+    const { children: _bc, ...baseProps } = base;
+    const { children: _tc, ...targetProps } = target;
+    if (stable(baseProps) !== stable(targetProps)) {
+      push(null);
+    }
+  }
   return frames;
 }
 

@@ -22,10 +22,12 @@ export type Json = SerializedLexicalNode & {
 
 export type Frontiers = ReturnType<LoroDoc['frontiers']>;
 
+export const LOCAL_KEYS = ['textFormat', 'textStyle'] as const;
 const DERIVED_KEYS: Record<string, string[]> = { listitem: ['value'] };
 
 function withoutDerived(json: Json): Record<string, unknown> {
   const { children: _children, text: _text, ...rest } = json;
+  for (const key of LOCAL_KEYS) delete (rest as Record<string, unknown>)[key];
   for (const key of DERIVED_KEYS[json.type] ?? []) delete (rest as Record<string, unknown>)[key];
   return rest;
 }
@@ -40,22 +42,54 @@ function $serialize(node: LexicalNode): Json {
   return json;
 }
 
-// ponytail: O(n·m) LCS per element; fine for article-sized blocks, switch to Myers if docs grow huge
 export function lcs(a: string[], b: string[]): Array<[number, number]> {
-  const table = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
-  for (let i = a.length - 1; i >= 0; i--) {
-    for (let j = b.length - 1; j >= 0; j--) {
-      table[i][j] =
-        a[i] === b[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
+  const aLen = a.length;
+  const bLen = b.length;
+  const minLen = Math.min(aLen, bLen);
+
+  let prefix = 0;
+  while (prefix < minLen && a[prefix] === b[prefix]) prefix++;
+
+  let suffix = 0;
+  const maxSuffix = minLen - prefix;
+  while (suffix < maxSuffix && a[aLen - 1 - suffix] === b[bLen - 1 - suffix]) suffix++;
+
+  const pairs: Array<[number, number]> = [];
+  for (let k = 0; k < prefix; k++) pairs.push([k, k]);
+
+  const m = aLen - prefix - suffix;
+  const n = bLen - prefix - suffix;
+  if (m > 0 && n > 0) {
+    const cols = n + 1;
+    const table = new Int32Array((m + 1) * cols);
+    for (let i = m - 1; i >= 0; i--) {
+      const ai = a[prefix + i];
+      const row = i * cols;
+      const nextRow = (i + 1) * cols;
+      for (let j = n - 1; j >= 0; j--) {
+        table[row + j] =
+          ai === b[prefix + j]
+            ? table[nextRow + j + 1] + 1
+            : Math.max(table[nextRow + j], table[row + j + 1]);
+      }
+    }
+    let i = 0;
+    let j = 0;
+    while (i < m && j < n) {
+      if (a[prefix + i] === b[prefix + j]) {
+        pairs.push([prefix + i, prefix + j]);
+        i++;
+        j++;
+      } else if (table[(i + 1) * cols + j] >= table[i * cols + j + 1]) {
+        i++;
+      } else {
+        j++;
+      }
     }
   }
-  const pairs: Array<[number, number]> = [];
-  let i = 0;
-  let j = 0;
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) pairs.push([i++, j++]);
-    else if (table[i + 1][j] >= table[i][j + 1]) i++;
-    else j++;
+
+  for (let k = 0; k < suffix; k++) {
+    pairs.push([aLen - suffix + k, bLen - suffix + k]);
   }
   return pairs;
 }
@@ -100,10 +134,21 @@ export function pairable(current: Json, target: Json): boolean {
   return a === undefined || b === undefined || a === b;
 }
 
-function $reconcileChildren(parent: ElementNode, targets: Json[]): void {
-  const current = parent.getChildren();
-  const currentJson = current.map($serialize);
-  const pairs = lcs(currentJson.map(stable), targets.map(stable));
+function $reconcileChildren(
+  parent: ElementNode,
+  targets: Json[],
+  precomputed?: {
+    current: LexicalNode[];
+    currentJson: Json[];
+    currentStable: string[];
+    targetStable: string[];
+  },
+): void {
+  const current = precomputed?.current ?? parent.getChildren();
+  const currentJson = precomputed?.currentJson ?? current.map($serialize);
+  const currentStable = precomputed?.currentStable ?? currentJson.map(stable);
+  const targetStable = precomputed?.targetStable ?? targets.map(stable);
+  const pairs = lcs(currentStable, targetStable);
   const result: LexicalNode[] = [];
   let ci = 0;
   let tj = 0;
@@ -134,27 +179,56 @@ function $reconcileChildren(parent: ElementNode, targets: Json[]): void {
   for (const node of parent.getChildren()) {
     if (!kept.has(node.getKey())) node.remove(true);
   }
-  result.forEach((node, index) => {
-    const at = parent.getChildAtIndex(index);
-    if (at && at.is(node)) return;
-    if (index === 0) {
+  let prevNode: LexicalNode | null = null;
+  let cursor: LexicalNode | null = parent.getFirstChild();
+  for (const node of result) {
+    if (cursor && cursor.is(node)) {
+      prevNode = node;
+      cursor = node.getNextSibling();
+      continue;
+    }
+    if (prevNode) {
+      prevNode.insertAfter(node);
+    } else {
       const first = parent.getFirstChild();
       if (first) first.insertBefore(node);
       else parent.append(node);
-    } else {
-      result[index - 1].insertAfter(node);
     }
-  });
+    prevNode = node;
+    cursor = node.getNextSibling();
+  }
 }
 
 export function $reconcileRoot(target: SerializedEditorState['root']): void {
   const root = $getRoot();
   const targetJson = target as unknown as Json;
-  if (shallow($serialize(root)) !== shallow(targetJson)) root.updateFromJSON(target);
-  const normalized = (targetJson.children ?? []).map((child) =>
-    $serialize($parseSerializedNode(child)),
-  );
-  $reconcileChildren(root, normalized);
+  if (shallow(root.getLatest().exportJSON() as Json) !== shallow(targetJson)) {
+    root.updateFromJSON(target);
+  }
+  const current = root.getChildren();
+  const currentJson = current.map($serialize);
+  const currentStable = currentJson.map(stable);
+  const currentStableSet = new Set(currentStable);
+  const rawTargets = targetJson.children ?? [];
+  const normalized: Json[] = [];
+  const targetStable: string[] = [];
+  for (const child of rawTargets) {
+    const rawKey = stable(child);
+    if (currentStableSet.has(rawKey)) {
+      normalized.push(child);
+      targetStable.push(rawKey);
+    } else {
+      const norm = $serialize($parseSerializedNode(child));
+      normalized.push(norm);
+      targetStable.push(stable(norm));
+    }
+  }
+  $reconcileChildren(root, normalized, {
+    current,
+    currentJson,
+    currentStable,
+    targetStable,
+  });
 }
 
 export function editAtVersion(
