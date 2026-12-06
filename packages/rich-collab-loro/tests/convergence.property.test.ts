@@ -276,6 +276,78 @@ describe('rich-collab-loro convergence properties', () => {
       { numRuns: 20 },
     );
   }, 30_000);
+
+  it('keeps concurrent typing inside a block another peer restructures', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom<'heading' | 'quote'>('heading', 'quote'),
+        fc.nat(),
+        charArb,
+        (shape, pick, char) => {
+          const a = seeded();
+          const b = createPeer(2, a);
+          const index = pick % 2;
+          a.editor.update(
+            () => {
+              const block = $getRoot().getChildAtIndex(index) as ElementNode;
+              const wrapper = $parseSerializedNode({
+                children: [],
+                direction: null,
+                format: '',
+                indent: 0,
+                ...(shape === 'heading' ? { tag: 'h2' } : {}),
+                type: shape,
+                version: 1,
+              } as never) as ElementNode;
+              wrapper.append(...block.getChildren());
+              block.replace(wrapper);
+            },
+            { discrete: true },
+          );
+          b.editor.update(
+            () => {
+              const block = $getRoot().getChildAtIndex(index) as ElementNode;
+              $firstText(block)!.spliceText(0, 0, `${char}!`);
+            },
+            { discrete: true },
+          );
+          settle([a, b]);
+          expect(rootJSON(b)).toEqual(rootJSON(a));
+          expect(blockTexts(a)[index]).toContain(`${char}!`);
+          expect(JSON.stringify(rootJSON(a))).toContain(`"type":"${shape}"`);
+        },
+      ),
+      { numRuns: 20 },
+    );
+  }, 30_000);
+
+  it('keeps edits made while a concurrent-init merge is still in flight', () => {
+    fc.assert(
+      fc.property(textArb, textArb, textArb, textArb, (a1, b1, a2, b2) => {
+        const a = createPeer(1);
+        const b = createPeer(2);
+        const append = (peer: Peer, text: string) =>
+          peer.editor.update(
+            () => {
+              $getRoot().append($createParagraphNode().append($createTextNode(text)));
+            },
+            { discrete: true },
+          );
+        append(a, `A1${a1}`);
+        append(b, `B1${b1}`);
+        a.binding.import(b.doc.export({ mode: 'update', from: a.doc.oplogVersion() }));
+        append(a, `A2${a2}`);
+        append(b, `B2${b2}`);
+        settle([a, b]);
+        expect(rootJSON(b)).toEqual(rootJSON(a));
+        const merged = blockTexts(a);
+        for (const text of [`A1${a1}`, `B1${b1}`, `A2${a2}`, `B2${b2}`]) {
+          expect(merged).toContain(text);
+        }
+      }),
+      { numRuns: 20 },
+    );
+  }, 30_000);
 });
 
 function paragraphRoot(texts: string[], rootProps: Record<string, unknown> = {}): Json {
