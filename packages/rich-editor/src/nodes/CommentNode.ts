@@ -10,11 +10,10 @@ import type {
   SerializedTextNode,
 } from 'lexical';
 import { $insertNodes, TextNode } from 'lexical';
-import { MessageSquareQuote } from 'lucide-react';
-import { createElement } from 'react';
 
 import { semanticClassNames, sharedStyles } from '../styles/shared.css';
 import type { CommandItemConfig } from '../types/slash-menu';
+import { messageSquareQuoteCommandIcon } from '../utils/command-icons';
 
 export type SerializedCommentNode = Omit<SerializedTextNode, 'type'> & {
   type: 'comment';
@@ -26,7 +25,7 @@ export class CommentNode extends TextNode {
   static commandItems: CommandItemConfig[] = [
     {
       title: 'HTML Comment',
-      icon: createElement(MessageSquareQuote, { size: 20 }),
+      icon: messageSquareQuoteCommandIcon,
       description: 'Insert an HTML comment node',
       keywords: ['comment', 'html', 'annotation', 'hidden', '<!-- -->'],
       section: 'INLINE',

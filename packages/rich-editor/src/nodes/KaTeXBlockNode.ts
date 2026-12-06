@@ -7,13 +7,12 @@ import type {
   Spread,
 } from 'lexical';
 import { $insertNodes, DecoratorNode } from 'lexical';
-import { Sigma } from 'lucide-react';
 import type { ReactElement } from 'react';
-import { createElement } from 'react';
 
 import { createRendererDecoration } from '../components/renderer-decoration';
 import { KATEX_NODE_KEY } from '../types/renderer-keys';
 import type { SlashMenuItemConfig } from '../types/slash-menu';
+import { sigmaCommandIcon } from '../utils/command-icons';
 import { getRegisteredNodeKlass } from '../utils/getRegisteredNodeKlass';
 import { resolveKaTeXEquation } from '../utils/katex-defaults';
 
@@ -31,7 +30,7 @@ export class KaTeXBlockNode extends DecoratorNode<ReactElement> {
   static slashMenuItems: SlashMenuItemConfig[] = [
     {
       title: 'Math Equation',
-      icon: createElement(Sigma, { size: 20 }),
+      icon: sigmaCommandIcon,
       description: 'KaTeX block formula',
       keywords: ['math', 'equation', 'latex', 'katex'],
       section: 'ADVANCED',

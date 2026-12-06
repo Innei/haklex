@@ -7,11 +7,10 @@ import type {
   Spread,
 } from 'lexical';
 import { $createParagraphNode, $insertNodes, ElementNode } from 'lexical';
-import { ChevronRight } from 'lucide-react';
-import { createElement } from 'react';
 
 import { detailsClassNames, detailsStyles } from '../styles/details.css';
 import type { SlashMenuItemConfig } from '../types/slash-menu';
+import { chevronRightCommandIcon } from '../utils/command-icons';
 import { createLucideSvg } from '../utils/lucide-dom';
 
 type IconNode = [string, Record<string, string>][];
@@ -33,7 +32,7 @@ export class DetailsNode extends ElementNode {
   static slashMenuItems: SlashMenuItemConfig[] = [
     {
       title: 'Details',
-      icon: createElement(ChevronRight, { size: 20 }),
+      icon: chevronRightCommandIcon,
       description: 'Collapsible content block',
       keywords: ['details', 'toggle', 'collapse', 'accordion'],
       section: 'ADVANCED',
