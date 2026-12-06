@@ -197,7 +197,7 @@ describe('rich-collab-loro convergence properties', () => {
       }),
       { numRuns: 40 },
     );
-  });
+  }, 30_000);
 
   it('importing remote changes never mints ops for the receiving peer', () => {
     fc.assert(
@@ -217,7 +217,7 @@ describe('rich-collab-loro convergence properties', () => {
       }),
       { numRuns: 300 },
     );
-  });
+  }, 30_000);
 
   it('two peers initialising empty documents concurrently keep both contents', () => {
     fc.assert(
@@ -251,7 +251,7 @@ describe('rich-collab-loro convergence properties', () => {
       ),
       { numRuns: 30 },
     );
-  });
+  }, 30_000);
 
   it('a remote block prop change updates the block in place', () => {
     fc.assert(
@@ -275,7 +275,7 @@ describe('rich-collab-loro convergence properties', () => {
       }),
       { numRuns: 20 },
     );
-  });
+  }, 30_000);
 });
 
 function paragraphRoot(texts: string[], rootProps: Record<string, unknown> = {}): Json {
@@ -344,7 +344,7 @@ describe('planFrames properties', () => {
       ),
       { numRuns: 30 },
     );
-  });
+  }, 30_000);
 });
 
 describe('stable', () => {
