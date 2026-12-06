@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-plugin-table",
-  "version": "0.69.2",
+  "version": "0.70.0",
   "description": "Table editing plugin",
   "repository": {
     "type": "git",
