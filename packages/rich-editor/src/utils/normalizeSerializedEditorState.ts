@@ -66,11 +66,15 @@ export function normalizeSerializedEditorState(
   const children = Array.isArray(root?.children) ? [...root.children] : [];
 
   if (root?.type === 'root' && children.length > 0) {
-    const normalizedRoot = normalizeSerializedNode(root);
+    const normalizedRoot = normalizeSerializedNode(root) as Record<string, unknown>;
     if (normalizedRoot !== root) {
+      const normalizedChildren = normalizedRoot.children as unknown[];
       return {
         ...state,
-        root: normalizedRoot,
+        root:
+          normalizedChildren.length > 0
+            ? normalizedRoot
+            : { ...normalizedRoot, children: [createEmptyParagraphNode()] },
       } as SerializedEditorState;
     }
 
