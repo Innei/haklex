@@ -17,12 +17,15 @@ import {
   diffRowInsert,
 } from '../styles.css';
 
-interface AgentDiffRendererProps {
+interface AgentDiffStackProps {
+  originalNode?: SerializedLexicalNode | null;
+  proposedNode?: SerializedLexicalNode | null;
+}
+
+interface AgentDiffRendererProps extends AgentDiffStackProps {
   batchId: string;
   diffEntryId: string;
   opType: 'insert' | 'replace' | 'delete';
-  originalNode?: SerializedLexicalNode | null;
-  proposedNode?: SerializedLexicalNode | null;
 }
 
 function wrapDoc(node: SerializedLexicalNode) {
@@ -38,48 +41,54 @@ function wrapDoc(node: SerializedLexicalNode) {
   };
 }
 
-export function AgentDiffRenderer({
-  originalNode,
-  proposedNode,
-}: AgentDiffRendererProps): ReactElement {
+export function AgentDiffStack({ originalNode, proposedNode }: AgentDiffStackProps): ReactElement {
   const theme = useColorScheme();
   const variant = useVariant();
   const rendererConfig = useRendererConfig();
   const extraNodes = useExtraNodes();
 
   return (
-    <div className={diffInlineRoot}>
-      <div className={diffInlineStack}>
-        {originalNode && (
-          <div className={`${diffInlineRow} ${diffRowDelete}`}>
-            <div className={rendererFrame}>
-              <RichRenderer
-                nested
-                extraNodes={extraNodes}
-                rendererConfig={rendererConfig}
-                theme={theme}
-                value={wrapDoc(originalNode)}
-                variant={variant}
-              />
-            </div>
+    <div className={diffInlineStack}>
+      {originalNode && (
+        <div className={`${diffInlineRow} ${diffRowDelete}`}>
+          <div className={rendererFrame}>
+            <RichRenderer
+              nested
+              extraNodes={extraNodes}
+              rendererConfig={rendererConfig}
+              theme={theme}
+              value={wrapDoc(originalNode)}
+              variant={variant}
+            />
           </div>
-        )}
+        </div>
+      )}
 
-        {proposedNode && (
-          <div className={`${diffInlineRow} ${diffRowInsert}`}>
-            <div className={rendererFrame}>
-              <RichRenderer
-                nested
-                extraNodes={extraNodes}
-                rendererConfig={rendererConfig}
-                theme={theme}
-                value={wrapDoc(proposedNode)}
-                variant={variant}
-              />
-            </div>
+      {proposedNode && (
+        <div className={`${diffInlineRow} ${diffRowInsert}`}>
+          <div className={rendererFrame}>
+            <RichRenderer
+              nested
+              extraNodes={extraNodes}
+              rendererConfig={rendererConfig}
+              theme={theme}
+              value={wrapDoc(proposedNode)}
+              variant={variant}
+            />
           </div>
-        )}
-      </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AgentDiffRenderer({
+  originalNode,
+  proposedNode,
+}: AgentDiffRendererProps): ReactElement {
+  return (
+    <div className={diffInlineRoot}>
+      <AgentDiffStack originalNode={originalNode} proposedNode={proposedNode} />
     </div>
   );
 }
