@@ -224,4 +224,10 @@ export type { ViewportGateProps } from './components/viewport-gate';
 export { ViewportGate } from './components/viewport-gate';
 export type { LiveApply } from './hooks/use-live-edit';
 export { useLiveEdit } from './hooks/use-live-edit';
+export type {
+  EditorHistoryShortcut,
+  EditorHistoryShortcutEvent,
+  EditorHistoryShortcutOptions,
+} from './lib/history-shortcuts';
+export { getEditorHistoryShortcut } from './lib/history-shortcuts';
 export { PortalThemeProvider, PortalThemeWrapper, usePortalTheme } from '@haklex/rich-style-token';

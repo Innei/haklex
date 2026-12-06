@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getEditorHistoryShortcut } from '../src/history-shortcuts';
+import { getEditorHistoryShortcut } from '../src/lib/history-shortcuts';
 
 describe('getEditorHistoryShortcut', () => {
   it('recognizes undo and redo shortcuts when the local form state is clean', () => {
