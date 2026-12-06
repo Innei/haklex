@@ -3,6 +3,7 @@ import {
   ActionBar,
   ActionButton,
   Field,
+  getEditorHistoryShortcut,
   Popover,
   PopoverPanel,
   PopoverTrigger,
@@ -16,7 +17,6 @@ import type { KeyboardEvent } from 'react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { useExtraPlatforms } from './ExtraPlatformContext';
-import { getEditorHistoryShortcut } from './history-shortcuts';
 import { platformKeys, platformMetaMap } from './mention-platforms';
 import type { MentionRendererProps } from './MentionRenderer';
 import { MentionRenderer } from './MentionRenderer';

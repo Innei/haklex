@@ -1,5 +1,11 @@
 import { $isLinkCardNode, type LinkCardNodePayload } from '@haklex/rich-editor/nodes';
-import { Popover, PopoverPanel, PopoverTrigger, toast } from '@haklex/rich-editor-ui';
+import {
+  getEditorHistoryShortcut,
+  Popover,
+  PopoverPanel,
+  PopoverTrigger,
+  toast,
+} from '@haklex/rich-editor-ui';
 import { $createLinkNode } from '@lexical/link';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import {
@@ -13,7 +19,6 @@ import type { KeyboardEvent, ReactElement } from 'react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import * as styles from './edit.css';
-import { getEditorHistoryShortcut } from './history-shortcuts';
 import type { LinkCardEditMode } from './LinkCardEditPanel';
 import { LinkCardForm, LinkCardView } from './LinkCardEditPanel';
 

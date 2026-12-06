@@ -9,6 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Field,
+  getEditorHistoryShortcut,
   Kbd,
   Popover,
   PopoverBody,
@@ -26,7 +27,6 @@ import { Copy, Ellipsis, Sigma, Trash2 } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import { getEditorHistoryShortcut } from './history-shortcuts';
 import { CURSOR_TOKEN, filterKaTeXSnippets, insertSnippetAtSelection } from './snippets';
 import * as styles from './styles.css';
 
