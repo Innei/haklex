@@ -17,7 +17,7 @@ import { Fragment, type ReactNode, useMemo } from 'react';
 
 import type { RendererVirtualizationOptions } from '../virtualization/plugin';
 import { VirtualizationSurface } from '../virtualization/VirtualizationSurface';
-import { textToSlug } from './engine/renderBuiltinNode';
+import { claimSlug, textToSlug } from './engine/renderBuiltinNode';
 import { groupRendererBlocks } from './flow';
 import { preprocessFootnotes } from './preprocess/footnote';
 import type { EditorConfig, RenderOptions } from './render-tree';
@@ -62,10 +62,7 @@ function createRendererDocument(
     const walk = (node: any, row: number, path: string) => {
       paths.set(node.getKey(), path);
       if (node.getType() === 'heading') {
-        const base = textToSlug(node.getTextContent());
-        const count = counts.get(base) ?? 0;
-        const slug = base ? `${base}${count ? `-${count}` : ''}` : '';
-        counts.set(base, count + 1);
+        const slug = claimSlug(textToSlug(node.getTextContent()), counts);
         headingIds.set(node.getKey(), slug);
         if (slug) headingRows.set(slug, row);
       }

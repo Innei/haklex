@@ -33,6 +33,19 @@ export function textToSlug(text: string): string {
     .replaceAll(/^-+|-+$/g, '');
 }
 
+export function claimSlug(base: string, claimed: Map<string, number>): string {
+  if (!base) return '';
+  let count = claimed.get(base) ?? 0;
+  let slug = count === 0 ? base : `${base}-${count}`;
+  while (count > 0 && claimed.has(slug)) {
+    count += 1;
+    slug = `${base}-${count}`;
+  }
+  claimed.set(base, count + 1);
+  if (slug !== base) claimed.set(slug, Math.max(claimed.get(slug) ?? 0, 1));
+  return slug;
+}
+
 function extractText(node: any): string {
   if (node.type === 'comment') return '';
   if (node.text) return node.text;
@@ -67,16 +80,7 @@ export function renderBuiltinNode(
       const Tag = node.tag as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
       const text = textContent || extractText(node);
       const baseSlug = textToSlug(text);
-      let slug = headingSlug ?? baseSlug;
-      if (headingSlug === undefined && baseSlug) {
-        const count = headingSlugs.get(baseSlug);
-        if (count !== undefined) {
-          slug = `${baseSlug}-${count}`;
-          headingSlugs.set(baseSlug, count + 1);
-        } else {
-          headingSlugs.set(baseSlug, 1);
-        }
-      }
+      const slug = headingSlug ?? claimSlug(baseSlug, headingSlugs);
       return (
         <Tag className={headingClassNames[Tag]} id={slug || undefined} key={key}>
           {slug && (
