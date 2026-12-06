@@ -1,5 +1,5 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import type { SerializedEditorState } from 'lexical';
+import { $getRoot, type EditorState, type SerializedEditorState } from 'lexical';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
 import { normalizeSerializedEditorState } from '../utils/normalizeSerializedEditorState';
@@ -11,31 +11,44 @@ interface OnChangePluginProps {
 
 export function OnChangePlugin({ onChange, debounceMs }: OnChangePluginProps) {
   const [editor] = useLexicalComposerContext();
-  const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const onChangeRef = useRef(onChange);
   useLayoutEffect(() => {
     onChangeRef.current = onChange;
   });
 
   useEffect(() => {
-    const unregister = editor.registerUpdateListener(({ editorState }) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let pending: EditorState | null = null;
+
+    const flush = () => {
+      const state = pending;
+      pending = null;
       const fn = onChangeRef.current;
-      if (!fn) return;
+      if (state && fn) fn(normalizeSerializedEditorState(state.toJSON()));
+    };
 
-      const serializedState = normalizeSerializedEditorState(editorState.toJSON());
-
-      if (debounceMs && debounceMs > 0) {
-        clearTimeout(timerRef.current);
-        timerRef.current = setTimeout(() => {
-          fn(serializedState);
-        }, debounceMs);
-      } else {
-        fn(serializedState);
-      }
-    });
+    const unregister = editor.registerUpdateListener(
+      ({ dirtyElements, dirtyLeaves, editorState, prevEditorState }) => {
+        if (!onChangeRef.current) return;
+        if (
+          dirtyElements.size === 0 &&
+          dirtyLeaves.size === 0 &&
+          editorState.read($getRoot) === prevEditorState.read($getRoot)
+        ) {
+          return;
+        }
+        pending = editorState;
+        if (debounceMs && debounceMs > 0) {
+          clearTimeout(timer);
+          timer = setTimeout(flush, debounceMs);
+        } else {
+          flush();
+        }
+      },
+    );
 
     return () => {
-      clearTimeout(timerRef.current);
+      clearTimeout(timer);
       unregister();
     };
   }, [editor, debounceMs]);
