@@ -1,10 +1,18 @@
 import {
   type BlockMetrics,
+  documentPrevTag,
   estimateHeight,
+  findAnchorIndex,
+  getCanvasTop,
+  getScrollTop,
+  getViewportHeight,
+  getViewportTop,
   HeightIndex,
+  mountOrderedSlot,
   occupiedHeight,
   PreserveNodeManager,
   resolveScrollContainer,
+  setScrollTop,
   type Slot,
   TypePool,
 } from '@haklex/rich-editor/recycler';
@@ -66,22 +74,19 @@ export class RendererRecycler {
     return this.document.rows;
   }
   get scrollTop() {
-    return this.viewport instanceof HTMLElement ? this.viewport.scrollTop : window.scrollY;
+    return getScrollTop(this.viewport);
   }
   private setScrollTop(top: number) {
-    if (this.viewport instanceof HTMLElement) this.viewport.scrollTop = top;
-    else window.scrollTo(window.scrollX, top);
+    setScrollTop(this.viewport, top);
   }
   private viewportTop() {
-    return this.viewport instanceof HTMLElement
-      ? this.viewport.getBoundingClientRect().top + this.viewport.clientTop
-      : 0;
+    return getViewportTop(this.viewport);
   }
   private viewportHeight() {
-    return this.viewport instanceof HTMLElement ? this.viewport.clientHeight : window.innerHeight;
+    return getViewportHeight(this.viewport);
   }
   private canvasTop() {
-    return this.canvas.getBoundingClientRect().top - this.viewportTop() + this.scrollTop;
+    return getCanvasTop(this.canvas, this.viewport);
   }
   private buildHeights() {
     return new HeightIndex(
@@ -151,12 +156,7 @@ export class RendererRecycler {
     if (changed) this.publish(sync);
   }
   mount(slot: Slot, host: HTMLElement) {
-    const next = this.pool.slots
-      .filter((other) => other.active && other.index > slot.index)
-      .sort((a, b) => a.index - b.index)
-      .map((other) => this.preserve.host(other.id))
-      .find((element) => element?.parentElement === this.canvas);
-    this.preserve.mount(slot.id, host, slot.active ? this.canvas : null, next ?? null);
+    mountOrderedSlot(this.preserve, this.pool.slots, slot, this.canvas, host);
   }
   attach(slot: Slot, element: HTMLElement | null) {
     if (slot.element) this.observer.unobserve(slot.element);
@@ -209,15 +209,13 @@ export class RendererRecycler {
     return this.blockOffset(slot.index) - (this.metrics.get(this.rows[slot.index]?.id)?.top ?? 0);
   }
   private anchor() {
-    const bounds = this.canvas.getBoundingClientRect();
-    const target = globalThis.document
-      .elementFromPoint(
-        bounds.left + bounds.width / 2,
-        Math.max(this.viewportTop() + 8, bounds.top + 1),
-      )
-      ?.closest('[data-virtual-renderer-slot]');
-    const slot = this.pool.slots.find((slot) => slot.active && slot.element === target);
-    const index = slot?.index ?? this.heights.find(Math.max(0, this.scrollTop - this.canvasTop()));
+    const index = findAnchorIndex(
+      this.canvas,
+      this.viewport,
+      this.pool.slots,
+      this.heights,
+      '[data-virtual-renderer-slot]',
+    );
     return { index, offset: this.scrollTop - this.canvasTop() - this.blockOffset(index) };
   }
   private queueMeasure = () => {
@@ -266,12 +264,7 @@ export class RendererRecycler {
         );
         const previous =
           blocks[position - 1]?.data ?? this.rows[slot.index - 1]?.blocks.at(-1)?.data;
-        element.dataset.documentPrevTag =
-          previous?.type === 'heading'
-            ? previous.tag
-            : previous?.type === 'horizontalrule'
-              ? 'hr'
-              : '';
+        element.dataset.documentPrevTag = documentPrevTag(previous);
       });
       measuredSlots.push({ elements, index: slot.index, root });
     }

@@ -31,7 +31,16 @@ import {
 import { PreserveNodeManager } from './preserve';
 import { $syncChildren } from './sync';
 import type { EditorVirtualizationOptions } from './types';
-import { resolveScrollContainer } from './viewport';
+import {
+  documentPrevTag,
+  findAnchorIndex,
+  getCanvasTop,
+  getScrollTop,
+  getViewportHeight,
+  mountOrderedSlot,
+  resolveScrollContainer,
+  setScrollTop,
+} from './viewport';
 
 function $topLevel(node: LexicalNode | null) {
   while (node?.getParent() && node.getParent()!.getType() !== 'root') node = node.getParent();
@@ -123,22 +132,16 @@ export class EditorRecycler {
     return this.document.rows;
   }
   get scrollTop() {
-    return this.viewport instanceof HTMLElement ? this.viewport.scrollTop : window.scrollY;
+    return getScrollTop(this.viewport);
   }
   private setScrollTop(top: number) {
-    if (this.viewport instanceof HTMLElement) this.viewport.scrollTop = top;
-    else window.scrollTo(window.scrollX, top);
-  }
-  private viewportTop() {
-    return this.viewport instanceof HTMLElement
-      ? this.viewport.getBoundingClientRect().top + this.viewport.clientTop
-      : 0;
+    setScrollTop(this.viewport, top);
   }
   private viewportHeight() {
-    return this.viewport instanceof HTMLElement ? this.viewport.clientHeight : window.innerHeight;
+    return getViewportHeight(this.viewport);
   }
   private canvasTop() {
-    return this.canvas.getBoundingClientRect().top - this.viewportTop() + this.scrollTop;
+    return getCanvasTop(this.canvas, this.viewport);
   }
   private buildHeights() {
     return new HeightIndex(this.rows.map((row) => this.estimate(row.data)));
@@ -428,12 +431,7 @@ export class EditorRecycler {
     if (element) this.observer.observe(element);
   }
   mount(slot: Slot, host: HTMLElement) {
-    const next = this.pool.slots
-      .filter((other) => other.active && other.index > slot.index)
-      .sort((a, b) => a.index - b.index)
-      .map((other) => this.preserve.host(other.id))
-      .find((element) => element?.parentElement === this.canvas);
-    this.preserve.mount(slot.id, host, slot.active ? this.canvas : null, next ?? null);
+    mountOrderedSlot(this.preserve, this.pool.slots, slot, this.canvas, host);
   }
   /** Commit a rendered slot: mount its portal host, bind or invalidate its island, set its release hook. */
   commitSlot(
@@ -515,15 +513,13 @@ export class EditorRecycler {
     });
   }
   private anchor() {
-    const bounds = this.canvas.getBoundingClientRect();
-    const target = document
-      .elementFromPoint(
-        bounds.left + bounds.width / 2,
-        Math.max(this.viewportTop() + 8, bounds.top + 1),
-      )
-      ?.closest('[data-virtual-editor-slot]');
-    const slot = this.pool.slots.find((item) => item.active && item.element === target);
-    const index = slot?.index ?? this.heights.find(Math.max(0, this.scrollTop - this.canvasTop()));
+    const index = findAnchorIndex(
+      this.canvas,
+      this.viewport,
+      this.pool.slots,
+      this.heights,
+      '[data-virtual-editor-slot]',
+    );
     return {
       id: this.previousRows[index]?.id ?? this.rows[index]?.id,
       offset: this.scrollTop - this.canvasTop() - this.blockOffset(index),
@@ -590,12 +586,7 @@ export class EditorRecycler {
           index === this.rows.length - 1 && element === root.lastElementChild,
         );
         element.toggleAttribute('data-document-first-paragraph', index === this.firstParagraph);
-        element.dataset.documentPrevTag =
-          previous?.type === 'heading'
-            ? previous.tag
-            : previous?.type === 'horizontalrule'
-              ? 'hr'
-              : '';
+        element.dataset.documentPrevTag = documentPrevTag(previous);
         if (index >= 0 && i < island.ids.length) element.dataset.blockId = island.ids[i];
       });
       islands.push({ elements, ids: island.ids, root });

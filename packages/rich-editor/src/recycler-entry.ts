@@ -16,4 +16,14 @@ export {
   slot as recyclerSlot,
 } from './virtualization/style.css';
 export type { EditorVirtualizationOptions as RecyclerOptions } from './virtualization/types';
-export { resolveScrollContainer } from './virtualization/viewport';
+export {
+  documentPrevTag,
+  findAnchorIndex,
+  getCanvasTop,
+  getScrollTop,
+  getViewportHeight,
+  getViewportTop,
+  mountOrderedSlot,
+  resolveScrollContainer,
+  setScrollTop,
+} from './virtualization/viewport';
