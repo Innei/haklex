@@ -1,5 +1,11 @@
-import { parseHTML as linkedomParseHTML } from 'linkedom';
+import { createRequire } from 'node:module';
 
 import { registerParseHTML } from '../src/parse-html';
 
-registerParseHTML((html) => linkedomParseHTML(html).document as unknown as Document);
+const require = createRequire(import.meta.url);
+let parse: typeof import('linkedom').parseHTML | undefined;
+
+registerParseHTML((html) => {
+  parse ??= (require('linkedom') as typeof import('linkedom')).parseHTML;
+  return parse(html).document as unknown as Document;
+});
