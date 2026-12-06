@@ -102,4 +102,23 @@ describe('workspace invariants', () => {
       ).toBeGreaterThan(0);
     }
   });
+
+  it('keeps static nodes in rich-editor/src/config.ts free of lucide-react and rich-editor-ui imports', () => {
+    const configSource = readFileSync(path.join(packagesDir, 'rich-editor/src/config.ts'), 'utf8');
+    const nodeFiles = importsOf(configSource)
+      .filter((spec) => spec.startsWith('./nodes/'))
+      .map((spec) => path.join(packagesDir, 'rich-editor/src', `${spec.slice(2)}.ts`))
+      .filter((file) => existsSync(file));
+
+    const violations: string[] = [];
+    for (const file of nodeFiles) {
+      for (const spec of importsOf(readFileSync(file, 'utf8'))) {
+        if (spec === 'lucide-react' || spec.startsWith('@haklex/rich-editor-ui')) {
+          violations.push(`${path.relative(packagesDir, file)} -> ${spec}`);
+        }
+      }
+    }
+    expect(nodeFiles.length).toBeGreaterThan(0);
+    expect(violations).toEqual([]);
+  });
 });

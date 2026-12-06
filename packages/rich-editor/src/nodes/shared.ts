@@ -22,7 +22,7 @@ export const NESTED_EDITOR_NODES: Array<Klass<LexicalNode> | LexicalNodeReplacem
   HeadingNode,
   QuoteNode,
   RichQuoteNode,
-  { replace: QuoteNode, with: () => new RichQuoteNode() },
+  { replace: QuoteNode, with: () => new RichQuoteNode(), withKlass: RichQuoteNode },
   ListNode,
   ListItemNode,
   LinkNode,
