@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import type { AnchorHTMLAttributes, MouseEvent } from 'react';
 import { useCallback } from 'react';
 
 import {
@@ -12,7 +12,11 @@ export interface FootnoteStaticRendererProps {
   identifier: string;
 }
 
-export function FootnoteStaticRenderer({ identifier }: FootnoteStaticRendererProps) {
+export function useFootnoteRef(identifier: string): {
+  anchorProps: AnchorHTMLAttributes<HTMLAnchorElement>;
+  content: string | undefined;
+  label: number | string;
+} {
   const content = useFootnoteContent(identifier);
   const displayNumber = useFootnoteDisplayNumber(identifier);
 
@@ -41,19 +45,27 @@ export function FootnoteStaticRenderer({ identifier }: FootnoteStaticRendererPro
 
   const label = displayNumber ?? identifier;
 
+  return {
+    content,
+    label,
+    anchorProps: {
+      'aria-label': content ? `Footnote ${label}: ${content}` : `Footnote ${label}`,
+      'className': clsx(semanticClassNames.footnoteRef, sharedStyles.footnoteRef),
+      'data-footnote-ref': identifier,
+      'href': `#${targetId}`,
+      'id': referenceId,
+      'onClick': handleClick,
+      'role': 'doc-noteref',
+    } as AnchorHTMLAttributes<HTMLAnchorElement>,
+  };
+}
+
+export function FootnoteStaticRenderer({ identifier }: FootnoteStaticRendererProps) {
+  const { anchorProps, label } = useFootnoteRef(identifier);
+
   return (
     <span className={clsx(semanticClassNames.footnoteRefWrapper, sharedStyles.footnoteRefWrapper)}>
-      <a
-        aria-label={content ? `Footnote ${label}: ${content}` : `Footnote ${label}`}
-        className={clsx(semanticClassNames.footnoteRef, sharedStyles.footnoteRef)}
-        data-footnote-ref={identifier}
-        href={`#${targetId}`}
-        id={referenceId}
-        role="doc-noteref"
-        onClick={handleClick}
-      >
-        {label}
-      </a>
+      <a {...anchorProps}>{label}</a>
     </span>
   );
 }
