@@ -8,10 +8,13 @@ import type { Klass, LexicalEditor, LexicalNode, LexicalNodeReplacement } from '
 import { $getEditor, createEditor } from 'lexical';
 
 import { editorTheme } from '../styles/theme';
+import { CommentNode } from './CommentNode';
+import { FileNode } from './FileNode';
 import { FootnoteNode } from './FootnoteNode';
 import { KaTeXInlineNode } from './KaTeXInlineNode';
 import { MentionNode } from './MentionNode';
 import { RichQuoteNode } from './RichQuoteNode';
+import { RubyNode } from './RubyNode';
 import { SpoilerNode } from './SpoilerNode';
 import { TagNode } from './TagNode';
 
@@ -34,6 +37,9 @@ export const NESTED_EDITOR_NODES: Array<Klass<LexicalNode> | LexicalNodeReplacem
   FootnoteNode,
   KaTeXInlineNode,
   TagNode,
+  RubyNode,
+  CommentNode,
+  FileNode,
 ];
 
 function $tryGetEditor(): LexicalEditor | null {
