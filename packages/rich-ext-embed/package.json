@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-ext-embed",
-  "version": "0.70.1",
+  "version": "0.71.0",
   "description": "Embed extension for Twitter, YouTube, etc.",
   "repository": {
     "type": "git",
