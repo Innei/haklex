@@ -28,13 +28,13 @@
   },
   "devDependencies": {
     "@haklex/rich-editor": "workspace:*",
-    "lexical": "^0.53.0",
+    "lexical": "^0.54.0",
     "vite": "^8.3.5",
     "vitest": "^5.0.5"
   },
   "peerDependencies": {
     "@haklex/rich-editor": "workspace:^",
-    "lexical": "^0.53.0"
+    "lexical": "^0.54.0"
   },
   "publishConfig": {
     "access": "public",

@@ -22,21 +22,21 @@
     "dev:build": "vite build --watch"
   },
   "dependencies": {
-    "@lexical/code-core": "^0.53.0",
-    "@lexical/extension": "^0.53.0",
-    "@lexical/link": "^0.53.0",
-    "@lexical/list": "^0.53.0",
-    "@lexical/markdown": "^0.53.0",
-    "@lexical/rich-text": "^0.53.0",
-    "@lexical/table": "^0.53.0"
+    "@lexical/code-core": "^0.54.0",
+    "@lexical/extension": "^0.54.0",
+    "@lexical/link": "^0.54.0",
+    "@lexical/list": "^0.54.0",
+    "@lexical/markdown": "^0.54.0",
+    "@lexical/rich-text": "^0.54.0",
+    "@lexical/table": "^0.54.0"
   },
   "devDependencies": {
-    "@lexical/headless": "^0.53.0",
-    "lexical": "^0.53.0",
+    "@lexical/headless": "^0.54.0",
+    "lexical": "^0.54.0",
     "vite": "^8.3.5"
   },
   "peerDependencies": {
-    "lexical": "^0.53.0"
+    "lexical": "^0.54.0"
   },
   "publishConfig": {
     "access": "public",

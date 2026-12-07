@@ -24,17 +24,17 @@
     "@haklex/rich-litexml": "workspace:*"
   },
   "devDependencies": {
-    "@lexical/react": "^0.53.0",
+    "@lexical/react": "^0.54.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "lexical": "^0.53.0",
+    "lexical": "^0.54.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "vite": "^8.3.5"
   },
   "peerDependencies": {
-    "@lexical/react": "^0.53.0",
-    "lexical": "^0.53.0",
+    "@lexical/react": "^0.54.0",
+    "lexical": "^0.54.0",
     "react": ">=19",
     "react-dom": ">=19"
   },

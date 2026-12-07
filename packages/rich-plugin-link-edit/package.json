@@ -22,13 +22,13 @@
     "dev:build": "vite build --watch"
   },
   "devDependencies": {
-    "@lexical/link": "^0.53.0",
-    "@lexical/react": "^0.53.0",
+    "@lexical/link": "^0.54.0",
+    "@lexical/react": "^0.54.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vanilla-extract/css": "^1.21.3",
     "@vanilla-extract/vite-plugin": "^5.2.6",
-    "lexical": "^0.53.0",
+    "lexical": "^0.54.0",
     "lucide-react": "^1.59.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -37,9 +37,9 @@
   "peerDependencies": {
     "@haklex/rich-editor-ui": "workspace:^",
     "@haklex/rich-style-token": "workspace:^",
-    "@lexical/link": "^0.53.0",
-    "@lexical/react": "^0.53.0",
-    "lexical": "^0.53.0",
+    "@lexical/link": "^0.54.0",
+    "@lexical/react": "^0.54.0",
+    "lexical": "^0.54.0",
     "lucide-react": "^1.0.0",
     "react": ">=19",
     "react-dom": ">=19"

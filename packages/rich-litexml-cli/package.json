@@ -24,8 +24,8 @@
     "@haklex/rich-compose": "workspace:*",
     "@haklex/rich-headless": "workspace:*",
     "@haklex/rich-litexml": "workspace:*",
-    "@lexical/headless": "^0.53.0",
-    "lexical": "^0.53.0"
+    "@lexical/headless": "^0.54.0",
+    "lexical": "^0.54.0"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
