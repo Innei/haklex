@@ -71,6 +71,7 @@ Use the document editing tools according to the following contract.
 - Shape: `<chart><![CDATA[{ChartSpec JSON}]]></chart>`. The body is exactly one JSON object inside CDATA.
 - ChartSpec: `{"version":1,"type":"bar|line|area|pie","x":"<category field>","series":[{"key":"<number field>","label":"..."}],"data":[{...rows}]}`, optional `title`, `subtitle`, `xLabel`, `stacked`, `donut`, `highlight` (a series key), `format: {unit, decimals, compact, signed}`, `y: {min, max}`, `refs: [{y, label}]`, `note`, `source`.
 - Values in series fields are bare numbers (`12.5`, not `"12.5ms"`); put the unit in `format.unit`. At most 6 series; a pie uses the first series, at most 6 non-negative slices.
+- Incomplete last period (a week with 3 of 7 days, a month to date) on `bar`, `line` or `area`: keep the actual numbers in `data` and add `forecast: {"<that row's x value>": {"<series key>": <full-period number>}}`. The chart draws the gap as a dashed projection. Give forecast numbers only when the user supplied them or you can state how they were derived, in `note`.
 - Chart data the user provided or that exists in the document. If the numbers are illustrative, say so in `note`.
 
 ### `<dynamic>` (remote interactive component)

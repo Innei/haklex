@@ -5,6 +5,7 @@ import * as s from './styles.css';
 
 export interface TooltipRow {
   color: string;
+  forecast?: string;
   label: string;
   value: string;
 }
@@ -35,7 +36,10 @@ export function ChartTooltip({
       {state.rows.map((row) => (
         <div className={s.tooltipRow} key={row.label}>
           <i className={s.tooltipKey} style={{ background: row.color }} />
-          <span className={s.tooltipValue}>{row.value}</span>
+          <span className={s.tooltipValue}>
+            {row.value}
+            {row.forecast && <span className={s.tooltipForecast}> → {row.forecast}</span>}
+          </span>
           <span className={s.tooltipLabel}>{row.label}</span>
         </div>
       ))}

@@ -1,6 +1,8 @@
+import { vars } from '@haklex/rich-style-token';
 import { scaleBand, scaleLinear } from '@visx/scale';
 import { useMemo, useState } from 'react';
 
+import { extendsPast, forecastBar, forecastOf } from './forecast';
 import { estimateTextWidth, formatChartValue } from './format';
 import type { ChartLayout } from './layout';
 import {
@@ -52,8 +54,9 @@ export function BarChart({
       } else {
         for (const se of spec.series) {
           const v = rowNumber(row, se.key) ?? 0;
-          min = Math.min(min, v);
-          max = Math.max(max, v);
+          const f = forecastOf(spec, i, se.key) ?? v;
+          min = Math.min(min, v, f);
+          max = Math.max(max, v, f);
         }
       }
     }
@@ -84,16 +87,22 @@ export function BarChart({
 
   const rowsFor = (i: number): TooltipRow[] => {
     const order = segments ? [...spec.series.keys()].reverse() : [...spec.series.keys()];
-    const out = order.map((j) => ({
-      color: seriesColor(spec, j),
-      value: formatChartValue(rowNumber(spec.data[i], spec.series[j].key), spec.format),
-      label: seriesName(spec, j),
-    }));
+    const out: TooltipRow[] = order.map((j) => {
+      const f = forecastOf(spec, i, spec.series[j].key);
+      return {
+        color: seriesColor(spec, j),
+        value: formatChartValue(rowNumber(spec.data[i], spec.series[j].key), spec.format),
+        forecast: f == null ? undefined : formatChartValue(f, spec.format),
+        label: seriesName(spec, j),
+      };
+    });
     if (segments && k > 1) {
       const total = segments[i].reduce((a, g) => a + g.value, 0);
+      const projected = segments[i].reduce((a, g) => a + g.size, 0);
       out.push({
         color: 'transparent',
         value: formatChartValue(total, spec.format),
+        forecast: projected === total ? undefined : formatChartValue(projected, spec.format),
         label: 'Total',
       });
     }
@@ -131,31 +140,47 @@ export function BarChart({
             const bw = Math.min(STACK_MAX, band * 0.56);
             const x0 = centers[i] - bw / 2;
             const total = segments[i].reduce((a, g) => a + Math.max(0, g.value), 0);
+            const projected = segments[i].reduce((a, g) => a + Math.max(0, g.size), 0);
             return (
               <g key={keys[i]}>
                 {segments[i].map((g) => {
-                  if (g.value === 0) return null;
-                  const pos = g.value > 0;
+                  if (g.size === 0) return null;
+                  const pos = g.size > 0;
+                  const color = seriesColor(spec, g.series);
                   const base =
                     yv(pos ? g.y0 : g.y1) +
                     (g.y0 === 0 || g.y1 === 0 ? 0 : pos ? -GAP / 2 : GAP / 2);
                   const end = yv(pos ? g.y1 : g.y0) + (g.rounded ? 0 : pos ? GAP / 2 : -GAP / 2);
+                  const ahead = g.split !== (pos ? g.y1 : g.y0);
+                  if (!ahead)
+                    return (
+                      <path
+                        d={barPath(x0, bw, base, end, g.rounded ? 4 : 0)}
+                        fill={color}
+                        key={g.series}
+                      />
+                    );
+                  const split = yv(g.split);
                   return (
-                    <path
-                      d={barPath(x0, bw, base, end, g.rounded ? 4 : 0)}
-                      fill={seriesColor(spec, g.series)}
-                      key={g.series}
-                    />
+                    <g key={g.series}>
+                      {g.value !== 0 && <path d={barPath(x0, bw, base, split, 0)} fill={color} />}
+                      <path
+                        d={barPath(x0 + 0.625, bw - 1.25, split, end, g.rounded ? 3.5 : 0)}
+                        {...forecastBar(color)}
+                      />
+                    </g>
                   );
                 })}
-                {!compact && total > 0 && (
+                {!compact && projected > 0 && (
                   <text
                     className={s.valueLabel}
                     textAnchor="middle"
                     x={centers[i]}
-                    y={yv(total) - 7}
+                    y={yv(projected) - 7}
                   >
-                    {formatChartValue(total, spec.format)}
+                    {projected === total
+                      ? formatChartValue(total, spec.format)
+                      : `${formatChartValue(total, spec.format)} → ${formatChartValue(projected, spec.format)}`}
                   </text>
                 )}
               </g>
@@ -167,21 +192,47 @@ export function BarChart({
             <g key={keys[i]}>
               {spec.series.map((se, j) => {
                 const v = rowNumber(row, se.key);
-                if (v == null) return null;
+                const f = forecastOf(spec, i, se.key);
+                if (v == null && f == null) return null;
                 const x0 = centers[i] - gw / 2 + j * (bw + GAP);
-                const end = yv(v);
+                const color = seriesColor(spec, j);
+                const ahead = extendsPast(v, f);
+                const tip = ahead ? f : (v ?? f!);
+                const end = yv(tip);
                 const strong = spec.highlight === se.key;
                 return (
                   <g key={se.key}>
-                    <path d={barPath(x0, bw, zero, end, 4)} fill={seriesColor(spec, j)} />
+                    {v != null && v !== 0 && (
+                      <path d={barPath(x0, bw, zero, yv(v), ahead ? 0 : 4)} fill={color} />
+                    )}
+                    {ahead && (
+                      <path
+                        d={barPath(x0 + 0.625, bw - 1.25, yv(v ?? 0), end, 3.5)}
+                        {...forecastBar(color)}
+                      />
+                    )}
+                    {!ahead && f != null && (
+                      <line
+                        data-forecast=""
+                        stroke={vars.color.bg}
+                        strokeDasharray="3 2"
+                        strokeWidth={1.5}
+                        x1={x0}
+                        x2={x0 + bw}
+                        y1={yv(f)}
+                        y2={yv(f)}
+                      />
+                    )}
                     {showValues && (!spec.highlight || strong) && (
                       <text
                         className={strong ? s.valueLabelStrong : s.valueLabel}
                         textAnchor="middle"
                         x={x0 + bw / 2}
-                        y={v >= 0 ? end - 6 : end + 14}
+                        y={tip >= 0 ? end - 6 : end + 14}
                       >
-                        {formatChartValue(v, spec.format)}
+                        {f == null
+                          ? formatChartValue(v, spec.format)
+                          : `${formatChartValue(v, spec.format)} → ${formatChartValue(f, spec.format)}`}
                       </text>
                     )}
                   </g>
@@ -209,15 +260,15 @@ export function BarChart({
           if (segments) {
             const bw = Math.min(STACK_MAX, band * 0.56);
             return segments[i].map((g) =>
-              g.value === 0 ? null : (
+              g.size === 0 ? null : (
                 <path
                   fill="transparent"
                   key={`h-${keys[i]}-${g.series}`}
                   d={barPath(
                     centers[i] - bw / 2,
                     bw,
-                    yv(g.value > 0 ? g.y0 : g.y1),
-                    yv(g.value > 0 ? g.y1 : g.y0),
+                    yv(g.size > 0 ? g.y0 : g.y1),
+                    yv(g.size > 0 ? g.y1 : g.y0),
                     0,
                   )}
                   {...pointTarget(events, pointOf(spec, g.series, i), hover)}
@@ -229,10 +280,12 @@ export function BarChart({
           const gw = k * bw + (k - 1) * GAP;
           return spec.series.map((se, j) => {
             const v = rowNumber(row, se.key);
-            if (v == null) return null;
+            const f = forecastOf(spec, i, se.key);
+            if (v == null && f == null) return null;
+            const tip = extendsPast(v, f) ? f : (v ?? f!);
             return (
               <path
-                d={barPath(centers[i] - gw / 2 + j * (bw + GAP), bw, zero, yv(v), 4)}
+                d={barPath(centers[i] - gw / 2 + j * (bw + GAP), bw, zero, yv(tip), 4)}
                 fill="transparent"
                 key={`h-${keys[i]}-${se.key}`}
                 {...pointTarget(events, pointOf(spec, j, i), hover)}

@@ -36,9 +36,12 @@ export interface ChartReferenceLine {
   y: number;
 }
 
+export type ChartForecast = Record<string, Record<string, number>>;
+
 export interface ChartSpec {
   data: ChartRow[];
   donut?: boolean;
+  forecast?: ChartForecast;
   format?: ChartFormat;
   group?: string;
   highlight?: string;
@@ -87,6 +90,7 @@ export const CHART_TYPES: readonly ChartType[] = [
 export const ROW_HIGHLIGHT_TYPES: readonly ChartType[] = ['pie', 'slope', 'waffle', 'split'];
 export const GROUP_TYPES: readonly ChartType[] = ['treemap', 'beeswarm', 'sunburst'];
 export const GROUP_FALLBACK_TYPES: readonly ChartType[] = ['treemap', 'sunburst'];
+export const FORECAST_TYPES: readonly ChartType[] = ['bar', 'line', 'area'];
 export const SHARE_TYPES: readonly ChartType[] = ['pie', 'waffle', 'split'];
 
 export interface ChartPoint {

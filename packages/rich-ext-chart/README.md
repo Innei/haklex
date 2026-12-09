@@ -38,6 +38,7 @@ import '@haklex/rich-ext-chart/style.css';
 - `highlight` names a row for `pie`, `slope`, `waffle`, `split`, a group for `treemap`, `beeswarm` and `sunburst`, and a series elsewhere
 - `format`: `unit`, `compact` (default `true`: 1.2k / 3.4M), `decimals`, `signed`
 - `refs`: horizontal reference lines such as quotas
+- `forecast`: `{ "<row x value>": { "<series key>": number } }` projects an incomplete period on `bar`, `line` and `area`. The row keeps its actual value; bars extend with a dashed segment (stacked bars per segment), lines dash from the previous point to a hollow projected point with a dotted connector from the actual one. The legend gains a Forecast item and tooltips and the data table read `actual → projected`
 - Wide and compact SVGs are both rendered; a container query picks one, so SSR and client output match
 - Colors come from `--rc-chart-1…6` and follow `data-theme="dark"`
 - A host can draw charts itself by registering `Chart: ComponentType<{ spec: string }>` in `rendererConfig`; `ChartNode`, and `ChartEditNode` in both read-only and editing states, render through it, and the editing toolbar, config panel and data table stay built in

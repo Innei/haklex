@@ -1,5 +1,6 @@
 import type { ChartSpec } from '@haklex/rich-ext-chart';
 
+import { forecastChartSamples } from './chart-samples-forecast';
 import { moreChartSamples } from './chart-samples-more';
 
 export type ChartSampleGroup =
@@ -425,4 +426,8 @@ const baseSamples: ChartSample[] = [
   },
 ];
 
-export const chartSamples: ChartSample[] = [...baseSamples, ...moreChartSamples];
+export const chartSamples: ChartSample[] = [
+  ...baseSamples,
+  ...moreChartSamples,
+  ...forecastChartSamples,
+];

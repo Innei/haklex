@@ -4,6 +4,7 @@ import { BarChart } from './BarChart';
 import { BeeswarmChart } from './BeeswarmChart';
 import { ChartErrorCard } from './ChartErrorCard';
 import { ChartFocusContext, dimmedBy, flag, groupFocus, seriesFocus, useChartFocus } from './focus';
+import { forecastOf, hasForecast } from './forecast';
 import { formatChartValue } from './format';
 import { HBarChart } from './HBarChart';
 import type { ChartLayout } from './layout';
@@ -124,20 +125,21 @@ function ChartKey({ spec, compact }: { spec: ChartSpec; compact: boolean }) {
   if ((spec.type === 'treemap' || spec.type === 'beeswarm') && spec.group)
     return <GroupKey spec={spec} />;
   if (OWN_LEGEND.has(spec.type) || spec.type === 'treemap' || spec.type === 'beeswarm') return null;
-  if (spec.series.length < 2) return null;
   const visible =
-    spec.type === 'bar' ||
-    spec.type === 'radar' ||
-    spec.type === 'scatter' ||
-    spec.stacked ||
-    compact ||
-    spec.series.length > 3;
-  if (!visible) return null;
+    spec.series.length >= 2 &&
+    (spec.type === 'bar' ||
+      spec.type === 'radar' ||
+      spec.type === 'scatter' ||
+      spec.stacked ||
+      compact ||
+      spec.series.length > 3);
+  const forecast = hasForecast(spec);
+  if (!visible && !forecast) return null;
   const asLine = spec.type === 'line';
   const live = spec.type === 'radar';
   return (
     <div className={s.key}>
-      {spec.series.map((se, j) => (
+      {(visible ? spec.series : []).map((se, j) => (
         <span
           className={live ? `${s.keyItem} ${s.keyItemLive}` : s.keyItem}
           data-dim={flag(live && dimmedBy(focus.key, seriesFocus(se.key)))}
@@ -153,6 +155,12 @@ function ChartKey({ spec, compact }: { spec: ChartSpec; compact: boolean }) {
           {seriesName(spec, j)}
         </span>
       ))}
+      {forecast && (
+        <span className={s.keyItem} data-forecast-key="">
+          <i className={spec.type === 'bar' ? s.keyForecast : s.keyForecastLine} />
+          Forecast
+        </span>
+      )}
     </div>
   );
 }
@@ -178,9 +186,15 @@ function ChartTable({ spec }: { spec: ChartSpec }) {
           <tr key={keys[i]}>
             {spec.group && <td>{rowLabel(row, spec.group)}</td>}
             <td>{rowLabel(row, spec.x)}</td>
-            {spec.series.map((se) => (
-              <td key={se.key}>{formatChartValue(rowNumber(row, se.key), format)}</td>
-            ))}
+            {spec.series.map((se) => {
+              const actual = formatChartValue(rowNumber(row, se.key), format);
+              const f = forecastOf(spec, i, se.key);
+              return (
+                <td key={se.key}>
+                  {f == null ? actual : `${actual} → ${formatChartValue(f, format)}`}
+                </td>
+              );
+            })}
           </tr>
         ))}
       </tbody>

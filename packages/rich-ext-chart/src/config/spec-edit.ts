@@ -78,6 +78,21 @@ function usedNames(draft: ChartDraft): Set<string> {
   return names;
 }
 
+function mapForecast(
+  draft: ChartDraft,
+  fn: (row: string, values: Record<string, number>) => [string, Record<string, number>] | null,
+): ChartDraft {
+  if (!isRecord(draft.forecast)) return draft;
+  const entries = Object.entries(draft.forecast).flatMap(([row, values]) => {
+    const out = fn(row, values);
+    return out && Object.keys(out[1]).length > 0 ? [out] : [];
+  });
+  const next: ChartDraft = { ...draft };
+  if (entries.length === 0) delete next.forecast;
+  else next.forecast = Object.fromEntries(entries);
+  return next;
+}
+
 export function renameField(draft: ChartDraft, from: string, to: string): ChartDraft {
   const name = to.trim();
   if (!name || name === from || usedNames(draft).has(name)) return draft;
@@ -91,7 +106,10 @@ export function renameField(draft: ChartDraft, from: string, to: string): ChartD
   };
   if (draft.x === from) next.x = name;
   if (draft.highlight === from) next.highlight = name;
-  return next;
+  return mapForecast(next, (row, values) => [
+    row,
+    Object.fromEntries(Object.entries(values).map(([key, v]) => [swap(key), v])),
+  ]);
 }
 
 export function addSeries(draft: ChartDraft): ChartDraft {
@@ -120,7 +138,7 @@ export function removeSeries(draft: ChartDraft, key: string): ChartDraft {
     }),
   };
   if (next.highlight === key) delete next.highlight;
-  return next;
+  return mapForecast(next, (row, { [key]: _removed, ...rest }) => [row, rest]);
 }
 
 export function addRow(draft: ChartDraft): ChartDraft {
@@ -142,15 +160,20 @@ export function parseCellNumber(raw: string): number | null | undefined {
 
 export function setCell(draft: ChartDraft, index: number, key: string, raw: string): ChartDraft {
   let value: string | number | null;
+  let base = draft;
   if (key === draft.x) {
     value = raw;
+    const old = draft.data[index]?.[key];
+    const shared = draft.data.some((row, i) => i !== index && row[key] === old);
+    if (old != null && !shared)
+      base = mapForecast(draft, (row, values) => [row === String(old) ? raw : row, values]);
   } else {
     const parsed = parseCellNumber(raw);
     if (parsed === undefined) return draft;
     value = parsed;
   }
   return {
-    ...draft,
+    ...base,
     data: draft.data.map((row, i) => (i === index ? { ...row, [key]: value } : row)),
   };
 }

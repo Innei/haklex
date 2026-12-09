@@ -3,24 +3,29 @@ import { scaleLinear } from '@visx/scale';
 import { area, line } from '@visx/shape';
 import { useMemo, useState } from 'react';
 
+import { extendsPast, forecastOf } from './forecast';
 import { estimateTextWidth, formatChartValue } from './format';
 import type { ChartLayout } from './layout';
 import { buildYAxis, MARGIN_TOP, rowLabel, rowNumber, seriesColor, seriesName } from './layout';
 import { chartVars } from './palette.css';
-import type { TooltipState } from './parts';
+import type { TooltipRow, TooltipState } from './parts';
 import { ChartTooltip, XLabels, YGrid } from './parts';
 import { type PointEvents, pointOf, pointTarget, svgPoint } from './points';
 import * as s from './styles.css';
 import type { ChartSpec } from './types';
 
 interface Point {
+  forecast: number | null;
   hi: number;
   i: number;
   lo: number;
+  projected: number;
   value: number | null;
 }
 
 const END_LABEL_GAP = 16;
+
+const endValue = (p: Point | undefined) => p?.forecast ?? p?.value ?? null;
 
 export function LineChart({
   spec,
@@ -39,19 +44,27 @@ export function LineChart({
   const geo = useMemo(() => {
     const n = spec.data.length;
     const acc = spec.data.map(() => 0);
+    const projectedAcc = spec.data.map(() => 0);
     const layers: Point[][] = spec.series.map((se) =>
       spec.data.map((row, i) => {
         const value = rowNumber(row, se.key);
+        const forecast = forecastOf(spec, i, se.key);
         const v = value ?? 0;
         const lo = stacked ? acc[i] : 0;
         const hi = stacked ? (acc[i] += v) : v;
-        return { i, value, lo, hi };
+        const own = stacked ? (extendsPast(v, forecast) ? forecast : v) : (forecast ?? v);
+        const projected = stacked ? (projectedAcc[i] += own) : own;
+        return { i, value, forecast, lo, hi, projected };
       }),
     );
     let min = 0;
     let max = 0;
     for (const L of layers) {
       for (const p of L) {
+        if (p.forecast != null) {
+          min = Math.min(min, p.projected);
+          max = Math.max(max, p.projected);
+        }
         if (p.value == null) continue;
         min = Math.min(min, p.lo, p.hi);
         max = Math.max(max, p.hi);
@@ -66,7 +79,7 @@ export function LineChart({
           ...spec.series.map(
             (_, j) =>
               estimateTextWidth(seriesName(spec, j), 12) +
-              estimateTextWidth(formatChartValue(layers[j][last]?.value, spec.format), 12),
+              estimateTextWidth(formatChartValue(endValue(layers[j][last]), spec.format), 12),
           ),
         ) + 24
       : 8;
@@ -94,12 +107,16 @@ export function LineChart({
     defined,
   });
 
+  const endY = (p: Point) => yv(p.forecast == null ? p.hi : p.projected);
   const ends = direct
     ? order
-        .map((j) => ({ j, y: yv(layers[j][n - 1].hi) }))
-        .filter(({ j }) => layers[j][n - 1].value != null)
+        .map((j) => ({ j, y: endY(layers[j][n - 1]) }))
+        .filter(({ j }) => endValue(layers[j][n - 1]) != null)
         .sort((a, b) => a.y - b.y)
     : [];
+  const projections = order.flatMap((j) =>
+    layers[j].flatMap((p) => (p.forecast == null ? [] : [{ j, p, prev: layers[j][p.i - 1] }])),
+  );
   for (let i = 1; i < ends.length; i++) {
     if (ends[i].y - ends[i - 1].y < END_LABEL_GAP) ends[i].y = ends[i - 1].y + END_LABEL_GAP;
   }
@@ -111,11 +128,15 @@ export function LineChart({
       : [...spec.series.keys()].sort(
           (a, b) => (layers[b][hover].value ?? -Infinity) - (layers[a][hover].value ?? -Infinity),
         );
-    const rows = js.map((j) => ({
-      color: seriesColor(spec, j),
-      value: formatChartValue(layers[j][hover].value, spec.format),
-      label: seriesName(spec, j),
-    }));
+    const rows: TooltipRow[] = js.map((j) => {
+      const f = layers[j][hover].forecast;
+      return {
+        color: seriesColor(spec, j),
+        value: formatChartValue(layers[j][hover].value, spec.format),
+        forecast: f == null ? undefined : formatChartValue(f, spec.format),
+        label: seriesName(spec, j),
+      };
+    });
     if (stacked && spec.series.length > 1) {
       rows.push({
         color: 'transparent',
@@ -181,24 +202,91 @@ export function LineChart({
             />
           </g>
         ))}
-        {ends.map(({ j, y: ly }) => {
-          const muted = !!spec.highlight && spec.series[j].key !== spec.highlight;
-          return (
-            <g key={`e-${j}`}>
-              <circle
-                cx={x(n - 1)}
-                cy={yv(layers[j][n - 1].hi)}
+        {isArea &&
+          !stacked &&
+          projections.map(({ j, p, prev }) =>
+            prev?.value == null ? null : (
+              <path
+                d={`M${x(prev.i)},${yv(prev.hi)}L${x(p.i)},${yv(p.projected)}L${x(p.i)},${yv(p.value == null ? 0 : p.hi)}Z`}
+                data-forecast-band=""
                 fill={seriesColor(spec, j)}
+                key={`fb-${j}-${p.i}`}
+                style={{ fillOpacity: 0.05 }}
+              />
+            ),
+          )}
+        {projections.map(({ j, p, prev }) => {
+          const color = seriesColor(spec, j);
+          const fy = yv(p.projected);
+          return (
+            <g key={`f-${j}-${p.i}`}>
+              {prev?.value != null && (
+                <path
+                  d={`M${x(prev.i)},${yv(prev.hi)}L${x(p.i)},${fy}`}
+                  data-forecast-line=""
+                  fill="none"
+                  stroke={color}
+                  strokeDasharray="4 4"
+                  strokeLinecap="round"
+                  strokeWidth={2}
+                />
+              )}
+              {!stacked && p.value != null && (
+                <>
+                  <line
+                    data-forecast-connector=""
+                    stroke={color}
+                    strokeDasharray="2 3"
+                    strokeOpacity={0.7}
+                    strokeWidth={1.25}
+                    x1={x(p.i)}
+                    x2={x(p.i)}
+                    y1={yv(p.hi)}
+                    y2={fy}
+                  />
+                  <circle
+                    cx={x(p.i)}
+                    cy={yv(p.hi)}
+                    fill={color}
+                    r={3}
+                    stroke={vars.color.bg}
+                    strokeWidth={1.5}
+                  />
+                </>
+              )}
+              <circle
+                cx={x(p.i)}
+                cy={fy}
+                data-forecast-point=""
+                fill={vars.color.bg}
                 r={4}
-                stroke={vars.color.bg}
+                stroke={color}
                 strokeWidth={2}
               />
+            </g>
+          );
+        })}
+        {ends.map(({ j, y: ly }) => {
+          const muted = !!spec.highlight && spec.series[j].key !== spec.highlight;
+          const end = layers[j][n - 1];
+          return (
+            <g key={`e-${j}`}>
+              {end.forecast == null && (
+                <circle
+                  cx={x(n - 1)}
+                  cy={yv(end.hi)}
+                  fill={seriesColor(spec, j)}
+                  r={4}
+                  stroke={vars.color.bg}
+                  strokeWidth={2}
+                />
+              )}
               <text className={s.endLabel} x={x(n - 1) + 10} y={ly + 4}>
                 <tspan
                   fill={muted ? vars.color.textTertiary : vars.color.text}
                   fontWeight={muted ? 400 : 600}
                 >
-                  {formatChartValue(layers[j][n - 1].value, spec.format)}
+                  {formatChartValue(endValue(end), spec.format)}
                 </tspan>
                 <tspan dx={5} fill={vars.color.textTertiary}>
                   {seriesName(spec, j)}

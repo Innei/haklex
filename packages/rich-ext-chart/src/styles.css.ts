@@ -89,6 +89,21 @@ export const keySwatch = style({ width: 10, height: 10, borderRadius: 2 });
 
 export const keyLine = style({ width: 12, height: 2, borderRadius: 1 });
 
+export const keyForecast = style({
+  width: 10,
+  height: 10,
+  borderRadius: 2,
+  boxSizing: 'border-box',
+  border: `1.25px dashed ${vars.color.textTertiary}`,
+  background: `color-mix(in srgb, ${vars.color.textTertiary} 14%, ${vars.color.bg})`,
+});
+
+export const keyForecastLine = style({
+  width: 12,
+  height: 2,
+  backgroundImage: `repeating-linear-gradient(90deg, ${vars.color.textTertiary} 0 4px, transparent 4px 7px)`,
+});
+
 export const wide = style({
   '@container': { [COMPACT_QUERY]: { display: 'none' } },
 });
@@ -163,6 +178,8 @@ export const tooltipValue = style({
   fontVariantNumeric: 'tabular-nums',
   color: vars.color.text,
 });
+
+export const tooltipForecast = style({ fontWeight: 400, color: vars.color.textTertiary });
 
 export const tooltipLabel = style({ color: vars.color.textTertiary });
 

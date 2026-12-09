@@ -2,6 +2,7 @@ import { vars } from '@haklex/rich-style-token';
 import { scaleLinear } from '@visx/scale';
 import { useMemo, useState } from 'react';
 
+import { extendsPast, forecastBar, forecastOf } from './forecast';
 import { estimateTextWidth, formatChartValue } from './format';
 import type { ChartLayout } from './layout';
 import {
@@ -60,8 +61,9 @@ export function HBarChart({
       else
         for (const se of spec.series) {
           const v = rowNumber(row, se.key) ?? 0;
-          min = Math.min(min, v);
-          max = Math.max(max, v);
+          const f = forecastOf(spec, i, se.key) ?? v;
+          min = Math.min(min, v, f);
+          max = Math.max(max, v, f);
         }
     });
     const axis = buildYAxis(min, max, spec.format, compact, spec.y);
@@ -84,11 +86,15 @@ export function HBarChart({
       y: MARGIN_TOP + i * rowH,
       title: labels[i],
       side: 'left',
-      rows: spec.series.map((se, j) => ({
-        color: seriesColor(spec, j),
-        label: seriesName(spec, j),
-        value: formatChartValue(rowNumber(spec.data[i], se.key), spec.format),
-      })),
+      rows: spec.series.map((se, j) => {
+        const f = forecastOf(spec, i, se.key);
+        return {
+          color: seriesColor(spec, j),
+          label: seriesName(spec, j),
+          value: formatChartValue(rowNumber(spec.data[i], se.key), spec.format),
+          forecast: f == null ? undefined : formatChartValue(f, spec.format),
+        };
+      }),
     });
 
   return (
@@ -133,45 +139,102 @@ export function HBarChart({
                 {fitText(labels[i], labelW - 14, 12)}
               </text>
               {segments
-                ? segments[i].map((g) =>
-                    g.value === 0 ? null : (
-                      <path
-                        data-bar-horizontal=""
-                        fill={seriesColor(spec, g.series)}
-                        key={g.series}
-                        d={hbarPath(
-                          xv(g.y0) + (g.y0 === 0 ? 0 : GAP / 2),
-                          xv(g.y1),
-                          top + (rowH - 14) / 2,
-                          14,
-                          g.rounded ? 3 : 0,
+                ? segments[i].map((g) => {
+                    if (g.size === 0) return null;
+                    const pos = g.size > 0;
+                    const base = pos ? g.y0 : g.y1;
+                    const end = pos ? g.y1 : g.y0;
+                    const start = xv(base) + (base === 0 ? 0 : pos ? GAP / 2 : -GAP / 2);
+                    const y = top + (rowH - 14) / 2;
+                    const ahead = g.split !== end;
+                    const color = seriesColor(spec, g.series);
+                    return (
+                      <g key={g.series}>
+                        {g.value !== 0 && (
+                          <path
+                            data-bar-horizontal=""
+                            fill={color}
+                            d={hbarPath(
+                              start,
+                              xv(ahead ? g.split : end),
+                              y,
+                              14,
+                              !ahead && g.rounded ? 3 : 0,
+                            )}
+                          />
                         )}
-                        {...pointTarget(events, pointOf(spec, g.series, i), hover)}
-                      />
-                    ),
-                  )
+                        {ahead && (
+                          <path
+                            d={hbarPath(
+                              xv(g.split),
+                              xv(end),
+                              y + 0.625,
+                              12.75,
+                              g.rounded ? 2.5 : 0,
+                            )}
+                            {...forecastBar(color)}
+                          />
+                        )}
+                        <path
+                          d={hbarPath(start, xv(end), y, 14, 0)}
+                          fill="transparent"
+                          {...pointTarget(events, pointOf(spec, g.series, i), hover)}
+                        />
+                      </g>
+                    );
+                  })
                 : spec.series.map((se, j) => {
                     const v = rowNumber(row, se.key);
-                    if (v == null) return null;
+                    const f = forecastOf(spec, i, se.key);
+                    if (v == null && f == null) return null;
                     const bh = k === 1 ? 14 : 10;
                     const y = top + (rowH - k * bh - (k - 1) * GAP) / 2 + j * (bh + GAP);
                     const strong = spec.highlight === se.key;
+                    const color = seriesColor(spec, j);
+                    const ahead = extendsPast(v, f);
+                    const tip = ahead ? f : (v ?? f!);
                     return (
                       <g key={se.key}>
+                        {v != null && v !== 0 && (
+                          <path
+                            d={hbarPath(xv(0), xv(v), y, bh, ahead ? 0 : 3)}
+                            data-bar-horizontal=""
+                            fill={color}
+                          />
+                        )}
+                        {ahead && (
+                          <path
+                            d={hbarPath(xv(v ?? 0), xv(f), y + 0.625, bh - 1.25, 2.5)}
+                            {...forecastBar(color)}
+                          />
+                        )}
+                        {!ahead && f != null && (
+                          <line
+                            data-forecast=""
+                            stroke={vars.color.bg}
+                            strokeDasharray="3 2"
+                            strokeWidth={1.5}
+                            x1={xv(f)}
+                            x2={xv(f)}
+                            y1={y}
+                            y2={y + bh}
+                          />
+                        )}
                         <path
-                          d={hbarPath(xv(0), xv(v), y, bh, 3)}
-                          data-bar-horizontal=""
-                          fill={seriesColor(spec, j)}
+                          d={hbarPath(xv(0), xv(tip), y, bh, 0)}
+                          fill="transparent"
                           {...pointTarget(events, pointOf(spec, j, i), hover)}
                         />
                         {showValues && (!spec.highlight || strong) && (
                           <text
                             className={strong ? s.valueLabelStrong : s.valueLabel}
-                            textAnchor={v >= 0 ? 'start' : 'end'}
-                            x={xv(v) + (v >= 0 ? 6 : -6)}
+                            textAnchor={tip >= 0 ? 'start' : 'end'}
+                            x={xv(tip) + (tip >= 0 ? 6 : -6)}
                             y={y + bh / 2 + 4}
                           >
-                            {formatChartValue(v, spec.format)}
+                            {f == null
+                              ? formatChartValue(v, spec.format)
+                              : `${formatChartValue(v, spec.format)} → ${formatChartValue(f, spec.format)}`}
                           </text>
                         )}
                       </g>

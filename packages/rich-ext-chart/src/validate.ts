@@ -264,6 +264,43 @@ export function validateChartSpec(input: unknown): ChartValidationResult {
     }
   }
 
+  const forecast = input.forecast;
+  if (forecast !== undefined) {
+    if (!isRecord(forecast)) {
+      issues.push({
+        path: 'forecast',
+        message: 'must be an object of { "<row>": { "<series key>": number } }',
+      });
+    } else {
+      for (const [row, values] of Object.entries(forecast)) {
+        const at = `forecast.${row}`;
+        if (!labels.includes(row)) {
+          issues.push({
+            path: at,
+            message: `is ${describe(row)}, which is not a row`,
+            hint: `Rows: ${quoteList(labels)}`,
+          });
+          continue;
+        }
+        if (!isRecord(values)) {
+          issues.push({ path: at, message: 'must be an object of { "<series key>": number }' });
+          continue;
+        }
+        for (const [key, v] of Object.entries(values)) {
+          if (!keys.includes(key)) {
+            issues.push({
+              path: `${at}.${key}`,
+              message: `is ${describe(key)}, which is not a series key`,
+              hint: `Series keys: ${quoteList(keys)}`,
+            });
+          } else if (typeof v !== 'number' || !Number.isFinite(v)) {
+            issues.push({ path: `${at}.${key}`, message: `must be a number, got ${describe(v)}` });
+          }
+        }
+      }
+    }
+  }
+
   const highlight = input.highlight;
   if (highlight !== undefined && typeof highlight !== 'string') {
     issues.push({ path: 'highlight', message: 'must be a string' });

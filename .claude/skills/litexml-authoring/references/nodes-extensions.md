@@ -208,7 +208,8 @@ flowchart LR
   - `series`: `[{ key, label? }]`, at most 6; every `key` is a row field;
   - `data`: rows holding `x` and every series key; values are bare numbers or `null` (put units in `format.unit`); a pie has at most 6 rows and no negative values;
   - optional `title`, `subtitle`, `note`, `source`, `xLabel`, `stacked` (bar, area), `donut` (pie), `y: { min, max }`, `refs: [{ y, label }]` (reference lines), `format: { unit, compact, decimals, signed }` (`compact` defaults to true: 1.2k / 3.4M);
-  - `highlight` names a `series.key` (or a pie slice) to keep in color and grays the rest — never a category value.
+  - `highlight` names a `series.key` (or a pie slice) to keep in color and grays the rest — never a category value;
+  - `forecast: { "<row x value>": { "<series key>": number } }` (bar, line, area) projects an incomplete period, such as a week with 3 of 7 days or a month to date. The row in `data` keeps the actual value; the chart draws a dashed extension to the full-period number, and the legend, tooltip and data table show `actual → projected`. Use numbers the user gave or whose derivation you state in `note`; an `x` value or series key that does not exist is a validation error.
 - Invalid specs render an error card listing each problem with its path; `validateChartSpec` in `@haklex/rich-ext-chart` returns the same issues.
 
 ```xml

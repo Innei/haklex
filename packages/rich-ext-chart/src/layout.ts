@@ -1,6 +1,7 @@
 import { vars } from '@haklex/rich-style-token';
 import { scaleLinear } from '@visx/scale';
 
+import { forecastRows } from './forecast';
 import { estimateTextWidth, formatTick } from './format';
 import { chartVars, seriesColors } from './palette.css';
 import type { ChartFormat, ChartRow, ChartSpec } from './types';
@@ -181,5 +182,7 @@ export function describeChart(spec: ChartSpec): string {
   const kind = KINDS[spec.type](spec);
   const names = spec.series.map((s) => s.label || s.key).join(', ');
   const head = spec.title ? `${spec.title}. ` : '';
-  return `${head}${kind} with ${spec.data.length} ${NOUNS[spec.type] ?? 'categories'}; series: ${names}.`;
+  const rows = forecastRows(spec);
+  const tail = rows.length ? ` Forecast for ${rows.join(', ')}.` : '';
+  return `${head}${kind} with ${spec.data.length} ${NOUNS[spec.type] ?? 'categories'}; series: ${names}.${tail}`;
 }
