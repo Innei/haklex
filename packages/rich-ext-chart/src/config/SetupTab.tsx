@@ -20,6 +20,7 @@ import * as s from './config.css';
 import type { ChartDraft } from './spec-edit';
 import { addSeries, dataFields, patchDraft, removeSeries, renameField } from './spec-edit';
 import { useStableKeys } from './useStableKeys';
+import { WaterfallFields } from './WaterfallFields';
 
 const TYPE_ITEMS: { label: string; value: ChartType }[] = [
   { value: 'bar', label: 'Bar' },
@@ -36,10 +37,11 @@ const MORE_TYPES: { label: string; value: ChartType }[] = [
   { value: 'radar', label: 'Radar' },
   { value: 'beeswarm', label: 'Beeswarm' },
   { value: 'sunburst', label: 'Sunburst' },
+  { value: 'waterfall', label: 'Waterfall' },
   { value: 'scatter', label: 'Scatter' },
 ];
 
-const GROUPED: ChartType[] = ['treemap', 'beeswarm', 'sunburst'];
+const GROUPED: ChartType[] = ['treemap', 'beeswarm', 'sunburst', 'waterfall'];
 
 export function SetupTab({ draft, onChange }: ChartTabProps) {
   const id = useId();
@@ -130,34 +132,38 @@ export function SetupTab({ draft, onChange }: ChartTabProps) {
           </Select>
         </Field>
       )}
-      <div className={s.field}>
-        <span className={s.fieldLabel}>Series</span>
-        {draft.series.map((series, index) => (
-          <SeriesRow
-            draft={draft}
-            index={index}
-            key={seriesRows.keys[index]}
-            series={series}
-            onChange={onChange}
-            onRemove={() => {
-              seriesRows.remove(index);
-              onChange(removeSeries(draft, series.key));
+      {draft.type === 'waterfall' ? (
+        <WaterfallFields draft={draft} onChange={onChange} />
+      ) : (
+        <div className={s.field}>
+          <span className={s.fieldLabel}>Series</span>
+          {draft.series.map((series, index) => (
+            <SeriesRow
+              draft={draft}
+              index={index}
+              key={seriesRows.keys[index]}
+              series={series}
+              onChange={onChange}
+              onRemove={() => {
+                seriesRows.remove(index);
+                onChange(removeSeries(draft, series.key));
+              }}
+            />
+          ))}
+          <ActionButton
+            disabled={draft.series.length >= CHART_PALETTE_SIZE}
+            size="md"
+            variant="outline"
+            onClick={() => {
+              seriesRows.append();
+              onChange(addSeries(draft));
             }}
-          />
-        ))}
-        <ActionButton
-          disabled={draft.series.length >= CHART_PALETTE_SIZE}
-          size="md"
-          variant="outline"
-          onClick={() => {
-            seriesRows.append();
-            onChange(addSeries(draft));
-          }}
-        >
-          <Plus />
-          Add series
-        </ActionButton>
-      </div>
+          >
+            <Plus />
+            Add series
+          </ActionButton>
+        </div>
+      )}
     </>
   );
 }

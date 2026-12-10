@@ -177,3 +177,10 @@ export function setCell(draft: ChartDraft, index: number, key: string, raw: stri
     data: draft.data.map((row, i) => (i === index ? { ...row, [key]: value } : row)),
   };
 }
+
+export function setWaterfallField(draft: ChartDraft, slot: 0 | 1, key: string): ChartDraft {
+  const series = draft.series.slice(0, 2);
+  while (series.length < 2) series.push({ key: '' });
+  series[slot] = { ...series[slot], key };
+  return { ...draft, series: series.filter((s) => s.key) };
+}

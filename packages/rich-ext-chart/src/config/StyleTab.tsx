@@ -63,7 +63,7 @@ export function StyleTab({ draft, onChange }: ChartTabProps) {
       </div>
       {!NO_VALUE_AXIS.has(draft.type ?? 'bar') && (
         <div className={s.pair}>
-          <Field id={`${id}-ymin`} label="Y min">
+          <Field id={`${id}-ymin`} label={draft.type === 'waterfall' ? 'Window start' : 'Y min'}>
             <CommitInput
               id={`${id}-ymin`}
               inputMode="decimal"
@@ -72,7 +72,7 @@ export function StyleTab({ draft, onChange }: ChartTabProps) {
               onCommit={(raw) => commitNumber('y', 'min', raw)}
             />
           </Field>
-          <Field id={`${id}-ymax`} label="Y max">
+          <Field id={`${id}-ymax`} label={draft.type === 'waterfall' ? 'Window end' : 'Y max'}>
             <CommitInput
               id={`${id}-ymax`}
               inputMode="decimal"
