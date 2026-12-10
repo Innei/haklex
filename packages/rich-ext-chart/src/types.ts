@@ -10,7 +10,8 @@ export type ChartType =
   | 'split'
   | 'radar'
   | 'beeswarm'
-  | 'sunburst';
+  | 'sunburst'
+  | 'waterfall';
 
 export type ChartScale = 'linear' | 'log';
 
@@ -46,10 +47,12 @@ export interface ChartSpec {
   group?: string;
   highlight?: string;
   horizontal?: boolean;
+  lane?: string;
   normalize?: boolean;
   note?: string;
   refs?: ChartReferenceLine[];
   rest?: string;
+  rowKey?: string;
   scale?: ChartScale;
   series: ChartSeries[];
   source?: string;
@@ -85,10 +88,11 @@ export const CHART_TYPES: readonly ChartType[] = [
   'radar',
   'beeswarm',
   'sunburst',
+  'waterfall',
 ];
 
 export const ROW_HIGHLIGHT_TYPES: readonly ChartType[] = ['pie', 'slope', 'waffle', 'split'];
-export const GROUP_TYPES: readonly ChartType[] = ['treemap', 'beeswarm', 'sunburst'];
+export const GROUP_TYPES: readonly ChartType[] = ['treemap', 'beeswarm', 'sunburst', 'waterfall'];
 export const GROUP_FALLBACK_TYPES: readonly ChartType[] = ['treemap', 'sunburst'];
 export const FORECAST_TYPES: readonly ChartType[] = ['bar', 'line', 'area'];
 export const SHARE_TYPES: readonly ChartType[] = ['pie', 'waffle', 'split'];
@@ -101,3 +105,5 @@ export interface ChartPoint {
 }
 
 export const CHART_PALETTE_SIZE = 6;
+
+export const WATERFALL_MAX_ROWS = 3000;

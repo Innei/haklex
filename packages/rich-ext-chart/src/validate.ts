@@ -6,6 +6,7 @@ import {
   GROUP_TYPES,
   ROW_HIGHLIGHT_TYPES,
   SHARE_TYPES,
+  WATERFALL_MAX_ROWS,
 } from './types';
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -19,6 +20,7 @@ const SERIES_COUNT: Partial<Record<string, [number, string]>> = {
   slope: [2, 'the before and after values'],
   beeswarm: [1, 'the value each dot sits at'],
   sunburst: [1, 'the size of each outer arc'],
+  waterfall: [2, 'the start and the end of each item'],
 };
 
 export function parseChartSource(source: string): ChartValidationResult {
@@ -105,6 +107,14 @@ export function validateChartSpec(input: unknown): ChartValidationResult {
       path: 'data',
       message: `has ${rows.length} rows; a radar needs at least 3 axes`,
       hint: 'Each row is one axis; use a bar chart for fewer',
+    });
+  }
+
+  if (type === 'waterfall' && rows.length > WATERFALL_MAX_ROWS) {
+    issues.push({
+      path: 'data',
+      message: `has ${rows.length} rows; a waterfall draws at most ${WATERFALL_MAX_ROWS}`,
+      hint: 'Filter to the items that matter, such as those over a duration threshold',
     });
   }
 
@@ -203,6 +213,8 @@ export function validateChartSpec(input: unknown): ChartValidationResult {
     });
   }
 
+  if (type === 'waterfall') issues.push(...waterfallIssues(input, rows, keys, fields, known));
+
   const labels = rows.flatMap((row) =>
     isRecord(row) && row[x as string] != null ? [String(row[x as string])] : [],
   );
@@ -248,7 +260,7 @@ export function validateChartSpec(input: unknown): ChartValidationResult {
   if (input.rest !== undefined) {
     if (typeof input.rest !== 'string') {
       issues.push({ path: 'rest', message: 'must be a string' });
-    } else if (type === 'sunburst') {
+    } else if (type === 'sunburst' || type === 'waterfall') {
       if (groups && !groups.includes(input.rest))
         issues.push({
           path: 'rest',
@@ -331,4 +343,84 @@ export function validateChartSpec(input: unknown): ChartValidationResult {
 
   if (issues.length > 0) return { ok: false, issues };
   return { ok: true, spec: { ...(input as unknown as ChartSpec), version: 1 } };
+}
+
+function waterfallIssues(
+  input: Record<string, unknown>,
+  rows: unknown[],
+  keys: string[],
+  fields: Set<string>,
+  known: string,
+): ChartIssue[] {
+  const issues: ChartIssue[] = [];
+  const x = input.x as string;
+  for (const name of ['lane', 'rowKey'] as const) {
+    const field = input[name];
+    if (field === undefined) continue;
+    if (typeof field !== 'string' || !field) {
+      issues.push({ path: name, message: 'must name a field of the rows' });
+    } else if (rows.length > 0 && !fields.has(field)) {
+      issues.push({
+        path: name,
+        message: `is ${describe(field)}, but no row has that field`,
+        hint: `Fields present in data: ${known}`,
+      });
+    }
+  }
+
+  if (keys.length === 2) {
+    const [start, end] = keys;
+    rows.forEach((row, i) => {
+      if (!isRecord(row)) return;
+      const s = row[start];
+      const e = row[end];
+      if (s === null || s === undefined) {
+        issues.push({
+          path: `data[${i}].${start}`,
+          message: 'is missing; every item needs a start',
+          hint: 'Drop the row, or give it the time it started',
+        });
+      } else if (typeof s === 'number' && typeof e === 'number' && e < s) {
+        issues.push({
+          path: `data[${i}].${end}`,
+          message: `is ${e}, before the start ${s}`,
+          hint: `The second series is the end time, not a duration; write null when the item never finished`,
+        });
+      }
+    });
+  }
+
+  const rowKey = typeof input.rowKey === 'string' && fields.has(input.rowKey) ? input.rowKey : null;
+  if (rowKey) {
+    const seen = new Set<string>();
+    const repeats = new Set<string>();
+    for (const row of rows) {
+      if (!isRecord(row) || row[rowKey] == null) continue;
+      const id = String(row[rowKey]);
+      if (seen.has(id)) repeats.add(id);
+      seen.add(id);
+    }
+    if (repeats.size > 0)
+      issues.push({
+        path: 'rowKey',
+        message: `is ${describe(rowKey)}, but its values repeat: ${quoteList([...repeats].slice(0, 5))}`,
+        hint: 'rowKey must be unique on every row; comments anchor to it',
+      });
+  } else if (input.rowKey === undefined) {
+    const seen = new Set<string>();
+    const repeats = new Set<string>();
+    for (const row of rows) {
+      if (!isRecord(row) || row[x] == null) continue;
+      const label = String(row[x]);
+      if (seen.has(label)) repeats.add(label);
+      seen.add(label);
+    }
+    if (repeats.size > 0)
+      issues.push({
+        path: 'rowKey',
+        message: `is missing, and x repeats: ${quoteList([...repeats].slice(0, 5))}`,
+        hint: 'Add a field that is unique on every row, such as "id", and name it in rowKey',
+      });
+  }
+  return issues;
 }

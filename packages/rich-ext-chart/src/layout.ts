@@ -165,6 +165,7 @@ const KINDS: Record<ChartSpec['type'], (spec: ChartSpec) => string> = {
   radar: () => 'Radar chart',
   beeswarm: () => 'Beeswarm chart',
   sunburst: () => 'Sunburst chart',
+  waterfall: () => 'Waterfall chart',
 };
 
 const NOUNS: Partial<Record<ChartSpec['type'], string>> = {
@@ -176,6 +177,7 @@ const NOUNS: Partial<Record<ChartSpec['type'], string>> = {
   treemap: 'tiles',
   radar: 'axes',
   sunburst: 'arcs',
+  waterfall: 'items',
 };
 
 export function describeChart(spec: ChartSpec): string {
