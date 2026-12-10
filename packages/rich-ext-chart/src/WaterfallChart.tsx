@@ -14,11 +14,11 @@ import type { WaterfallItem } from './waterfall';
 import { formatTime, timeDomain, timeTicks, waterfallRows } from './waterfall';
 import * as w from './waterfall.css';
 
-const ITEM_ROW = 16;
+const ITEM_ROW = 18;
 const BAR = 10;
 const SUB_ROW = 14;
 const LANE_PAD = 8;
-const AXIS_H = 26;
+const AXIS_H = 34;
 const OVERSCAN = 240;
 export const WATERFALL_PRINT_ROWS = 200;
 
@@ -186,7 +186,7 @@ export function WaterfallChart({
             key={`${r.label}-${r.y}`}
             textAnchor={i % 2 ? 'start' : 'end'}
             x={x(r.y) + (i % 2 ? 4 : -4)}
-            y={AXIS_H - 2}
+            y={AXIS_H - 4}
           >
             {r.label}
           </text>
@@ -237,11 +237,11 @@ export function WaterfallChart({
             <g data-waterfall-row="" key={`${y}-${row.label}`}>
               <text
                 className={w.label}
-                fontSize={spec.lane ? 12 : 11}
+                fontSize={12}
                 x={10}
                 y={y + (spec.lane ? Math.min(h / 2, LANE_PAD / 2 + SUB_ROW / 2) : h / 2) + 4}
               >
-                {fitTail(row.label, labelW - 18, spec.lane ? 12 : 11)}
+                {fitTail(row.label, labelW - 18, 12)}
               </text>
               {row.items.map((item) => {
                 const by = spec.lane
