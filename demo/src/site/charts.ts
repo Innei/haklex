@@ -18,6 +18,7 @@ export const chartKinds: ChartKind[] = [
   { key: 'radar', label: 'Radar' },
   { key: 'beeswarm', label: 'Beeswarm' },
   { key: 'sunburst', label: 'Sunburst' },
+  { key: 'waterfall', label: 'Waterfall' },
   { key: 'state', label: 'States' },
 ];
 

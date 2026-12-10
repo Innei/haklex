@@ -2,6 +2,7 @@ import type { ChartSpec } from '@haklex/rich-ext-chart';
 
 import { forecastChartSamples } from './chart-samples-forecast';
 import { moreChartSamples } from './chart-samples-more';
+import { waterfallChartSamples } from './chart-samples-waterfall';
 
 export type ChartSampleGroup =
   | 'bar'
@@ -15,6 +16,7 @@ export type ChartSampleGroup =
   | 'radar'
   | 'beeswarm'
   | 'sunburst'
+  | 'waterfall'
   | 'state';
 
 export interface ChartSample {
@@ -430,4 +432,5 @@ export const chartSamples: ChartSample[] = [
   ...baseSamples,
   ...moreChartSamples,
   ...forecastChartSamples,
+  ...waterfallChartSamples,
 ];
