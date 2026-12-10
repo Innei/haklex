@@ -13,7 +13,7 @@ export function pointOf(spec: ChartSpec, series: number, index: number): ChartPo
   const value = row[key];
   return {
     series: key,
-    x: row[spec.x] ?? null,
+    x: row[spec.rowKey ?? spec.x] ?? null,
     value: typeof value === 'number' ? value : null,
     index,
   };

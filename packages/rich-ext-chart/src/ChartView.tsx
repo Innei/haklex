@@ -44,6 +44,8 @@ import { TreemapChart } from './TreemapChart';
 import type { ChartSpec } from './types';
 import { parseChartSource, validateChartSpec } from './validate';
 import { WaffleChart } from './WaffleChart';
+import { WaterfallChart } from './WaterfallChart';
+import { WaterfallTable } from './WaterfallTable';
 
 export type ChartViewMode = 'chart' | 'table';
 
@@ -84,6 +86,8 @@ function ChartBody({
     return (
       <SunburstChart events={events} layout={sized(sunburstHeight(spec, layout))} spec={spec} />
     );
+  if (spec.type === 'waterfall')
+    return <WaterfallChart events={events} layout={layout} spec={spec} />;
   if (spec.type === 'scatter') return <ScatterChart events={events} layout={layout} spec={spec} />;
   if (spec.type === 'pie')
     return (
@@ -122,9 +126,9 @@ const OWN_LEGEND = new Set<ChartSpec['type']>(['pie', 'slope', 'waffle', 'split'
 
 function ChartKey({ spec, compact }: { spec: ChartSpec; compact: boolean }) {
   const focus = useChartFocus();
-  if ((spec.type === 'treemap' || spec.type === 'beeswarm') && spec.group)
-    return <GroupKey spec={spec} />;
-  if (OWN_LEGEND.has(spec.type) || spec.type === 'treemap' || spec.type === 'beeswarm') return null;
+  const grouped = spec.type === 'treemap' || spec.type === 'beeswarm' || spec.type === 'waterfall';
+  if (grouped && spec.group) return <GroupKey spec={spec} />;
+  if (OWN_LEGEND.has(spec.type) || grouped) return null;
   const visible =
     spec.series.length >= 2 &&
     (spec.type === 'bar' ||
@@ -166,6 +170,7 @@ function ChartKey({ spec, compact }: { spec: ChartSpec; compact: boolean }) {
 }
 
 function ChartTable({ spec }: { spec: ChartSpec }) {
+  if (spec.type === 'waterfall') return <WaterfallTable spec={spec} />;
   const format = { ...spec.format, compact: false };
   const keys = rowKeys(spec);
   return (
