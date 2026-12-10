@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { dimmedBy, flag, groupFocus, useChartFocus } from './focus';
 import { estimateTextWidth } from './format';
@@ -32,7 +33,9 @@ function fitTail(text: string, width: number, fontSize: number): string {
 function usePrinting() {
   const [printing, setPrinting] = useState(false);
   useEffect(() => {
-    const on = () => setPrinting(true);
+    // A beforeprint update scheduled normally renders after the browser has captured the page.
+    // oxlint-disable-next-line @eslint-react/dom-no-flush-sync
+    const on = () => flushSync(() => setPrinting(true));
     const off = () => setPrinting(false);
     window.addEventListener('beforeprint', on);
     window.addEventListener('afterprint', off);
@@ -121,8 +124,8 @@ export function WaterfallChart({
 
   const colorOf = (item: WaterfallItem) => {
     if (!spec.group) return seriesColor(spec, 0);
-    if (item.group != null && item.group === spec.rest) return chartVars.muted;
-    return groupColor(spec, names, item.group ?? '');
+    if (item.group == null) return chartVars.muted;
+    return groupColor(spec, names, item.group);
   };
 
   const tipRows = (item: WaterfallItem): TooltipRow[] => {
@@ -160,47 +163,49 @@ export function WaterfallChart({
         {zoom.zoomed &&
           `${formatTime(lo, spec.format)} – ${formatTime(hi, spec.format)} · Double-click the axis to reset`}
       </div>
-      <svg
-        aria-hidden
-        className={`${s.svg} ${w.axis}`}
-        data-waterfall-axis=""
-        viewBox={`0 0 ${W} ${AXIS_H}`}
-        {...zoom.axisHandlers}
-      >
-        <rect
-          fill="transparent"
-          height={AXIS_H}
-          width={plot.right - plot.left}
-          x={plot.left}
-          y={0}
-        />
-        {ticks.map((t) => (
-          <text className={s.tick} key={t} textAnchor="middle" x={x(t)} y={12}>
-            {formatTime(t, spec.format)}
-          </text>
-        ))}
-        {refs.map((r, i) => (
-          <text
-            className={s.valueLabelStrong}
-            data-ref=""
-            key={`${r.label}-${r.y}`}
-            textAnchor={i % 2 ? 'start' : 'end'}
-            x={x(r.y) + (i % 2 ? 4 : -4)}
-            y={AXIS_H - 4}
-          >
-            {r.label}
-          </text>
-        ))}
-        {zoom.brush && (
+      <div className={w.axisBox}>
+        <svg
+          aria-hidden
+          className={`${s.svg} ${w.axis}`}
+          data-waterfall-axis=""
+          viewBox={`0 0 ${W} ${AXIS_H}`}
+          {...zoom.axisHandlers}
+        >
           <rect
-            fill={chartVars.hoverWash}
+            fill="transparent"
             height={AXIS_H}
-            width={Math.abs(zoom.brush.to - zoom.brush.from)}
-            x={Math.min(zoom.brush.from, zoom.brush.to)}
+            width={plot.right - plot.left}
+            x={plot.left}
             y={0}
           />
-        )}
-      </svg>
+          {ticks.map((t) => (
+            <text className={s.tick} key={t} textAnchor="middle" x={x(t)} y={12}>
+              {formatTime(t, spec.format)}
+            </text>
+          ))}
+          {refs.map((r, i) => (
+            <text
+              className={s.valueLabelStrong}
+              data-ref=""
+              key={`${r.label}-${r.y}`}
+              textAnchor={i % 2 ? 'start' : 'end'}
+              x={x(r.y) + (i % 2 ? 4 : -4)}
+              y={AXIS_H - 4}
+            >
+              {r.label}
+            </text>
+          ))}
+          {zoom.brush && (
+            <rect
+              fill={chartVars.hoverWash}
+              height={AXIS_H}
+              width={Math.abs(zoom.brush.to - zoom.brush.from)}
+              x={Math.min(zoom.brush.from, zoom.brush.to)}
+              y={0}
+            />
+          )}
+        </svg>
+      </div>
       <div
         className={w.scroll}
         data-waterfall-scroll=""

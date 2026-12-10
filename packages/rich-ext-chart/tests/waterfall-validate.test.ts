@@ -89,4 +89,34 @@ describe('waterfall validation', () => {
     }));
     expect(paths(base({ data, rowKey: 'id' }))).toContain('data');
   });
+
+  it('tells agents to convert date strings to offsets', () => {
+    const result = validateChartSpec(
+      base({ data: [{ path: 'a', start: '2026-12-10T10:00:00Z', end: null }] }),
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    const issue = result.issues.find((i) => i.path === 'data[0].start');
+    expect(issue?.hint).toMatch(/offset/);
+  });
+
+  it('needs a group before highlight', () => {
+    expect(paths(base({ highlight: '~/.claude' }))).toContain('highlight');
+  });
+
+  it('needs a rowKey value on every row', () => {
+    const data = [
+      { id: 'a', path: 'p', start: 0, end: 1 },
+      { path: 'q', start: 1, end: 2 },
+    ];
+    expect(paths(base({ data, rowKey: 'id' }))).toContain('data[1].id');
+  });
+
+  it('needs a name on every row without rowKey', () => {
+    expect(paths(base({ data: [{ path: null, start: 0, end: 1 }] }))).toContain('data[0].path');
+  });
+
+  it('rejects an inverted window', () => {
+    expect(paths(base({ y: { min: 9, max: 4 } }))).toContain('y');
+  });
 });

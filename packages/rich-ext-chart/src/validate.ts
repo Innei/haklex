@@ -153,9 +153,11 @@ export function validateChartSpec(input: unknown): ChartValidationResult {
           path: `data[${i}].${key}`,
           message: `must be a number, got ${describe(v)}`,
           hint:
-            typeof v === 'string' && /\d/.test(v)
-              ? 'Write the bare number and put the unit in format.unit'
-              : undefined,
+            type === 'waterfall' && typeof v === 'string' && !Number.isNaN(Date.parse(v))
+              ? 'Times must be numbers: convert each to an offset, such as ms since the first item'
+              : typeof v === 'string' && /\d/.test(v)
+                ? 'Write the bare number and put the unit in format.unit'
+                : undefined,
         });
       }
     }
@@ -324,6 +326,12 @@ export function validateChartSpec(input: unknown): ChartValidationResult {
           message: `is ${describe(highlight)}, which is not a row`,
           hint: `Rows: ${quoteList(labels)}`,
         });
+    } else if (type === 'waterfall' && !groups) {
+      issues.push({
+        path: 'highlight',
+        message: 'needs a group: a waterfall highlights one group',
+        hint: 'Add group naming the field that colors the bars, or drop highlight',
+      });
     } else if (GROUP_TYPES.includes(type as never)) {
       const options = groups ?? labels;
       if (!options.includes(highlight))
@@ -390,7 +398,29 @@ function waterfallIssues(
     });
   }
 
+  const y = input.y;
+  if (isRecord(y) && typeof y.min === 'number' && typeof y.max === 'number' && y.min >= y.max) {
+    issues.push({
+      path: 'y',
+      message: `opens the window at ${y.min}, not before its end ${y.max}`,
+      hint: 'y.min is where the opening window starts and y.max where it ends',
+    });
+  }
+
   const rowKey = typeof input.rowKey === 'string' && fields.has(input.rowKey) ? input.rowKey : null;
+  const anchor = rowKey ?? (input.rowKey === undefined ? x : null);
+  if (anchor) {
+    rows.forEach((row, i) => {
+      if (isRecord(row) && row[anchor] == null)
+        issues.push({
+          path: `data[${i}].${anchor}`,
+          message: 'is missing; comments on this item would have nothing to hold on to',
+          hint: rowKey
+            ? 'Give every row a unique value in the rowKey field'
+            : 'Give the row a name, or name a field unique on every row in rowKey',
+        });
+    });
+  }
   if (rowKey) {
     const seen = new Set<string>();
     const repeats = new Set<string>();

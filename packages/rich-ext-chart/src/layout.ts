@@ -134,6 +134,7 @@ export function groupNames(spec: ChartSpec): string[] {
 
 export function groupColor(spec: ChartSpec, names: string[], name: string): string {
   if (spec.rest === name && spec.type === 'sunburst') return chartVars.reference;
+  if (spec.rest === name && spec.type === 'waterfall') return chartVars.muted;
   if (spec.highlight && spec.highlight !== name) return chartVars.muted;
   return paletteColor(names.indexOf(name));
 }

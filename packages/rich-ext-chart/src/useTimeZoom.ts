@@ -23,12 +23,16 @@ export function useTimeZoom(
   wrap: RefObject<HTMLDivElement | null>,
 ) {
   const [state, setState] = useState({ bounds, domain: bounds });
-  const domain = state.bounds === bounds ? state.domain : bounds;
+  const same = state.bounds[0] === bounds[0] && state.bounds[1] === bounds[1];
+  const domain = same ? state.domain : bounds;
   const [brush, setBrush] = useState<{ from: number; to: number } | null>(null);
   const live = useRef({ domain, bounds, frame });
   live.current = { domain, bounds, frame };
 
-  const set = (next: TimeDomain) => setState({ bounds: live.current.bounds, domain: next });
+  const set = (next: TimeDomain) => {
+    live.current = { ...live.current, domain: next };
+    setState({ bounds: live.current.bounds, domain: next });
+  };
   const plotW = frame.right - frame.left;
   const fractionAt = (units: number) =>
     Math.min(1, Math.max(0, (units - frame.left) / (frame.right - frame.left)));
@@ -122,7 +126,10 @@ export function useTimeZoom(
       const b = Math.max(brush.from, brush.to);
       if (b - a < BRUSH_MIN) return;
       const span = domain[1] - domain[0];
-      set([domain[0] + fractionAt(a) * span, domain[0] + fractionAt(b) * span]);
+      const minSpan = (bounds[1] - bounds[0]) / 1e6;
+      const from = domain[0] + fractionAt(a) * span;
+      const to = Math.max(domain[0] + fractionAt(b) * span, from + minSpan);
+      set(to > bounds[1] ? [bounds[1] - minSpan, bounds[1]] : [from, to]);
     },
     onDoubleClick: () => set(bounds),
   };

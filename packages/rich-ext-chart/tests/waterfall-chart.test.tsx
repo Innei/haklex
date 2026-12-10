@@ -68,7 +68,78 @@ const spec = (patch: Partial<ChartSpec> = {}): ChartSpec => ({
   ...patch,
 });
 
+const touch = (type: string, pointerId: number, clientX: number) =>
+  new PointerEvent(type, { bubbles: true, pointerId, pointerType: 'touch', clientX });
+
 describe('waterfall chart', () => {
+  it('zooms with a two-finger pinch on a touch screen', () => {
+    render(spec());
+    const before = windowOf();
+    act(() => {
+      wide().dispatchEvent(touch('pointerdown', 1, 380));
+      wide().dispatchEvent(touch('pointerdown', 2, 420));
+    });
+    act(() => {
+      wide().dispatchEvent(touch('pointermove', 1, 300));
+      wide().dispatchEvent(touch('pointermove', 2, 500));
+    });
+    const after = windowOf();
+    expect(after[1] - after[0]).toBeLessThan(before[1] - before[0]);
+  });
+
+  it('switches to print synchronously, before the page is captured', () => {
+    const data = Array.from({ length: 260 }, (_, i) => ({
+      id: i,
+      path: `f${i}`,
+      start: i,
+      end: i + 2,
+    }));
+    render(spec({ data }));
+    window.dispatchEvent(new Event('beforeprint'));
+    expect(inWide('[data-point]')).toHaveLength(200);
+    act(() => {
+      window.dispatchEvent(new Event('afterprint'));
+    });
+  });
+
+  it('keeps a window wider than zero after many narrow drags', () => {
+    render(spec());
+    const axis = wide().querySelector('[data-waterfall-axis]')!;
+    const fire = (type: string, clientX: number) =>
+      act(() => {
+        axis.dispatchEvent(
+          new PointerEvent(type, { bubbles: true, clientX, button: 0, pointerType: 'mouse' }),
+        );
+      });
+    for (let i = 0; i < 20; i++) {
+      fire('pointerdown', 300);
+      fire('pointermove', 307);
+      fire('pointerup', 307);
+    }
+    const [lo, hi] = windowOf();
+    expect(hi - lo).toBeGreaterThan(0);
+  });
+
+  it('keeps the zoom when the parent redraws with an equal spec', () => {
+    const s = spec();
+    render(s);
+    act(() => {
+      wide().dispatchEvent(wheel({ ctrlKey: true, deltaY: -100, clientX: 400 }));
+    });
+    const zoomed = windowOf();
+    act(() => root!.render(<ChartView hideToggle spec={{ ...s, data: [...s.data] }} />));
+    expect(windowOf()).toEqual(zoomed);
+  });
+
+  it('grays the rest group and ungrouped items in the legend and the bars alike', () => {
+    render(spec({ group: 'op', rest: 'stat' }));
+    const swatch = [...host.querySelectorAll('[data-group-key]')].find(
+      (n) => n.textContent === 'stat',
+    )!;
+    const color = (swatch.querySelector('i') as HTMLElement).style.background;
+    expect(inWide('[data-point="start:1"]')[0].getAttribute('fill')).toBe(color);
+  });
+
   it('draws one bar per item and anchors points on rowKey', () => {
     const onPointClick = render(spec());
     expect(inWide('[data-point]')).toHaveLength(4);
