@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import type { ChartSpec } from '../src/types';
 import {
+  barPath,
   formatTime,
+  joinedEdges,
   panDomain,
+  revealScroll,
   timeDomain,
   timeTicks,
   waterfallRows,
@@ -115,5 +118,76 @@ describe('timeTicks', () => {
     expect(ticks[0]).toBe(0);
     expect(ticks.every((t) => t >= 0 && t <= 49_500)).toBe(true);
     expect(ticks.length).toBeLessThanOrEqual(7);
+  });
+});
+
+describe('joinedEdges', () => {
+  const item = (index: number, start: number, end: number, sub = 0) => ({
+    index,
+    start,
+    end,
+    drawEnd: end,
+    group: null,
+    sub,
+  });
+  const x = (t: number) => t;
+
+  it('squares the edges where two bars in one sub-row touch', () => {
+    const edges = joinedEdges([item(0, 0, 10), item(1, 10, 20), item(2, 40, 50)], x, [0, 100]);
+    expect(edges.get(0)).toEqual({ left: false, right: true });
+    expect(edges.get(1)).toEqual({ left: true, right: false });
+    expect(edges.get(2)).toEqual({ left: false, right: false });
+  });
+
+  it('joins bars less than a pixel apart, in any data order', () => {
+    const edges = joinedEdges([item(0, 10.6, 20), item(1, 0, 10)], x, [0, 100]);
+    expect(edges.get(1)!.right).toBe(true);
+    expect(edges.get(0)!.left).toBe(true);
+  });
+
+  it('keeps bars in different sub-rows apart', () => {
+    const edges = joinedEdges([item(0, 0, 10, 0), item(1, 10, 20, 1)], x, [0, 100]);
+    expect(edges.get(0)!.right).toBe(false);
+    expect(edges.get(1)!.left).toBe(false);
+  });
+
+  it('squares an edge cut off by the time window', () => {
+    const edges = joinedEdges([item(0, -5, 10), item(1, 90, 120)], x, [0, 100]);
+    expect(edges.get(0)).toEqual({ left: true, right: false });
+    expect(edges.get(1)).toEqual({ left: false, right: true });
+  });
+});
+
+describe('barPath', () => {
+  const arcs = (d: string) => d.match(/A/g)?.length ?? 0;
+
+  it('rounds every corner of a lone bar', () => {
+    expect(arcs(barPath(0, 0, 20, 10, 2, { left: false, right: false }))).toBe(4);
+  });
+
+  it('draws square corners on joined sides', () => {
+    expect(arcs(barPath(0, 0, 20, 10, 2, { left: true, right: false }))).toBe(2);
+    expect(arcs(barPath(0, 0, 20, 10, 2, { left: true, right: true }))).toBe(0);
+  });
+});
+
+describe('revealScroll', () => {
+  const rows = (hits: number[]) =>
+    Array.from({ length: 100 }, (_, i) => ({ y: i * 10, h: 10, hit: hits.includes(i) }));
+
+  it('stays put while a row in the window is on screen', () => {
+    expect(revealScroll(rows([3, 90]), 0, 100, 10)).toBeNull();
+  });
+
+  it('scrolls to the nearest row in the window, not the first', () => {
+    expect(revealScroll(rows([2, 75]), 600, 700, 10)).toBe(740);
+  });
+
+  it('brings a row above the screen in at the bottom edge', () => {
+    expect(revealScroll(rows([40, 99]), 600, 700, 10)).toBe(320);
+  });
+
+  it('does nothing when no row is in the window', () => {
+    expect(revealScroll(rows([]), 0, 100, 10)).toBeNull();
   });
 });

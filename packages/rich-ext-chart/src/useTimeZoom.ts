@@ -140,5 +140,6 @@ export function useTimeZoom(
     brush: brush && Math.abs(brush.to - brush.from) > 0 ? brush : null,
     axisHandlers,
     plotW,
+    reset: () => set(bounds),
   };
 }

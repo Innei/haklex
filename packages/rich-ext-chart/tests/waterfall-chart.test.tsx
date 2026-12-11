@@ -71,7 +71,138 @@ const spec = (patch: Partial<ChartSpec> = {}): ChartSpec => ({
 const touch = (type: string, pointerId: number, clientX: number) =>
   new PointerEvent(type, { bubbles: true, pointerId, pointerType: 'touch', clientX });
 
+const hover = (el: Element) =>
+  act(() => {
+    el.dispatchEvent(
+      new PointerEvent('pointerover', { bubbles: true, relatedTarget: document.body }),
+    );
+  });
+
 describe('waterfall chart', () => {
+  it('shows an item from anywhere on its row, and lights the row', () => {
+    render(spec());
+    const hit = inWide('[data-waterfall-hit="start:1"]')[0];
+    expect(Number(hit.getAttribute('width'))).toBeGreaterThan(400);
+    hover(hit);
+    expect(wide().querySelector('[data-chart-tooltip]')?.textContent).toContain('~/.claude');
+    expect(inWide('[data-waterfall-band]')).toHaveLength(1);
+  });
+
+  it('opens a click on the row hit area as that item', () => {
+    const onPointClick = render(spec());
+    act(() =>
+      inWide('[data-waterfall-hit="start:2"]')[0].dispatchEvent(
+        new MouseEvent('click', { bubbles: true }),
+      ),
+    );
+    expect(onPointClick).toHaveBeenCalledWith(expect.objectContaining({ index: 2, x: 'r3' }));
+  });
+
+  it('keeps the tooltip off while the list scrolls under the pointer', () => {
+    vi.useFakeTimers();
+    try {
+      const data = Array.from({ length: 100 }, (_, i) => ({
+        id: i,
+        path: `f${i}`,
+        start: i,
+        end: i + 2,
+      }));
+      render(spec({ data }));
+      const scroller = wide().querySelector('[data-waterfall-scroll]') as HTMLElement;
+      hover(inWide('[data-waterfall-hit="start:3"]')[0]);
+      expect(wide().querySelector('[data-chart-tooltip]')).not.toBeNull();
+      act(() => {
+        scroller.scrollTop = 200;
+        scroller.dispatchEvent(new Event('scroll'));
+      });
+      expect(wide().querySelector('[data-chart-tooltip]')).toBeNull();
+      hover(inWide('[data-waterfall-hit="start:9"]')[0]);
+      expect(wide().querySelector('[data-chart-tooltip]')).toBeNull();
+      expect(inWide('[data-waterfall-band]')).toHaveLength(0);
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      act(() => {
+        inWide('[data-waterfall-hit="start:9"]')[0].dispatchEvent(
+          new PointerEvent('pointermove', { bubbles: true, movementY: 2 }),
+        );
+      });
+      expect(wide().querySelector('[data-chart-tooltip]')?.textContent).toContain('f9');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('waits for the zoom to settle before scrolling to the rows in the window', async () => {
+    vi.useFakeTimers();
+    try {
+      const data = Array.from({ length: 100 }, (_, i) => ({
+        id: i,
+        path: `f${i}`,
+        start: i * 10,
+        end: i * 10 + 2,
+      }));
+      render(spec({ data }));
+      const scroller = wide().querySelector('[data-waterfall-scroll]') as HTMLElement;
+      act(() => {
+        wide().dispatchEvent(wheel({ ctrlKey: true, deltaY: -300, clientX: 10_000 }));
+      });
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      expect(scroller.scrollTop).toBe(0);
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      vi.useRealTimers();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+      expect(scroller.scrollTop).toBeGreaterThan(80 * 18);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('resets the zoom from a button that appears only while zoomed', () => {
+    render(spec());
+    const before = windowOf();
+    expect(wide().querySelector('[data-waterfall-reset]')).toBeNull();
+    act(() => {
+      wide().dispatchEvent(wheel({ ctrlKey: true, deltaY: -100, clientX: 400 }));
+    });
+    const reset = wide().querySelector('[data-waterfall-reset]') as HTMLButtonElement;
+    act(() => reset.click());
+    expect(windowOf()).toEqual(before);
+    expect(wide().querySelector('[data-waterfall-reset]')).toBeNull();
+  });
+
+  it('fades the scroller edge that has more rows past it', () => {
+    const data = Array.from({ length: 100 }, (_, i) => ({
+      id: i,
+      path: `f${i}`,
+      start: i,
+      end: i + 2,
+    }));
+    render(spec({ data }));
+    const scroller = wide().querySelector('[data-waterfall-scroll]') as HTMLElement;
+    expect(scroller.getAttribute('data-fade')).toBe('bottom');
+    act(() => {
+      scroller.scrollTop = 600;
+      scroller.dispatchEvent(new Event('scroll'));
+    });
+    expect(scroller.getAttribute('data-fade')).toBe('both');
+    act(() => {
+      scroller.scrollTop = 100 * 18;
+      scroller.dispatchEvent(new Event('scroll'));
+    });
+    expect(scroller.getAttribute('data-fade')).toBe('top');
+  });
+
+  it('does not fade a scroller with nothing past its edges', () => {
+    render(spec());
+    const scroller = wide().querySelector('[data-waterfall-scroll]')!;
+    expect(scroller.hasAttribute('data-fade')).toBe(false);
+  });
+
   it('zooms with a two-finger pinch on a touch screen', () => {
     render(spec());
     const before = windowOf();

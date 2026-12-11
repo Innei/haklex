@@ -105,6 +105,79 @@ export function panDomain(domain: TimeDomain, delta: number, bounds: TimeDomain)
   return [lo, lo + span];
 }
 
+export interface BarEdges {
+  left: boolean;
+  right: boolean;
+}
+
+export function joinedEdges(
+  items: WaterfallItem[],
+  x: (t: number) => number,
+  [lo, hi]: TimeDomain,
+): Map<number, BarEdges> {
+  const edges = new Map<number, BarEdges>();
+  const subs = new Map<number, WaterfallItem[]>();
+  for (const item of items) {
+    edges.set(item.index, { left: item.start < lo, right: item.drawEnd > hi });
+    if (!subs.has(item.sub)) subs.set(item.sub, []);
+    subs.get(item.sub)!.push(item);
+  }
+  for (const list of subs.values()) {
+    list.sort((a, b) => a.start - b.start);
+    for (let i = 1; i < list.length; i++) {
+      if (x(list[i].start) - x(list[i - 1].drawEnd) >= 1) continue;
+      edges.get(list[i - 1].index)!.right = true;
+      edges.get(list[i].index)!.left = true;
+    }
+  }
+  return edges;
+}
+
+export function barPath(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radius: number,
+  { left, right }: BarEdges,
+): string {
+  const r = Math.min(radius, w / 2, h / 2);
+  const lr = left ? 0 : r;
+  const rr = right ? 0 : r;
+  const arc = (k: number, tx: number, ty: number) => (k ? `A${k},${k} 0 0 1 ${tx},${ty}` : '');
+  return [
+    `M${x + lr},${y}H${x + w - rr}`,
+    arc(rr, x + w, y + rr),
+    `V${y + h - rr}`,
+    arc(rr, x + w - rr, y + h),
+    `H${x + lr}`,
+    arc(lr, x, y + h - lr),
+    `V${y + lr}`,
+    arc(lr, x + lr, y),
+    'Z',
+  ].join('');
+}
+
+export function revealScroll(
+  rows: { h: number; hit: boolean; y: number }[],
+  top: number,
+  bottom: number,
+  pad: number,
+): number | null {
+  if (rows.some((r) => r.hit && r.y + r.h > top && r.y < bottom)) return null;
+  let best: number | null = null;
+  let dist = Infinity;
+  for (const r of rows) {
+    if (!r.hit) continue;
+    const below = r.y >= bottom;
+    const d = below ? r.y - bottom : top - (r.y + r.h);
+    if (d >= dist) continue;
+    dist = d;
+    best = below ? r.y - pad : r.y + r.h - (bottom - top) + pad;
+  }
+  return best == null ? null : Math.max(0, best);
+}
+
 const trim = (n: number, digits: number) => String(Number(n.toFixed(digits)));
 
 function msText(ms: number): string {

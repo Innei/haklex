@@ -12,7 +12,15 @@ import * as s from './styles.css';
 import type { ChartSpec } from './types';
 import { useTimeZoom } from './useTimeZoom';
 import type { WaterfallItem } from './waterfall';
-import { formatTime, timeDomain, timeTicks, waterfallRows } from './waterfall';
+import {
+  barPath,
+  formatTime,
+  joinedEdges,
+  revealScroll,
+  timeDomain,
+  timeTicks,
+  waterfallRows,
+} from './waterfall';
 import * as w from './waterfall.css';
 
 const ITEM_ROW = 18;
@@ -21,6 +29,8 @@ const SUB_ROW = 14;
 const LANE_PAD = 8;
 const AXIS_H = 34;
 const OVERSCAN = 240;
+const SCROLL_IDLE = 150;
+const REVEAL_SETTLE = 250;
 export const WATERFALL_PRINT_ROWS = 200;
 
 function fitTail(text: string, width: number, fontSize: number): string {
@@ -47,7 +57,14 @@ function usePrinting() {
   return printing;
 }
 
+function fadeEdges(top: boolean, bottom: boolean) {
+  if (top && bottom) return 'both';
+  if (top) return 'top';
+  return bottom ? 'bottom' : undefined;
+}
+
 interface Tip {
+  index: number;
   rows: TooltipRow[];
   title: string;
   top: number;
@@ -101,6 +118,22 @@ export function WaterfallChart({
     return () => observer.disconnect();
   }, []);
   const [tip, setTip] = useState<Tip | null>(null);
+  const [scrolling, setScrolling] = useState(false);
+  const scrollIdleRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(scrollIdleRef.current), []);
+  const showTip = (next: Tip) => {
+    if (!scrolling) setTip(next);
+  };
+  const pauseHover = () => {
+    // Rows sliding under a still pointer fire enter events; showing them flashes a tooltip per row.
+    setScrolling(true);
+    clearTimeout(scrollIdleRef.current);
+    scrollIdleRef.current = setTimeout(() => setScrolling(false), SCROLL_IDLE);
+    if (tip) {
+      setTip(null);
+      events.onPointHover?.(null);
+    }
+  };
   const zoom = useTimeZoom(bounds, plot, wrapRef);
   const [lo, hi] = zoom.domain;
   const x = (t: number) => plot.left + ((t - lo) / (hi - lo)) * (plot.right - plot.left);
@@ -116,11 +149,25 @@ export function WaterfallChart({
   const revealWindow = useEffectEvent(() => {
     const el = scrollerRef.current;
     if (!zoom.zoomed || !el) return;
-    if (visible.some(({ row }) => row.items.some(inWindow))) return;
-    const first = layoutRows.find(({ row }) => row.items.some(inWindow));
-    if (first) el.scrollTop = first.y * ratio;
+    const rowsInWindow = layoutRows.map(({ row, y, h }) => ({
+      y,
+      h,
+      hit: row.items.some(inWindow),
+    }));
+    const target = revealScroll(
+      rowsInWindow,
+      scrollTop / ratio,
+      (scrollTop + cap) / ratio,
+      ITEM_ROW,
+    );
+    if (target == null) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ top: target * ratio, behavior: reduce ? 'auto' : 'smooth' });
   });
-  useEffect(() => revealWindow(), [lo, hi]);
+  useEffect(() => {
+    const settle = setTimeout(revealWindow, REVEAL_SETTLE);
+    return () => clearTimeout(settle);
+  }, [lo, hi]);
 
   const colorOf = (item: WaterfallItem) => {
     if (!spec.group) return seriesColor(spec, 0);
@@ -151,6 +198,11 @@ export function WaterfallChart({
   const ticks = timeTicks(zoom.domain, compact ? 3 : 6);
   const refs = (spec.refs ?? []).filter((r) => r.y >= lo && r.y <= hi);
   const more = layoutRows.length - shownRows.length;
+  const fade = printing ? undefined : fadeEdges(scrollTop > 1, scrollTop + cap < H * ratio - 1);
+  const hotRow =
+    tip == null
+      ? null
+      : visible.find(({ row }) => row.items.some((item) => item.index === tip.index));
 
   return (
     <div
@@ -159,9 +211,20 @@ export function WaterfallChart({
       data-window={`${lo},${hi}`}
       ref={wrapRef}
     >
-      <div className={w.hint}>
-        {zoom.zoomed &&
-          `${formatTime(lo, spec.format)} – ${formatTime(hi, spec.format)} · Double-click the axis to reset`}
+      <div className={w.hint} style={{ paddingLeft: `${(labelW / W) * 100}%` }}>
+        {zoom.zoomed ? (
+          <>
+            <span>{`${formatTime(lo, spec.format)} – ${formatTime(hi, spec.format)}`}</span>
+            <button className={w.reset} data-waterfall-reset="" type="button" onClick={zoom.reset}>
+              Reset zoom
+            </button>
+          </>
+        ) : (
+          <span className={w.idleHint}>
+            <span className={w.pointerHint}>Drag across the axis to zoom</span>
+            <span className={w.touchHint}>Pinch to zoom</span>
+          </span>
+        )}
       </div>
       <div className={w.axisBox}>
         <svg
@@ -208,10 +271,14 @@ export function WaterfallChart({
       </div>
       <div
         className={w.scroll}
+        data-fade={fade}
         data-waterfall-scroll=""
         ref={scrollerRef}
         style={printing ? undefined : { maxHeight: cap }}
-        onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
+        onScroll={(event) => {
+          setScrollTop(event.currentTarget.scrollTop);
+          pauseHover();
+        }}
       >
         <svg aria-hidden className={s.svg} viewBox={`0 0 ${W} ${H}`}>
           <defs>
@@ -223,6 +290,16 @@ export function WaterfallChart({
               <rect fill={`url(#${maskId}-g)`} height={1} width={1} />
             </mask>
           </defs>
+          {hotRow && (
+            <rect
+              data-waterfall-band=""
+              fill={chartVars.hoverWash}
+              height={hotRow.h}
+              width={W}
+              x={0}
+              y={hotRow.y}
+            />
+          )}
           {ticks.map((t) => (
             <line className={s.gridLine} key={t} x1={x(t)} x2={x(t)} y1={0} y2={H} />
           ))}
@@ -238,65 +315,87 @@ export function WaterfallChart({
               y2={H}
             />
           ))}
-          {visible.map(({ row, y, h }) => (
-            <g data-waterfall-row="" key={`${y}-${row.label}`}>
-              <text
-                className={w.label}
-                fontSize={12}
-                x={10}
-                y={y + (spec.lane ? Math.min(h / 2, LANE_PAD / 2 + SUB_ROW / 2) : h / 2) + 4}
-              >
-                {fitTail(row.label, labelW - 18, 12)}
-              </text>
-              {row.items.map((item) => {
-                const by = spec.lane
-                  ? y + LANE_PAD / 2 + item.sub * SUB_ROW + (SUB_ROW - BAR) / 2
-                  : y + (h - BAR) / 2;
-                const point = pointOf(spec, 0, item.index);
-                const show = inWindow(item);
-                const x0 = x(Math.max(item.start, lo));
-                const x1 = x(Math.min(item.drawEnd, hi));
-                const hover = {
-                  enter: () =>
-                    setTip({
-                      x: Math.min(x1 + 8, W - 150),
-                      top: AXIS_H * ratio + by * ratio - scrollTop + 18,
-                      title: String(spec.data[item.index][spec.x] ?? ''),
-                      rows: tipRows(item),
-                    }),
-                  leave: () => setTip(null),
-                };
-                return (
-                  <g key={item.index}>
-                    <circle
-                      cx={4}
-                      cy={by + BAR / 2}
-                      data-point-mark={`${startKey}:${item.index}`}
-                      fill="transparent"
-                      r={2.5}
-                    />
-                    {show && (
-                      <rect
-                        className={s.mark}
-                        data-open-end={item.end == null ? '' : undefined}
-                        fill={colorOf(item)}
-                        height={BAR}
-                        mask={item.end == null ? `url(#${maskId})` : undefined}
-                        rx={2}
-                        width={Math.max(2, x1 - x0)}
-                        x={x0}
-                        y={by}
-                        data-dim={flag(
-                          !!spec.group && dimmedBy(focus.key, groupFocus(item.group ?? '')),
-                        )}
-                        {...pointTarget(events, point, hover)}
+          {visible.map(({ row, y, h }) => {
+            const edges = joinedEdges(row.items.filter(inWindow), x, [lo, hi]);
+            return (
+              <g data-waterfall-row="" key={`${y}-${row.label}`}>
+                <text
+                  className={w.label}
+                  data-hot={flag(row === hotRow?.row)}
+                  fontSize={12}
+                  x={10}
+                  y={y + (spec.lane ? Math.min(h / 2, LANE_PAD / 2 + SUB_ROW / 2) : h / 2) + 4}
+                >
+                  {fitTail(row.label, labelW - 18, 12)}
+                </text>
+                {row.items.map((item) => {
+                  const by = spec.lane
+                    ? y + LANE_PAD / 2 + item.sub * SUB_ROW + (SUB_ROW - BAR) / 2
+                    : y + (h - BAR) / 2;
+                  const point = pointOf(spec, 0, item.index);
+                  const show = inWindow(item);
+                  const x0 = x(Math.max(item.start, lo));
+                  const x1 = x(Math.min(item.drawEnd, hi));
+                  const hover = {
+                    enter: () =>
+                      showTip({
+                        index: item.index,
+                        x: Math.min(x1 + 8, W - 150),
+                        top: AXIS_H * ratio + by * ratio - scrollTop + 18,
+                        title: String(spec.data[item.index][spec.x] ?? ''),
+                        rows: tipRows(item),
+                      }),
+                    leave: () => setTip(null),
+                  };
+                  const { 'data-point': _point, ...hitTarget } = pointTarget(events, point, hover);
+                  const hit = spec.lane
+                    ? show && {
+                        x: x0 - 4,
+                        y: by - (SUB_ROW - BAR) / 2,
+                        width: Math.max(12, x1 - x0 + 8),
+                        height: SUB_ROW,
+                      }
+                    : { x: 0, y, width: W, height: h };
+                  return (
+                    <g key={item.index}>
+                      <circle
+                        cx={4}
+                        cy={by + BAR / 2}
+                        data-point-mark={`${startKey}:${item.index}`}
+                        fill="transparent"
+                        r={2.5}
                       />
-                    )}
-                  </g>
-                );
-              })}
-            </g>
-          ))}
+                      {show && (
+                        <path
+                          className={s.mark}
+                          d={barPath(x0, by, Math.max(2, x1 - x0), BAR, 2, edges.get(item.index)!)}
+                          data-open-end={item.end == null ? '' : undefined}
+                          fill={colorOf(item)}
+                          mask={item.end == null ? `url(#${maskId})` : undefined}
+                          data-dim={flag(
+                            !!spec.group && dimmedBy(focus.key, groupFocus(item.group ?? '')),
+                          )}
+                          {...pointTarget(events, point, hover)}
+                        />
+                      )}
+                      {hit && (
+                        <rect
+                          data-waterfall-hit={`${startKey}:${item.index}`}
+                          fill="transparent"
+                          {...hit}
+                          {...hitTarget}
+                          onPointerMove={(event) => {
+                            if (tip?.index === item.index) return;
+                            if (event.movementX || event.movementY) hover.enter();
+                          }}
+                        />
+                      )}
+                    </g>
+                  );
+                })}
+              </g>
+            );
+          })}
         </svg>
       </div>
       {printing && more > 0 && (
