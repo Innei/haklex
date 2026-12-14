@@ -1,6 +1,8 @@
 import { vars } from '@haklex/rich-style-token/styles';
 import { globalStyle, style } from '@vanilla-extract/css';
 
+import { MARKER_SIZE } from './styles.css';
+
 export const editClassNames = {
   titleRow: 'rich-steps-edit-title-row',
   titleInput: 'rich-steps-edit-title-input',
@@ -13,7 +15,7 @@ export const titleRow = style({
   display: 'flex',
   alignItems: 'center',
   gap: '0.5em',
-  minHeight: '1.75em',
+  minHeight: MARKER_SIZE,
 });
 
 export const titleInput = style({
@@ -27,7 +29,7 @@ export const titleInput = style({
   font: 'inherit',
   fontSize: '1.0625em',
   fontWeight: 600,
-  lineHeight: '1.75em',
+  lineHeight: MARKER_SIZE,
   color: vars.color.text,
   selectors: {
     '&::placeholder': {
@@ -53,8 +55,8 @@ export const action = style({
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
-  width: 28,
-  height: 28,
+  width: MARKER_SIZE,
+  height: MARKER_SIZE,
   padding: 0,
   border: 'none',
   borderRadius: vars.borderRadius.sm,

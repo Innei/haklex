@@ -9,7 +9,10 @@ export const semanticClassNames = {
   content: 'rich-steps-content',
 } as const;
 
-const MARKER_SIZE = '1.75em';
+// The title's line box shares the marker's absolute size so the digit and the
+// title text sit on one centre line; em units would resolve against two
+// different font sizes.
+export const MARKER_SIZE = `calc(${vars.typography.fontSizeSmall} * 1.75)`;
 
 // The marker is placed against the list's edge (no positioned <li>, top left
 // at its static position) and shifted so its digit starts where the prose
