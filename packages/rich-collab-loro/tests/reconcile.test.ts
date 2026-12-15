@@ -55,6 +55,14 @@ describe('$reconcileRoot', () => {
     expect(after[3]).toBe(before[2]);
   });
 
+  it('stores a new block id on a list whose items are renumbered in the same update', () => {
+    const peer = createPeer(1);
+    load(peer, '<ul><li>one</li><li>two</li></ul>');
+    load(peer, '<ul id="list"><li id="a">one</li><li id="b">two</li></ul>');
+    const reader = createPeer(2, peer);
+    expect(rootJSON(reader)).toEqual(rootJSON(peer));
+  });
+
   it('removes blocks missing from the target', () => {
     const peer = createPeer(1);
     load(peer, '<p id="a">one</p><p id="b">two</p>');

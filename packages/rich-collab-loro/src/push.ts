@@ -5,6 +5,7 @@ import {
   type EditorState,
   type ElementNode,
   type LexicalEditor,
+  type LexicalNode,
   type NodeKey,
 } from 'lexical';
 import type { LoroDoc, LoroTreeNode, TreeID } from 'loro-crdt';
@@ -13,6 +14,7 @@ import { $depthOfLexical, type BindingState, primaryRootOnly } from './state';
 
 interface PrevNodeMeta {
   next: NodeKey | null;
+  node: LexicalNode;
   parent: NodeKey | null;
   prev: NodeKey | null;
   size: number;
@@ -245,6 +247,7 @@ export function createPusher(
         if (!node) continue;
         prevMeta.set(key, {
           next: node.getNextSibling()?.getKey() ?? null,
+          node,
           parent: node.getParent()?.getKey() ?? null,
           prev: node.getPreviousSibling()?.getKey() ?? null,
           size: $isElementNode(node) ? node.getChildrenSize() : -1,
@@ -255,6 +258,7 @@ export function createPusher(
         if (!node) continue;
         prevMeta.set(key, {
           next: node.getNextSibling()?.getKey() ?? null,
+          node,
           parent: node.getParent()?.getKey() ?? null,
           prev: node.getPreviousSibling()?.getKey() ?? null,
           size: -1,
@@ -284,7 +288,9 @@ export function createPusher(
           if (p) structurallyDirtyParents.add(p);
           continue;
         }
-        if (intentionallyDirty) nodesToWrite.add(key);
+        // A later transform pass re-marks an element as a mere parent of dirty children, so the
+        // flag can be false even though this update changed the element's own props.
+        if (intentionallyDirty || curr !== prev.node) nodesToWrite.add(key);
         if (key !== 'root') {
           const currParent = curr.getParent()?.getKey() ?? null;
           const currPrev = curr.getPreviousSibling()?.getKey() ?? null;
