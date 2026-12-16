@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import type { ComponentType } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { BarChart } from './BarChart';
 import { BeeswarmChart } from './BeeswarmChart';
@@ -51,53 +53,165 @@ export type ChartViewMode = 'chart' | 'table';
 
 export interface ChartViewProps extends PointEvents {
   defaultView?: ChartViewMode;
+  /**
+   * Fill the parent's box: the figure takes its height, and the chart is drawn at the size left
+   * after title, key and caption. Charts with their own height are scaled down to fit; the plot
+   * element carries the applied scale as `data-chart-scale`.
+   */
+  fill?: boolean;
   hideToggle?: boolean;
   spec: ChartSpec;
+}
+
+type ChartKind = Exclude<ChartSpec['type'], 'waterfall'> | 'hbar';
+
+const CHARTS: Record<
+  ChartKind,
+  ComponentType<{ events?: PointEvents; layout: ChartLayout; spec: ChartSpec }>
+> = {
+  area: LineChart,
+  bar: BarChart,
+  beeswarm: BeeswarmChart,
+  hbar: HBarChart,
+  line: LineChart,
+  pie: PieChart,
+  radar: RadarChart,
+  scatter: ScatterChart,
+  slope: SlopeChart,
+  split: SplitChart,
+  sunburst: SunburstChart,
+  treemap: TreemapChart,
+  waffle: WaffleChart,
+};
+
+/** Kinds that draw at their own height; the others draw at `layout.height`. */
+const INTRINSIC_HEIGHTS: Partial<
+  Record<ChartKind, (spec: ChartSpec, layout: ChartLayout) => number>
+> = {
+  beeswarm: beeswarmHeight,
+  hbar: hbarHeight,
+  pie: pieHeight,
+  radar: (_, layout) => radarHeight(layout),
+  slope: (_, layout) => slopeHeight(layout),
+  split: splitHeight,
+  sunburst: sunburstHeight,
+  treemap: (_, layout) => treemapHeight(layout),
+  waffle: waffleHeight,
+};
+
+/** Height a chart draws at for `layout`, or undefined when it draws at `layout.height`. */
+function intrinsicHeight(spec: ChartSpec, layout: ChartLayout): number | undefined {
+  if (spec.type === 'waterfall') return undefined;
+  return INTRINSIC_HEIGHTS[spec.type === 'bar' && spec.horizontal ? 'hbar' : spec.type]?.(
+    spec,
+    layout,
+  );
 }
 
 function ChartBody({
   spec,
   layout,
   events,
+  fill,
 }: {
   events: PointEvents;
+  fill?: boolean;
   layout: ChartLayout;
   spec: ChartSpec;
 }) {
-  const sized = (height: number) => ({ ...layout, height });
-  if (spec.type === 'bar' && spec.horizontal)
-    return <HBarChart events={events} layout={sized(hbarHeight(spec))} spec={spec} />;
-  if (spec.type === 'bar') return <BarChart events={events} layout={layout} spec={spec} />;
-  if (spec.type === 'slope')
-    return <SlopeChart events={events} layout={sized(slopeHeight(layout))} spec={spec} />;
-  if (spec.type === 'treemap')
-    return <TreemapChart events={events} layout={sized(treemapHeight(layout))} spec={spec} />;
-  if (spec.type === 'waffle')
-    return <WaffleChart events={events} layout={sized(waffleHeight(spec, layout))} spec={spec} />;
-  if (spec.type === 'split')
-    return <SplitChart events={events} layout={sized(splitHeight(spec, layout))} spec={spec} />;
-  if (spec.type === 'radar')
-    return <RadarChart events={events} layout={sized(radarHeight(layout))} spec={spec} />;
-  if (spec.type === 'beeswarm')
-    return (
-      <BeeswarmChart events={events} layout={sized(beeswarmHeight(spec, layout))} spec={spec} />
-    );
-  if (spec.type === 'sunburst')
-    return (
-      <SunburstChart events={events} layout={sized(sunburstHeight(spec, layout))} spec={spec} />
-    );
   if (spec.type === 'waterfall')
-    return <WaterfallChart events={events} layout={layout} spec={spec} />;
-  if (spec.type === 'scatter') return <ScatterChart events={events} layout={layout} spec={spec} />;
-  if (spec.type === 'pie')
     return (
-      <PieChart
+      <WaterfallChart
+        boxHeight={fill ? layout.height : undefined}
         events={events}
-        layout={{ ...layout, height: pieHeight(spec, layout) }}
+        layout={layout}
         spec={spec}
       />
     );
-  return <LineChart events={events} layout={layout} spec={spec} />;
+  const Chart = CHARTS[spec.type === 'bar' && spec.horizontal ? 'hbar' : spec.type];
+  const own = intrinsicHeight(spec, layout);
+  return (
+    <Chart events={events} layout={own == null ? layout : { ...layout, height: own }} spec={spec} />
+  );
+}
+
+/** Widest box that still gets the compact layout, as the container query has it. */
+const COMPACT_MAX_WIDTH = 520;
+/** Smallest box a fill chart is drawn for; a smaller area lets the chart overflow it. */
+const FILL_MIN = { width: 120, height: 80 };
+
+interface ChartFit {
+  layout: ChartLayout;
+  /** Uniform scale the drawing is shown at, floored to two decimals; never above 1. */
+  scale: number;
+}
+
+/**
+ * Layout and scale for a chart filling a `box`. Charts that draw at `layout.height` take the box
+ * as is. Charts with their own height take the box width — never narrower than the fixed layout
+ * of the same mode, whose offsets they were designed at — and are scaled down to fit both sides.
+ */
+function fitChart(spec: ChartSpec, box: { height: number; width: number }): ChartFit {
+  const width = Math.max(FILL_MIN.width, box.width);
+  const height = Math.max(FILL_MIN.height, box.height);
+  const compact = box.width <= COMPACT_MAX_WIDTH;
+  const fixed = compact ? COMPACT_LAYOUT : WIDE_LAYOUT;
+  const drawn = { width: Math.max(width, fixed.width), height, compact };
+  const own = intrinsicHeight(spec, drawn);
+  if (own == null) return { layout: { width, height, compact }, scale: 1 };
+  const scale = Math.min(1, width / drawn.width, height / own);
+  return { layout: drawn, scale: Math.floor(scale * 100 + 1e-9) / 100 };
+}
+
+function FillChart({ spec, events }: { events: PointEvents; spec: ChartSpec }) {
+  const areaRef = useRef<HTMLDivElement>(null);
+  // null until measured; WIDE_LAYOUT-sized without ResizeObserver.
+  const [box, setBox] = useState<{ height: number; width: number } | 'fixed' | null>(null);
+  useLayoutEffect(() => {
+    const el = areaRef.current;
+    if (!el) return;
+    if (typeof ResizeObserver === 'undefined') {
+      // Server and first client render agree on an empty area; only then pick the fallback.
+      // oxlint-disable-next-line react/set-state-in-effect
+      setBox('fixed');
+      return;
+    }
+    const observer = new ResizeObserver(([entry]) => {
+      const width = Math.floor(entry.contentRect.width);
+      const height = Math.floor(entry.contentRect.height);
+      // Synchronous so the chart is drawn at the new size in the frame that measured it.
+      // oxlint-disable-next-line @eslint-react/dom-no-flush-sync
+      flushSync(() =>
+        setBox((prev) =>
+          prev !== 'fixed' && prev?.width === width && prev.height === height
+            ? prev
+            : { width, height },
+        ),
+      );
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const fit = box == null || box === 'fixed' ? null : fitChart(spec, box);
+  const layout = fit?.layout ?? WIDE_LAYOUT;
+  return (
+    <>
+      {box != null && <ChartKey compact={layout.compact} spec={spec} />}
+      <div className={s.fillArea} data-chart-area="" ref={areaRef}>
+        {box != null && (
+          <div
+            className={s.fillPlot}
+            data-chart-plot=""
+            data-chart-scale={fit?.scale ?? 1}
+            style={fit ? { width: layout.width * fit.scale } : undefined}
+          >
+            <ChartBody events={events} fill={!!fit} layout={layout} spec={spec} />
+          </div>
+        )}
+      </div>
+    </>
+  );
 }
 
 function GroupKey({ spec }: { spec: ChartSpec }) {
@@ -239,6 +353,7 @@ export function ChartView({
   spec,
   defaultView = 'chart',
   hideToggle,
+  fill,
   onPointClick,
   onPointHover,
 }: ChartViewProps) {
@@ -250,7 +365,7 @@ export function ChartView({
   const showTable = view === 'table' && !isEmpty;
 
   return (
-    <figure className={s.root}>
+    <figure className={fill ? `${s.root} ${s.rootFill}` : s.root}>
       <div className={s.head}>
         <div>
           {spec.title && <div className={s.title}>{spec.title}</div>}
@@ -281,19 +396,31 @@ export function ChartView({
           </div>
         </div>
       ) : showTable ? (
-        <ChartTable spec={spec} />
+        fill ? (
+          <div className={s.fillScroll}>
+            <ChartTable spec={spec} />
+          </div>
+        ) : (
+          <ChartTable spec={spec} />
+        )
       ) : (
         <ChartFocusContext value={focus}>
-          <div aria-label={describeChart(spec)} role="img">
-            <div className={s.wide}>
-              <ChartKey compact={false} spec={spec} />
-              <ChartBody events={events} layout={WIDE_LAYOUT} spec={spec} />
+          {fill ? (
+            <div aria-label={describeChart(spec)} className={s.fillChart} role="img">
+              <FillChart events={events} spec={spec} />
             </div>
-            <div className={s.compact}>
-              <ChartKey compact spec={spec} />
-              <ChartBody events={events} layout={COMPACT_LAYOUT} spec={spec} />
+          ) : (
+            <div aria-label={describeChart(spec)} role="img">
+              <div className={s.wide}>
+                <ChartKey compact={false} spec={spec} />
+                <ChartBody events={events} layout={WIDE_LAYOUT} spec={spec} />
+              </div>
+              <div className={s.compact}>
+                <ChartKey compact spec={spec} />
+                <ChartBody events={events} layout={COMPACT_LAYOUT} spec={spec} />
+              </div>
             </div>
-          </div>
+          )}
         </ChartFocusContext>
       )}
       {(spec.note || spec.source) && (

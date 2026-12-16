@@ -28,6 +28,8 @@ const BAR = 10;
 const SUB_ROW = 14;
 const LANE_PAD = 8;
 const AXIS_H = 34;
+/** Height of the zoom hint row above the axis (`w.hint`). */
+const HINT_H = 18;
 const OVERSCAN = 240;
 const SCROLL_IDLE = 150;
 const REVEAL_SETTLE = 250;
@@ -75,13 +77,15 @@ export function WaterfallChart({
   spec,
   layout,
   events = {},
+  boxHeight,
 }: {
+  /** Height the whole chart must fit in; the rows scroll in what hint and axis leave. */
+  boxHeight?: number;
   events?: PointEvents;
   layout: ChartLayout;
   spec: ChartSpec;
 }) {
   const { width: W, compact } = layout;
-  const cap = compact ? 360 : 420;
   const labelW = compact ? 96 : 260;
   const plot = { left: labelW, right: W - MARGIN_RIGHT, width: W };
   const startKey = spec.series[0].key;
@@ -138,6 +142,13 @@ export function WaterfallChart({
   const [lo, hi] = zoom.domain;
   const x = (t: number) => plot.left + ((t - lo) / (hi - lo)) * (plot.right - plot.left);
   const ratio = (boxWidth || W) / W;
+  // The axis svg scales with the box width; the scroll box has a 1px top border.
+  const cap =
+    boxHeight == null
+      ? compact
+        ? 360
+        : 420
+      : Math.max(ITEM_ROW * 2, boxHeight - HINT_H - AXIS_H * ratio - 1);
 
   const viewTop = scrollTop / ratio - OVERSCAN;
   const viewBottom = (scrollTop + cap) / ratio + OVERSCAN;

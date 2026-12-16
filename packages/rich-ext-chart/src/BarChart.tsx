@@ -27,6 +27,8 @@ import type { ChartSpec } from './types';
 const BAR_MAX = 24;
 const STACK_MAX = 28;
 const GAP = 2;
+/** Plot height rotated labels always leave, so short boxes keep a drawable plot. */
+const MIN_PLOT_H = 24;
 
 export function BarChart({
   spec,
@@ -66,7 +68,10 @@ export function BarChart({
     const plotW = W - ml - MARGIN_RIGHT;
     const maxLabel = Math.max(...labels.map((l) => estimateTextWidth(l, 12)));
     const rotate = maxLabel > plotW / n - 8;
-    const mb = rotate ? Math.min(maxLabel, 120) * 0.62 + 20 : 28;
+    const mb = Math.min(
+      rotate ? Math.min(maxLabel, 120) * 0.62 + 20 : 28,
+      H - MARGIN_TOP - MIN_PLOT_H,
+    );
     const x = scaleBand<number>({
       domain: [...Array.from({ length: n }).keys()],
       range: [ml, W - MARGIN_RIGHT],
@@ -129,7 +134,7 @@ export function BarChart({
             fill={chartVars.hoverWash}
             height={plotBottom - MARGIN_TOP}
             rx={4}
-            width={band - 8}
+            width={Math.max(0, band - 8)}
             x={centers[tip.band] - band / 2 + 4}
             y={MARGIN_TOP}
           />

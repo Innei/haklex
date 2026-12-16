@@ -237,3 +237,34 @@ export const emptyHint = style({
   fontWeight: 400,
   color: vars.color.textTertiary,
 });
+
+// `fill` styles stay last: class names are numbered in declaration order.
+
+/** `fill`: the figure takes its parent's box; the chart area takes what head, key and caption leave. */
+export const rootFill = style({
+  height: '100%',
+  margin: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  boxSizing: 'border-box',
+});
+
+export const fillChart = style({
+  flex: '1 1 0',
+  minHeight: 0,
+  display: 'flex',
+  flexDirection: 'column',
+});
+
+export const fillArea = style({ position: 'relative', flex: '1 1 0', minHeight: 0 });
+
+export const fillScroll = style({ flex: '1 1 0', minHeight: 0, overflowY: 'auto' });
+
+// Out of flow so the drawn chart never feeds back into the measured area.
+export const fillPlot = style({
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  right: 0,
+  margin: '0 auto',
+});
