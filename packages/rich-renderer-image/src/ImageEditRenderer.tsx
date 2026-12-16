@@ -7,26 +7,23 @@ import { useRendererMode } from '@haklex/rich-editor/static';
 import { useLexicalEditable } from '@lexical/react/useLexicalEditable';
 import { useAtomValue, useSetAtom } from 'jotai';
 import type { CSSProperties } from 'react';
-import { useCallback } from 'react';
+import { useEffect, useRef } from 'react';
 
 import {
   altTextAtom,
-  captionTextAtom,
   displayWidthAtom,
   fixedHeightAtom,
   fixedWidthAtom,
-  focusCaptionOnOpenAtom,
   frameStyleAtom,
   heightAtom,
   hoveringAtom,
   layoutAtom,
   loadStateAtom,
-  metaOpenAtom,
-  replaceOpenAtom,
   srcAtom,
   widthAtom,
   wrapperRefAtom,
 } from './atoms';
+import { ImageCaption } from './ImageCaption';
 import { ImageEditProvider } from './ImageEditContext';
 import { ImageEditToolbar } from './ImageEditToolbar';
 import { ImageRenderer, type ImageRendererInteractiveProps } from './ImageRenderer';
@@ -67,7 +64,6 @@ function ImageEditRendererInner({ onActivate, ref, ...props }: ImageRendererInte
 
 function ImageEditContent() {
   const wrapperRef = useAtomValue(wrapperRefAtom);
-  const setHovering = useSetAtom(hoveringAtom);
   const src = useAtomValue(srcAtom);
   const loadState = useAtomValue(loadStateAtom);
   const setLoadState = useSetAtom(loadStateAtom);
@@ -75,10 +71,6 @@ function ImageEditContent() {
   const altText = useAtomValue(altTextAtom);
   const width = useAtomValue(widthAtom);
   const height = useAtomValue(heightAtom);
-  const captionText = useAtomValue(captionTextAtom);
-  const setMetaOpen = useSetAtom(metaOpenAtom);
-  const setReplaceOpen = useSetAtom(replaceOpenAtom);
-  const setFocusCaptionOnOpen = useSetAtom(focusCaptionOnOpenAtom);
   const displayWidth = useAtomValue(displayWidthAtom);
   const fixedWidth = useAtomValue(fixedWidthAtom);
   const fixedHeight = useAtomValue(fixedHeightAtom);
@@ -86,29 +78,15 @@ function ImageEditContent() {
   const displaySize = resolveImageDisplaySize({ displayWidth, fixedWidth, fixedHeight });
   const dragLayoutProps = useImageDragLayout();
 
-  const handleCaptionClick = useCallback(
-    (e: React.MouseEvent) => {
-      e.stopPropagation();
-      const scrollY = window.scrollY;
-      setReplaceOpen(false);
-      setMetaOpen(true);
-      setFocusCaptionOnOpen(true);
-      // BaseUI Popover focus management may cause scroll; restore position
-      requestAnimationFrame(() => {
-        window.scrollTo({ top: scrollY });
-      });
-    },
-    [setMetaOpen, setReplaceOpen, setFocusCaptionOnOpen],
-  );
-
+  const hover = useToolbarHover();
   const figureStyle = imageDisplayCssVars(displaySize) as CSSProperties | undefined;
 
   return (
     <div
       className={`${styles.editTrigger} ${styles.semanticClassNames.editTrigger}`}
       ref={wrapperRef}
-      onMouseEnter={() => setHovering(true)}
-      onMouseLeave={() => setHovering(false)}
+      onMouseEnter={hover.enter}
+      onMouseLeave={hover.leave}
     >
       {src ? (
         <figure
@@ -147,14 +125,7 @@ function ImageEditContent() {
             )}
             <ResizeHandles />
           </div>
-          {captionText && (
-            <figcaption
-              className={`${styles.caption} ${styles.semanticClassNames.caption}`}
-              onClick={handleCaptionClick}
-            >
-              {captionText}
-            </figcaption>
-          )}
+          <ImageCaption />
         </figure>
       ) : (
         <ReplacePopover />
@@ -163,4 +134,24 @@ function ImageEditContent() {
       {src && <ImageEditToolbar />}
     </div>
   );
+}
+
+const HOVER_GRACE_MS = 160;
+
+// The pointer crosses a strip outside the wrapper on its way up to the toolbar, so leaving
+// only hides after a grace period that re-entering, the toolbar included, cancels.
+function useToolbarHover() {
+  const setHovering = useSetAtom(hoveringAtom);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timerRef.current), []);
+  return {
+    enter: () => {
+      clearTimeout(timerRef.current);
+      setHovering(true);
+    },
+    leave: () => {
+      clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setHovering(false), HOVER_GRACE_MS);
+    },
+  };
 }

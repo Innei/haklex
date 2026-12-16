@@ -94,6 +94,15 @@ export function useImageActions() {
     [withImageNode],
   );
 
+  const handleSetCaption = useCallback(
+    (caption: string) => {
+      withImageNode((node) => {
+        node.setCaption(caption || undefined);
+      });
+    },
+    [withImageNode],
+  );
+
   const handleReplaceOpenChange = useCallback(
     (nextOpen: boolean) => {
       store.set(replaceOpenAtom, nextOpen);
@@ -111,5 +120,6 @@ export function useImageActions() {
     handleDelete,
     handleSetDisplaySize,
     handleSetLayout,
+    handleSetCaption,
   };
 }

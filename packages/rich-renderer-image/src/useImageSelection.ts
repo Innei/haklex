@@ -38,7 +38,8 @@ export function useImageSelected(): boolean {
 
     const handleClick = (event: MouseEvent) => {
       const target = event.target as Element | null;
-      if (target?.closest(`.${semanticClassNames.editToolbar}`)) return;
+      if (target?.closest(`.${semanticClassNames.editToolbar}, .${semanticClassNames.caption}`))
+        return;
       editor.update(
         () => {
           const node = $getNearestNodeFromDOMNode(wrapper);

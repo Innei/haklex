@@ -48,8 +48,6 @@ export const toolbarVisibleAtom = atom(
     get(resizingAtom),
 );
 
-export const focusCaptionOnOpenAtom = atom(false);
-
 // --- Refs ---
 export const wrapperRefAtom = atom<RefObject<HTMLDivElement | null>>({
   current: null,

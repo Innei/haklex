@@ -21,7 +21,6 @@ import {
   displayWidthAtom,
   fixedHeightAtom,
   fixedWidthAtom,
-  focusCaptionOnOpenAtom,
   heightAtom,
   inspectorFocusAtom,
   layoutAtom,
@@ -237,7 +236,6 @@ function ImageWidthControl({ size, onChange }: ImageWidthControlProps) {
 export function ImageSizeControl() {
   const [open, setOpen] = useAtom(metaOpenAtom);
   const [focus, setFocus] = useAtom(inspectorFocusAtom);
-  const [focusCaption, setFocusCaption] = useAtom(focusCaptionOnOpenAtom);
   const src = useAtomValue(srcAtom);
   const altText = useAtomValue(altTextAtom);
   const caption = useAtomValue(captionAtom);
@@ -251,7 +249,7 @@ export function ImageSizeControl() {
 
   return (
     <ImageInspector
-      focus={focusCaption ? 'caption' : focus}
+      focus={focus}
       menu={<ImageActionsMenu />}
       open={open}
       renderWidth={(apply) => <ImageWidthControl size={size} onChange={apply} />}
@@ -273,7 +271,6 @@ export function ImageSizeControl() {
         setOpen(nextOpen);
         if (!nextOpen) {
           setFocus(null);
-          setFocusCaption(false);
         }
       }}
     />

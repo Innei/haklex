@@ -11,6 +11,7 @@ export const semanticClassNames = {
   loader: 'rr-image-loader',
   errorBadge: 'rr-image-error',
   caption: 'rr-image-caption',
+  captionField: 'rr-image-caption-field',
   editTrigger: 'rr-image-edit-trigger',
   editPlaceholder: 'rr-image-edit-placeholder',
   editToolbar: 'rr-image-edit-toolbar',
@@ -211,6 +212,29 @@ export const caption = style({
   lineHeight: '1.5',
 });
 
+export const captionEditable = style({
+  cursor: 'text',
+});
+
+export const captionField = style({
+  display: 'block',
+  boxSizing: 'border-box',
+  width: '100%',
+  margin: 0,
+  padding: 0,
+  border: 'none',
+  outline: 'none',
+  background: 'transparent',
+  resize: 'none',
+  overflow: 'hidden',
+  font: 'inherit',
+  lineHeight: 'inherit',
+  letterSpacing: 'inherit',
+  color: 'inherit',
+  textAlign: 'inherit',
+  caretColor: vars.color.accent,
+});
+
 export const contentSemanticClassNames = {
   root: 'rich-image',
   container: 'rich-image-container',
@@ -337,6 +361,18 @@ export const editToolbar = style({
   opacity: 0,
   pointerEvents: 'none',
   transition: 'opacity 0.15s ease',
+  selectors: {
+    // Spans the gap between the toolbar and the image, so the pointer never leaves the wrapper
+    // on its way up.
+    '&::after': {
+      content: '""',
+      position: 'absolute',
+      top: '100%',
+      left: 0,
+      right: 0,
+      height: 12,
+    },
+  },
 });
 
 export const editToolbarVisible = style({
