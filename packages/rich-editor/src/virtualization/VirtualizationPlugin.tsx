@@ -3,9 +3,26 @@ import { lazy, Suspense, useMemo } from 'react';
 import { EditorSurfacePlugin } from '../context/EditorSurface';
 import type { EditorSurfaceProps } from '../context/EditorSurfaceContext';
 import type { EditorVirtualizationOptions } from './types';
+import type * as VirtualizedEditorModule from './VirtualizedEditor';
 
-const VirtualizedEditor = lazy(() =>
-  import('./VirtualizedEditor').then((module) => ({ default: module.VirtualizedEditor })),
+let loading: Promise<typeof VirtualizedEditorModule> | undefined;
+let loaded: typeof VirtualizedEditorModule.VirtualizedEditor | undefined;
+
+/**
+ * Start loading the virtualized surface before it first renders. Once loaded it mounts in the
+ * same commit; otherwise its first render suspends, and React holds a suspended boundary's
+ * content back (up to ~300 ms) even when the module arrives at once.
+ */
+export function preloadVirtualization(): Promise<unknown> {
+  loading ??= import('./VirtualizedEditor').then((module) => {
+    loaded = module.VirtualizedEditor;
+    return module;
+  });
+  return loading;
+}
+
+const LazyVirtualizedEditor = lazy(() =>
+  preloadVirtualization().then(() => ({ default: loaded! })),
 );
 
 export function VirtualizationPlugin({
@@ -26,9 +43,13 @@ export function VirtualizationPlugin({
     };
     // oxlint-disable-next-line @eslint-react/no-nested-component-definitions -- memoized surface; identity changes only with its options
     return function VirtualizationSurface(props: EditorSurfaceProps) {
+      if (loaded) {
+        const VirtualizedEditor = loaded;
+        return <VirtualizedEditor {...props} options={options} />;
+      }
       return (
         <Suspense fallback={<p role="status">Loading editor…</p>}>
-          <VirtualizedEditor {...props} options={options} />
+          <LazyVirtualizedEditor {...props} options={options} />
         </Suspense>
       );
     };
