@@ -4,10 +4,12 @@ import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
 import type { LexicalEditor } from 'lexical';
 import { useCallback, useLayoutEffect, useState } from 'react';
 
+import { registerBlockLocator } from '../context/BlockLocator';
 import type { EditorSurfaceProps } from '../context/EditorSurfaceContext';
 import { useEditorSurface } from '../context/EditorSurfaceContext';
 import { AutoFocusPlugin } from '../plugins/AutoFocusPlugin';
 import { ContentEditable } from './ContentEditable';
+import { createStandardBlockLocator } from './standard-block-locator';
 
 function StandardSurface({
   className,
@@ -22,6 +24,7 @@ function StandardSurface({
     onActiveEditorChange(editor);
     return () => onActiveEditorChange(null);
   }, [editor, onActiveEditorChange]);
+  useLayoutEffect(() => registerBlockLocator(editor, createStandardBlockLocator(editor)), [editor]);
   return (
     <>
       <RichTextPlugin

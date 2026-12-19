@@ -149,6 +149,7 @@ export function EditorSurfaceProvider({ children }: { children: ReactNode }) {
       surface,
       activeEditor,
       activateEditor,
+      documentEditor,
       plugins,
       registerSurface,
       registerPlugins,
@@ -157,6 +158,7 @@ export function EditorSurfaceProvider({ children }: { children: ReactNode }) {
     [
       surface,
       activeEditor,
+      documentEditor,
       activateEditor,
       plugins,
       registerSurface,

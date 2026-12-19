@@ -17,6 +17,8 @@ export interface SurfaceContext {
   /** Set the active editor on behalf of `surface`; ignored once another surface is installed. */
   activateEditor: (surface: Surface | null, editor: LexicalEditor | null) => void;
   activeEditor: LexicalEditor | null;
+  /** The full-document editor every surface renders (the virtualized surface's master). */
+  documentEditor: LexicalEditor;
   plugins: ReactNode;
   registerPlugins: (key: string, plugins: ReactNode) => () => void;
   registerSurface: (key: string, surface: Surface | null, priority: number) => () => void;

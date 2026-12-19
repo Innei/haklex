@@ -7,6 +7,8 @@ export { RichEditor } from './components/RichEditor';
 export type { RichEditorShellProps } from './components/RichEditorShell';
 export { RichEditorShell } from './components/RichEditorShell';
 export { getVariantClass } from './components/utils';
+export type { BlockLocator } from './context/BlockLocator';
+export { getBlockLocator, useBlockLocator } from './context/BlockLocator';
 export type { ColorScheme } from './context/ColorSchemeContext';
 export { useColorScheme } from './context/ColorSchemeContext';
 export { ColorSchemeProvider } from './context/ColorSchemeProvider';

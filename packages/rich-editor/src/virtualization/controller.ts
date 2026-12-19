@@ -225,6 +225,25 @@ export class EditorRecycler {
   indexOf(id: string) {
     return this.indices.get(id);
   }
+  /** The element of a block rendered in an active island (which may hold several rows), with that island's editor. */
+  mountedBlock(id: string) {
+    for (const slot of this.pool.slots) {
+      const island = slot.active ? this.islands.get(slot.id) : undefined;
+      const position = island?.ids.indexOf(id) ?? -1;
+      if (!island || position < 0) continue;
+      const { editor } = island;
+      const element = editor.getEditorState().read(() => {
+        const node = $getRoot().getChildAtIndex(position);
+        return node && editor.getElementByKey(node.getKey());
+      });
+      return element ? { editor, element } : null;
+    }
+    return null;
+  }
+  /** True while a measurement is queued for the next frame. */
+  get measuring() {
+    return this.frame !== 0;
+  }
   islandIds(editor: LexicalEditor) {
     for (const island of this.islands.values()) if (island.editor === editor) return island.ids;
   }
@@ -632,10 +651,20 @@ export class EditorRecycler {
       this.publish(sync);
     }
   }
-  scrollTo(index: number) {
-    this.setScrollTop(
-      this.canvasTop() + this.blockOffset(Math.max(0, Math.min(index, this.rows.length - 1))),
-    );
+  /** The scroll position that aligns a block with the viewport's start or centre; measured when it is mounted. */
+  scrollTopFor(index: number, block: 'start' | 'center' = 'start') {
+    const rect = this.mountedBlock(this.rows[index].id)?.element.getBoundingClientRect();
+    const top =
+      this.canvasTop() +
+      (rect ? rect.top - this.canvas.getBoundingClientRect().top : this.blockOffset(index));
+    const height = rect?.height ?? this.heights.values[index];
+    return Math.max(0, block === 'center' ? top - (this.viewportHeight() - height) / 2 : top);
+  }
+  scrollTo(index: number, block: 'start' | 'center' = 'start', behavior?: ScrollBehavior) {
+    const top = this.scrollTopFor(Math.max(0, Math.min(index, this.rows.length - 1)), block);
+    // A smooth scroll mounts blocks through the scroll listener as it moves.
+    if (behavior === 'smooth') return this.viewport.scrollTo({ top, behavior });
+    this.setScrollTop(top);
     this.refresh();
   }
   focusBlock(index: number, end = false, scroll = true) {

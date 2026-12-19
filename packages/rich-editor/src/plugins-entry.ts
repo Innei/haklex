@@ -1,4 +1,6 @@
 export { CorePlugins } from './components/CorePlugins';
+export type { BlockLocator } from './context/BlockLocator';
+export { getBlockLocator, useBlockLocator } from './context/BlockLocator';
 export {
   ActiveEditorScope,
   EditorSurfacePlugin,

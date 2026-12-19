@@ -30,11 +30,13 @@ import {
 import { createPortal } from 'react-dom';
 
 import * as contentCss from '../components/ContentEditable.css';
+import { registerBlockLocator } from '../context/BlockLocator';
 import { EditorBlockContext } from '../context/EditorBlockContext';
 import type { EditorSurfaceProps } from '../context/EditorSurfaceContext';
 import { useNestedEditorPlugins } from '../context/NestedEditorPluginsContext';
 import { EditorRecycler } from './controller';
 import type { Slot } from './layout';
+import { createRecyclerBlockLocator, type RecyclerBlockLocator } from './locator';
 import * as css from './style.css';
 import type { EditorVirtualizationOptions } from './types';
 
@@ -243,6 +245,7 @@ function EditorSlot({
 
 function Contents({
   controller,
+  locator,
   plugins,
   onActiveEditorChange,
   onRelease,
@@ -250,6 +253,7 @@ function Contents({
   placeholder,
 }: {
   controller: EditorRecycler;
+  locator: RecyclerBlockLocator;
   retainSurface: EditorSurfaceProps['retainSurface'];
   placeholder?: string;
   plugins: EditorSurfaceProps['plugins'];
@@ -258,7 +262,10 @@ function Contents({
 }) {
   const [, forceUpdate] = useReducer((version: number) => version + 1, 0);
   useLayoutEffect(() => controller.subscribe(forceUpdate), [controller]);
-  useLayoutEffect(() => controller.commitLayout());
+  useLayoutEffect(() => {
+    controller.commitLayout();
+    locator.committed();
+  });
   return (
     <>
       {controller.pool.slots.map((slot) => (
@@ -285,7 +292,8 @@ function Contents({
   );
 }
 
-type RecyclerState = { controller: EditorRecycler } | { error: string };
+type RecyclerState =
+  { controller: EditorRecycler; locator: RecyclerBlockLocator } | { error: string };
 
 function createRecycler(
   editor: LexicalEditor,
@@ -293,7 +301,8 @@ function createRecycler(
   options: EditorVirtualizationOptions,
 ): RecyclerState {
   try {
-    return { controller: new EditorRecycler(editor, element, options) };
+    const controller = new EditorRecycler(editor, element, options);
+    return { controller, locator: createRecyclerBlockLocator(controller, element.parentElement!) };
   } catch (reason) {
     return { error: String(reason) };
   }
@@ -339,6 +348,7 @@ export function VirtualizedEditor({
   const canvasRef = useRef<HTMLDivElement>(null);
   const [recycler, setRecycler] = useState<RecyclerState | null>(null);
   const controller = recycler && 'controller' in recycler ? recycler.controller : null;
+  const locator = recycler && 'locator' in recycler ? recycler.locator : null;
   const error = recycler && 'error' in recycler ? recycler.error : '';
   useEffect(() => {
     const element = canvasRef.current!;
@@ -347,7 +357,10 @@ export function VirtualizedEditor({
     if (!('controller' in result)) return () => setRecycler(null);
     const instance = result.controller;
     Object.assign(element, { virtualEditor: instance });
+    const unregister = registerBlockLocator(editor, result.locator);
     return () => {
+      unregister();
+      result.locator.dispose();
       setRecycler(null);
       selectEditor(null);
       instance.dispose();
@@ -365,9 +378,10 @@ export function VirtualizedEditor({
       {error && <p role="alert">{error}</p>}
       <div className={`${contentCss.content} ${className ?? ''}`}>
         <div className={css.canvas} data-virtual-editor="" ref={canvasRef}>
-          {controller && (
+          {controller && locator && (
             <Contents
               controller={controller}
+              locator={locator}
               placeholder={placeholder}
               plugins={plugins}
               retainSurface={retainSurface}
