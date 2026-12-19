@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-ext-steps",
-  "version": "0.73.15",
+  "version": "0.74.0",
   "description": "Steps node for the haklex rich editor",
   "repository": {
     "type": "git",
