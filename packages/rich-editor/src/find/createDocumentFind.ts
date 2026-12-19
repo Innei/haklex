@@ -162,7 +162,9 @@ export function createDocumentFind(
     const anchor = index.blocks.find((block) => locator.element(block.id));
     const anchorElement = anchor && locator.element(anchor.id);
     if (!anchorElement) return 0;
-    const line = scrollViewport(anchorElement).top + inset.top;
+    // The viewport's own top: the inset only keeps a shown match clear of headers, and a reader at
+    // the top of the document must start at its first match.
+    const line = scrollViewport(anchorElement).top;
     const viewTop =
       (locator.offset(anchor.id) ?? 0) - (anchorElement.getBoundingClientRect().top - line);
     let first = 0;

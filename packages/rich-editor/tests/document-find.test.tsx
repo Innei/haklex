@@ -36,6 +36,7 @@ import { EditorSurfaceProvider } from '../src/context/EditorSurface';
 import {
   createDocumentFind,
   type DocumentFind,
+  type DocumentFindOptions,
   type DocumentFindSnapshot,
   useDocumentFind,
 } from '../src/find';
@@ -193,8 +194,8 @@ async function render(virtual: boolean, blocks: Record<number, Run[]> = {}) {
   await settle();
   return getBlockLocator(master)!;
 }
-function find(editor: LexicalEditor) {
-  const created = createDocumentFind(editor, { settleMs: 0 });
+function find(editor: LexicalEditor, options: DocumentFindOptions = {}) {
+  const created = createDocumentFind(editor, { settleMs: 0, ...options });
   finds.push(created);
   return created;
 }
@@ -325,6 +326,16 @@ describe.each([
     expect(documentFind.getSnapshot().current).toBe(1);
     await vi.waitFor(() => expect(shown('haklex-find-current')).toEqual(['thread']));
     expect(inViewport(currentRange())).toBe(true);
+  });
+
+  // The inset keeps matches clear of a sticky header when showing them; it does not make the
+  // reader's view start lower, or a reader at the top of the document would skip its first match.
+  it('starts at the first match for a reader at the top of the document, whatever the inset', async () => {
+    await render(virtual, { 0: ['needle'], 3: ['needle'] });
+    const documentFind = find(master, { inset: { top: 96, bottom: 64 } });
+    documentFind.setQuery('needle');
+    await vi.waitFor(() => expect(documentFind.getSnapshot().total).toBe(2));
+    expect(documentFind.getSnapshot().current).toBe(0);
   });
 
   it('brings each match of a block taller than the viewport into view', async () => {
