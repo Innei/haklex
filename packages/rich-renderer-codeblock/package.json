@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-renderer-codeblock",
-  "version": "0.73.14",
+  "version": "0.73.15",
   "description": "Code block renderer with Shiki syntax highlighting",
   "repository": {
     "type": "git",

@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-renderer-file",
-  "version": "0.73.14",
+  "version": "0.73.15",
   "description": "File attachment renderer",
   "repository": {
     "type": "git",

@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-plugin-toolbar",
-  "version": "0.73.14",
+  "version": "0.73.15",
   "description": "Top toolbar plugin for rich editor",
   "repository": {
     "type": "git",
