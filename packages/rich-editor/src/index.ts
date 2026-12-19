@@ -52,6 +52,8 @@ export {
   useTextSelectionStore,
 } from './context/TextSelectionContext';
 export { TextSelectionStoreProvider } from './context/TextSelectionStoreProvider';
+export type { DocumentFind, DocumentFindOptions, DocumentFindSnapshot } from './find';
+export { createDocumentFind, useDocumentFind } from './find';
 export { createNestedEditor, NESTED_EDITOR_NODES } from './nodes/shared';
 export { blockIdState } from './plugins/block-id-state';
 export { VirtualizationPlugin } from './plugins/VirtualizationPlugin';

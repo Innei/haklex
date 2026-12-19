@@ -75,6 +75,38 @@ The core exposes generic `EditorSurfacePlugin` and `EditorSurfacePlugins` extens
 
 `useEditorBlock()` provides logical node state and `retain()` for UI/async operations. Retention also postpones a requested view switch until the operation commits. Built-in media uploads use this contract. Custom components need a fallback state adapter if their internal state must survive LRU eviction; details and dynamic components are already adapted. Dynamic `getState()` should return an independent snapshot, and `setState(undefined)` must reset a fresh binding.
 
+### Block locator
+
+`useBlockLocator(editor?)` (or `getBlockLocator(editor)` outside React) addresses top-level blocks by their `blockIdState` id on whichever surface renders the document: `element(id)` (null while not mounted), `editorOf(id)`, `offset(id)` (measured, or estimated for unmounted rows), `reveal(id, { block })` (scrolls and resolves with the mounted element), `subscribe(listener)` (mounted set, heights or order changed) and `virtual`. Inside `RichEditor` it follows the active surface; outside, pass the document editor from `onEditorReady`.
+
+### Find in the document
+
+The browser's own find cannot see blocks a virtualized surface has not mounted. `createDocumentFind(editor, options?)` searches the document editor's state instead, on either surface: every top-level block, list items, table cells and text split over inline formatting count, a match never runs from one line or cell into the next, and only the blocks an update dirtied are read again. Matches in mounted blocks are painted with the [CSS Custom Highlight API](https://developer.mozilla.org/docs/Web/API/CSS_Custom_Highlight_API) and repainted as blocks mount.
+
+```tsx
+import { useDocumentFind } from '@haklex/rich-editor';
+
+const find = useDocumentFind(documentEditor, open, { inset: { top: 96, bottom: 64 } });
+// find: { query, total, current, setQuery, move } | null
+<input value={find?.query ?? ''} onChange={(event) => find?.setQuery(event.currentTarget.value)} />;
+<button onClick={() => find?.move(1)}>Next</button>;
+```
+
+- `setQuery(query)` searches case-insensitively after `settleMs` (default 150). A new query starts at the first match at or below the top of the viewport and shows it; edits to the document keep the current match.
+- `move(1 | -1)` goes to the next/previous match, wrapping. A match in an unmounted block is revealed through the block locator, then the match's own box is centred in the scroll viewport unless already in view (a block taller than the viewport holds several). Moves run one at a time; only the latest one asked for is shown.
+- `getSnapshot()` / `subscribe()` expose `{ query, total, current }` (`current` is -1 without matches) for `useSyncExternalStore`; `dispose()` stops watching, drops pending moves and removes the highlights.
+- Options: `highlights` names (default `haklex-find` / `haklex-find-current`, the current one at priority 1), `settleMs`, and `inset` — room kept clear at the top/bottom of the viewport (sticky headers, bottom bars) when deciding a match is in view and when centring it.
+- Keyboard shortcuts and the find bar UI stay with the app. Style the highlights yourself:
+
+```css
+::highlight(haklex-find) {
+  background-color: rgb(250 204 21 / 0.4);
+}
+::highlight(haklex-find-current) {
+  background-color: rgb(249 115 22 / 0.6);
+}
+```
+
 ## Exports
 
 ### Components
@@ -139,17 +171,19 @@ The core exposes generic `EditorSurfacePlugin` and `EditorSurfacePlugins` extens
 
 ### Utilities
 
-| Export                                 | Description                                      |
-| -------------------------------------- | ------------------------------------------------ |
-| `extractTextContent`                   | Extract plain text from editor state             |
-| `collectCommandItems`                  | Collect slash menu / toolbar command items       |
-| `computeImageMeta`                     | Compute thumbhash and dimensions for an image    |
-| `decodeThumbHash`                      | Decode a thumbhash string to a data URL          |
-| `createRendererDecoration`             | Create a renderer decoration for decorator nodes |
-| `getVariantClass`                      | Get the CSS class for a variant                  |
-| `defaultImageUpload`                   | Default image upload implementation              |
-| `buildBlockAnchor`, `buildRangeAnchor` | Comment anchor utilities                         |
-| `ALL_TRANSFORMERS`                     | All Markdown transformers (inline + block)       |
+| Export                                  | Description                                      |
+| --------------------------------------- | ------------------------------------------------ |
+| `extractTextContent`                    | Extract plain text from editor state             |
+| `collectCommandItems`                   | Collect slash menu / toolbar command items       |
+| `computeImageMeta`                      | Compute thumbhash and dimensions for an image    |
+| `decodeThumbHash`                       | Decode a thumbhash string to a data URL          |
+| `createRendererDecoration`              | Create a renderer decoration for decorator nodes |
+| `getVariantClass`                       | Get the CSS class for a variant                  |
+| `defaultImageUpload`                    | Default image upload implementation              |
+| `buildBlockAnchor`, `buildRangeAnchor`  | Comment anchor utilities                         |
+| `getBlockLocator`, `useBlockLocator`    | Address top-level blocks on any surface          |
+| `createDocumentFind`, `useDocumentFind` | Find in the whole document, virtualized or not   |
+| `ALL_TRANSFORMERS`                      | All Markdown transformers (inline + block)       |
 
 ### Slot Keys
 

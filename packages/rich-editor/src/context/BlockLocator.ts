@@ -42,7 +42,8 @@ export function getBlockLocator(editor: LexicalEditor): BlockLocator | null {
   return locators.get(editor) ?? null;
 }
 
-function watch(editor: LexicalEditor, listener: () => void) {
+/** Calls `listener` whenever the locator installed for `editor` is set or removed. Returns unsubscribe. */
+export function watchBlockLocator(editor: LexicalEditor, listener: () => void) {
   let set = watchers.get(editor);
   if (!set) {
     set = new Set();
@@ -59,7 +60,7 @@ export function useBlockLocator(editor?: LexicalEditor | null): BlockLocator | n
   const surface = use(EditorSurfaceContext);
   const target = editor === undefined ? (surface?.documentEditor ?? null) : editor;
   const subscribe = useCallback(
-    (listener: () => void) => (target ? watch(target, listener) : () => {}),
+    (listener: () => void) => (target ? watchBlockLocator(target, listener) : () => {}),
     [target],
   );
   const read = () => (target ? getBlockLocator(target) : null);
