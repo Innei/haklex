@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-renderer-alert",
-  "version": "0.73.13",
+  "version": "0.73.14",
   "description": "Alert renderer for haklex rich editor",
   "repository": {
     "type": "git",
