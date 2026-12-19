@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-renderer-ruby",
-  "version": "0.73.10",
+  "version": "0.73.11",
   "description": "Ruby annotation renderer for haklex rich editor",
   "repository": {
     "type": "git",

@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-ext-code-snippet",
-  "version": "0.73.10",
+  "version": "0.73.11",
   "description": "Multi-file code snippet extension",
   "repository": {
     "type": "git",

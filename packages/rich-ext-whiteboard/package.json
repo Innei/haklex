@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-ext-whiteboard",
-  "version": "0.73.10",
+  "version": "0.73.11",
   "description": "Hand-drawn whiteboard extension for Excalidraw-format scenes",
   "repository": {
     "type": "git",
