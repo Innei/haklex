@@ -9,10 +9,13 @@ import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
 
 import { popupMotion } from '../../styles/menu.css';
 
+export const positioner = style({
+  zIndex: 50,
+});
+
 export const popup = style({
   ...chromeTypography,
   ...popupMotion,
-  zIndex: 50,
   width: 280,
   maxWidth: 'calc(100vw - 0.75rem)',
   boxSizing: 'border-box',

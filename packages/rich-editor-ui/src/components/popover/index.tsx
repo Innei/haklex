@@ -58,8 +58,12 @@ export function PopoverPortal({ children, ...props }: PopoverPortalProps) {
 
 type PopoverPositionerProps = ComponentProps<typeof PopoverPrimitive.Positioner>;
 
-export function PopoverPositioner(props: PopoverPositionerProps) {
-  return <PopoverPrimitive.Positioner {...props} />;
+export function PopoverPositioner({ className, ...props }: PopoverPositionerProps) {
+  const merged: PopoverPositionerProps['className'] =
+    typeof className === 'function'
+      ? (state) => [css.positioner, className(state)].filter(Boolean).join(' ')
+      : [css.positioner, className].filter(Boolean).join(' ');
+  return <PopoverPrimitive.Positioner className={merged} {...props} />;
 }
 
 // -- Popup (panel) --
