@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-renderer-video",
-  "version": "0.73.8",
+  "version": "0.73.9",
   "description": "Video player renderer",
   "repository": {
     "type": "git",

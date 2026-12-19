@@ -1,6 +1,6 @@
 {
   "name": "@haklex/cm-editor",
-  "version": "0.73.8",
+  "version": "0.73.9",
   "description": "Shared CodeMirror 6 editor utilities",
   "repository": {
     "type": "git",

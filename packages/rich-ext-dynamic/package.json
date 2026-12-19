@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-ext-dynamic",
-  "version": "0.73.8",
+  "version": "0.73.9",
   "description": "Dynamic external component extension",
   "repository": {
     "type": "git",
