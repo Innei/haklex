@@ -590,8 +590,8 @@ importers:
         specifier: ^0.54.0
         version: 0.54.0(typescript@6.0.3)
       loro-crdt:
-        specifier: ^1.21.1
-        version: 1.21.1
+        specifier: ^1.21.2
+        version: 1.21.2
       vite:
         specifier: ^8.3.5
         version: 8.3.5(@types/node@26.6.6)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
@@ -7070,10 +7070,10 @@ packages:
       }
     hasBin: true
 
-  loro-crdt@1.21.1:
+  loro-crdt@1.21.2:
     resolution:
       {
-        integrity: sha512-KQ78OKgZ1JBXrmPTD5QuWowruvS14XeAcJ/I8WsQbG5sKB+PtHf3Qxi+CDbVar+5RduTAYO0dmOucaElOfnhgA==,
+        integrity: sha512-krMK5pJP8g2pY8PmMr2xsELU5sifZcASoAuy51wKBv/rwRPX5lWQg92eV4hF+lX0eqnlv2h7sYVJHrTelY6oYA==,
       }
 
   lru-cache@10.4.3:
@@ -11517,7 +11517,7 @@ snapshots:
     dependencies:
       js-tokens: 4.0.0
 
-  loro-crdt@1.21.1: {}
+  loro-crdt@1.21.2: {}
 
   lru-cache@10.4.3: {}
 
