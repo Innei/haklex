@@ -12,6 +12,7 @@ import {
   $createNodeSelection,
   $createParagraphNode,
   $createTextNode,
+  $getNodeByKey,
   $getRoot,
   $setSelection,
 } from 'lexical';
@@ -164,5 +165,24 @@ describe('code block type-ahead', () => {
       );
 
     expect(document.activeElement).not.toBe(codeMirrorContent());
+  });
+});
+
+describe('code block remote edits', () => {
+  it('keeps the caret on the same text when code changes from outside', async () => {
+    const view = EditorView.findFromDOM(codeMirrorContent())!;
+    await act(async () => {
+      view.dispatch({ changes: { from: 0, insert: 'hello world' }, selection: { anchor: 8 } });
+    });
+    await act(async () => {
+      editor.update(() => {
+        ($getNodeByKey(codeBlockKey) as LexicalNode & { setCode: (code: string) => void }).setCode(
+          'big hello world',
+        );
+      });
+    });
+
+    expect(view.state.doc.toString()).toBe('big hello world');
+    expect(view.state.selection.main.head).toBe(12);
   });
 });

@@ -12,6 +12,8 @@ const reusable = new Set([
   'listitem',
   'details',
   'dynamic',
+  'code-block',
+  'mermaid',
 ]);
 
 export function $syncChildren(parent: ElementNode, data: SerializedBlock[]) {
@@ -36,6 +38,16 @@ export function $syncChildren(parent: ElementNode, data: SerializedBlock[]) {
         dynamic.setUrl(next.url);
         dynamic.setProps(next.props);
         dynamic.setInitialHeight(next.initialHeight);
+      } else if (next.type === 'code-block') {
+        // Updating in place keeps the decorator (and its code editor's caret) mounted.
+        const code = node as LexicalNode & {
+          setCode: (code: string) => void;
+          setLanguage: (language: string) => void;
+        };
+        code.setCode(next.code);
+        code.setLanguage(next.language);
+      } else if (next.type === 'mermaid') {
+        (node as LexicalNode & { setDiagram: (diagram: string) => void }).setDiagram(next.diagram);
       }
       if ($isElementNode(node)) $syncChildren(node, next.children ?? []);
     } else {

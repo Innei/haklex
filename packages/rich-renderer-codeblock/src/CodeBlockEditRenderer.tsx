@@ -178,12 +178,19 @@ export const CodeBlockEditRenderer: ComponentType<CodeBlockRendererProps> = ({
     const current = editor.state.doc.toString();
     if (current === code) return;
 
+    // Replace only the differing middle so the caret and selection map through a remote edit.
+    const limit = Math.min(current.length, code.length);
+    let start = 0;
+    while (start < limit && current[start] === code[start]) start++;
+    let end = 0;
+    while (end < limit - start && current[current.length - 1 - end] === code[code.length - 1 - end])
+      end++;
     suppressChangeRef.current = true;
     editor.dispatch({
       changes: {
-        from: 0,
-        to: current.length,
-        insert: code,
+        from: start,
+        to: current.length - end,
+        insert: code.slice(start, code.length - end),
       },
     });
     suppressChangeRef.current = false;
