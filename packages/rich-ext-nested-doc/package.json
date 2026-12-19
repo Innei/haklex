@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-ext-nested-doc",
-  "version": "0.73.11",
+  "version": "0.73.12",
   "description": "Nested document extension for haklex rich editor",
   "repository": {
     "type": "git",

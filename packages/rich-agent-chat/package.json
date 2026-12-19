@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-agent-chat",
-  "version": "0.73.11",
+  "version": "0.73.12",
   "description": "Chat panel UI for AI agent interaction",
   "repository": {
     "type": "git",
