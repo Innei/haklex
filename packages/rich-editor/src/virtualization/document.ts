@@ -13,6 +13,7 @@ import {
 } from 'lexical';
 
 import { blockIdState } from '../plugins/block-id-state';
+import { $syncNode } from './sync';
 
 export interface SerializedBlock extends SerializedLexicalNode {
   $?: Record<string, any>;
@@ -92,14 +93,25 @@ export class VirtualDocument {
       () => {
         const original = keys.map((key) => $getNodeByKey(key)!);
         if (original.some((node) => !node)) throw new Error('Virtual editor block was removed');
+        // Update the document's own nodes (matched by block id) rather than replacing them:
+        // collaboration bindings track nodes by key, so a replaced block is deleted and recreated
+        // for every peer, losing their concurrent edits to it.
+        const byId = new Map(original.map((node, i) => [ids[i], node]));
+        const kept = new Set<LexicalNode>();
         let tail: LexicalNode | undefined;
         for (const data of children) {
-          const node = $parseSerializedNode(data);
-          if (tail) tail.insertAfter(node);
-          else original[0].insertBefore(node);
+          const existing = byId.get(data.$?.blockId);
+          let node: LexicalNode;
+          if (existing && !kept.has(existing)) {
+            kept.add(existing);
+            node = $syncNode(existing, data);
+          } else node = $parseSerializedNode(data);
+          if (tail) {
+            if (tail.getNextSibling() !== node) tail.insertAfter(node);
+          } else if (node !== original[0]) original[0].insertBefore(node);
           tail = node;
         }
-        for (const node of original) node.remove();
+        for (const node of original) if (!kept.has(node) && node.isAttached()) node.remove();
       },
       {
         discrete: true,

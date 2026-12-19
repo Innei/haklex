@@ -1,4 +1,12 @@
-import { $getRoot, $isTextNode, createEditor } from 'lexical';
+import {
+  $createRangeSelection,
+  $getRoot,
+  $getSelection,
+  $isRangeSelection,
+  $isTextNode,
+  $setSelection,
+  createEditor,
+} from 'lexical';
 import { describe, expect, it } from 'vitest';
 
 import { VirtualDocument } from '../src/virtualization/document';
@@ -70,6 +78,54 @@ describe('virtual editor document bridge', () => {
     expect(document.rows[0].data.children?.[0].text).toBe('New text');
     document.dispose();
   });
+  // Collaboration bindings map document nodes by key: an island edit must update the document's
+  // existing nodes, or every keystroke deletes and recreates the block for every peer.
+  it('applies an island edit to the existing document nodes, keeping their identities', () => {
+    const { editor, document } = setup();
+    const keysOf = (index: number) =>
+      editor.read(() => {
+        const block = $getRoot().getChildAtIndex(index)!;
+        return [block.getKey(), block.getFirstDescendant()!.getKey()];
+      });
+    const before = keysOf(1000);
+    document.replace(['b1000'], [paragraph('b1000', 'Text 1000!')], 'test');
+    expect(keysOf(1000)).toEqual(before);
+    expect(editor.read(() => $getRoot().getChildAtIndex(1000)!.getTextContent())).toBe(
+      'Text 1000!',
+    );
+
+    // Splitting a block keeps the original and adds the new one after it.
+    document.replace(['b1000'], [paragraph('b1000', 'Text'), paragraph('split', ' 1000!')], 'test');
+    expect(keysOf(1000)).toEqual(before);
+    expect(document.rows[1001].id).toBe('split');
+    expect(document.rows).toHaveLength(2001);
+    document.dispose();
+  });
+
+  it('moves the caret with remote text inserted before it', () => {
+    const { editor, document } = setup();
+    editor.update(
+      () => {
+        const text = $getRoot().getFirstDescendant()!;
+        const selection = $createRangeSelection();
+        selection.anchor.set(text.getKey(), 5, 'text');
+        selection.focus.set(text.getKey(), 5, 'text');
+        $setSelection(selection);
+      },
+      { discrete: true },
+    );
+    // "Text 0" gains a prefix; the caret sat before "0".
+    editor.update(() => $syncChildren($getRoot(), [paragraph('b0', 'Remote: Text 0')]), {
+      discrete: true,
+    });
+    const offset = editor.read(() => {
+      const selection = $getSelection();
+      return $isRangeSelection(selection) ? selection.anchor.offset : -1;
+    });
+    expect(offset).toBe(13);
+    document.dispose();
+  });
+
   it('writes a visible edit into the full document without dropping offscreen blocks', () => {
     const { editor, document } = setup();
     document.replace(['b1000'], [paragraph('b1000', 'Edited')], 'test');
