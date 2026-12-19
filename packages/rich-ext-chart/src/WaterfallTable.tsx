@@ -1,7 +1,7 @@
 import { rowKeys, rowLabel, rowNumber, seriesName } from './layout';
 import * as s from './styles.css';
 import type { ChartSpec } from './types';
-import { formatTime } from './waterfall';
+import { formatSpan, formatTime } from './waterfall';
 
 export function WaterfallTable({ spec }: { spec: ChartSpec }) {
   const [start, end] = spec.series.map((se) => se.key);
@@ -29,7 +29,7 @@ export function WaterfallTable({ spec }: { spec: ChartSpec }) {
               {spec.group && <td>{rowLabel(row, spec.group)}</td>}
               <td>{a == null ? '—' : formatTime(a, spec.format)}</td>
               <td>{b == null ? '—' : formatTime(b, spec.format)}</td>
-              <td>{a == null || b == null ? '—' : formatTime(b - a, spec.format)}</td>
+              <td>{a == null || b == null ? '—' : formatSpan(b - a, spec.format)}</td>
             </tr>
           );
         })}

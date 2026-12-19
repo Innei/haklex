@@ -14,6 +14,7 @@ import { useTimeZoom } from './useTimeZoom';
 import type { WaterfallItem } from './waterfall';
 import {
   barPath,
+  formatSpan,
   formatTime,
   joinedEdges,
   revealScroll,
@@ -198,7 +199,7 @@ export function WaterfallChart({
       {
         color: 'transparent',
         label: 'Duration',
-        value: item.end == null ? 'Unfinished' : formatTime(item.end - item.start, spec.format),
+        value: item.end == null ? 'Unfinished' : formatSpan(item.end - item.start, spec.format),
       },
     ];
     if (item.group != null)
@@ -206,7 +207,7 @@ export function WaterfallChart({
     return out;
   };
 
-  const ticks = timeTicks(zoom.domain, compact ? 3 : 6);
+  const ticks = timeTicks(zoom.domain, compact ? 3 : 6, spec.format);
   const refs = (spec.refs ?? []).filter((r) => r.y >= lo && r.y <= hi);
   const more = layoutRows.length - shownRows.length;
   const fade = printing ? undefined : fadeEdges(scrollTop > 1, scrollTop + cap < H * ratio - 1);

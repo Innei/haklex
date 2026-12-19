@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { ChartSpec } from '../src/types';
 import {
   barPath,
+  formatSpan,
   formatTime,
   joinedEdges,
   panDomain,
@@ -109,6 +110,45 @@ describe('formatTime', () => {
 
   it('falls back to plain numbers for other units', () => {
     expect(formatTime(1500, { unit: 'cycles' })).toBe('1500 cycles');
+  });
+});
+
+describe('clock time', () => {
+  const at = (h: number, m: number, s = 0, day = 19) => new Date(2026, 11, day, h, m, s).getTime();
+
+  it('writes a time-of-day value as hours and minutes, with seconds only when it has them', () => {
+    expect(formatTime(at(21, 0), { unit: 'time' })).toBe('21:00');
+    expect(formatTime(at(9, 5), { unit: 'time' })).toBe('09:05');
+    expect(formatTime(at(21, 0, 30), { unit: 'time' })).toBe('21:00:30');
+  });
+
+  it('writes a span of a clock-time chart as a duration', () => {
+    expect(formatSpan(45_000, { unit: 'time' })).toBe('45s');
+    expect(formatSpan(12 * 60_000, { unit: 'time' })).toBe('12m');
+    expect(formatSpan(65 * 60_000, { unit: 'time' })).toBe('1h 5m');
+    expect(formatSpan(2 * 3_600_000, { unit: 'time' })).toBe('2h');
+    expect(formatSpan(2290, { unit: 'ms' })).toBe('2.29s');
+  });
+
+  it('puts ticks on whole local hours across midnight', () => {
+    const ticks = timeTicks([at(21, 7), at(2, 50, 0, 20)], 6, { unit: 'time' });
+    expect(ticks.map((t) => formatTime(t, { unit: 'time' }))).toEqual([
+      '22:00',
+      '23:00',
+      '00:00',
+      '01:00',
+      '02:00',
+    ]);
+  });
+
+  it('puts ticks on round minutes for a short window', () => {
+    const ticks = timeTicks([at(21, 3), at(21, 41)], 6, { unit: 'time' });
+    expect(ticks.map((t) => formatTime(t, { unit: 'time' }))).toEqual([
+      '21:10',
+      '21:20',
+      '21:30',
+      '21:40',
+    ]);
   });
 });
 

@@ -188,13 +188,54 @@ function msText(ms: number): string {
   return `${trim(ms, 2)}ms`;
 }
 
+const pad = (n: number) => String(n).padStart(2, '0');
+
+function clockText(value: number): string {
+  const d = new Date(value);
+  const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return d.getSeconds() ? `${hm}:${pad(d.getSeconds())}` : hm;
+}
+
+function durationText(ms: number): string {
+  const abs = Math.abs(ms);
+  if (abs < 60_000) return msText(ms);
+  const minutes = Math.round(abs / 60_000);
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  const sign = ms < 0 ? '−' : '';
+  if (!h) return `${sign}${m}m`;
+  return m ? `${sign}${h}h ${m}m` : `${sign}${h}h`;
+}
+
 export function formatTime(value: number, format: ChartFormat = {}): string {
+  if (format.unit === 'time') return clockText(value);
   if (value === 0) return '0';
   if (format.unit === 'ms') return msText(value);
   if (format.unit === 's') return Math.abs(value) < 1 ? msText(value * 1000) : `${trim(value, 2)}s`;
   return formatChartValue(value, { ...format, compact: false, signed: false });
 }
 
-export function timeTicks(domain: TimeDomain, count: number): number[] {
+export function formatSpan(value: number, format: ChartFormat = {}): string {
+  return format.unit === 'time' ? durationText(value) : formatTime(value, format);
+}
+
+const CLOCK_STEPS = [
+  1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10_800, 21_600, 43_200, 86_400,
+].map((s) => s * 1000);
+
+function clockTicks([lo, hi]: TimeDomain, count: number): number[] {
+  const span = hi - lo;
+  if (!(span > 0)) return [lo];
+  const step = CLOCK_STEPS.find((s) => span / s <= count) ?? CLOCK_STEPS.at(-1)!;
+  const midnight = new Date(lo);
+  midnight.setHours(0, 0, 0, 0);
+  const base = midnight.getTime();
+  const ticks: number[] = [];
+  for (let t = base + Math.ceil((lo - base) / step) * step; t <= hi; t += step) ticks.push(t);
+  return ticks;
+}
+
+export function timeTicks(domain: TimeDomain, count: number, format: ChartFormat = {}): number[] {
+  if (format.unit === 'time') return clockTicks(domain, count);
   return scaleLinear<number>({ domain }).ticks(count);
 }

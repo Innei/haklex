@@ -415,3 +415,26 @@ describe('waterfall chart', () => {
     expect(wide().querySelector('[data-print-more]')).toBeNull();
   });
 });
+
+describe('clock-time waterfall', () => {
+  it('labels its axis and the range of each bar in clock time', () => {
+    const at = (h: number, m: number, day = 19) => new Date(2026, 11, day, h, m).getTime();
+    render({
+      version: 1,
+      type: 'waterfall',
+      x: 'id',
+      rowKey: 'id',
+      lane: 'agent',
+      series: [{ key: 'start' }, { key: 'end' }],
+      format: { unit: 'time' },
+      data: [
+        { id: 'a1', agent: 'A', start: at(21, 7), end: at(23, 40) },
+        { id: 'b1', agent: 'B', start: at(23, 10), end: at(2, 50, 20) },
+      ],
+    });
+    const labels = inWide('[data-waterfall-axis] text').map((t) => t.textContent);
+    expect(labels).toContain('22:00');
+    expect(labels).toContain('00:00');
+    expect(labels.every((l) => /^\d{2}:\d{2}$/.test(l ?? ''))).toBe(true);
+  });
+});

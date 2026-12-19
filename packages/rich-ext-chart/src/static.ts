@@ -25,3 +25,4 @@ export type {
 } from './types';
 export { CHART_PALETTE_SIZE, CHART_TYPES } from './types';
 export { parseChartSource, validateChartSpec } from './validate';
+export { formatSpan, formatTime } from './waterfall';
