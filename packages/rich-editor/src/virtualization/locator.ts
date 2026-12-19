@@ -40,9 +40,8 @@ export function createRecyclerBlockLocator(
       let previous = Number.NaN;
       let corrected: { top: number; target: number } | undefined;
       for (let frame = 0; frame < REVEAL_FRAMES; frame++) {
-        const frameDone = Promise.withResolvers<number>();
-        requestAnimationFrame(frameDone.resolve);
-        await frameDone.promise;
+        // Not Promise.withResolvers: Safari before 17.4 lacks it and consumers do not polyfill it.
+        await new Promise<number>((resolve) => requestAnimationFrame(resolve));
         const index = controller.indexOf(blockId);
         if (disposed || index === undefined) return null;
         const top = controller.scrollTop;
