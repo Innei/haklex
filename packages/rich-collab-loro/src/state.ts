@@ -1,5 +1,5 @@
 import { $isElementNode, $isTextNode, type LexicalNode, type NodeKey } from 'lexical';
-import { LoroText, type LoroTree, type LoroTreeNode, type TreeID } from 'loro-crdt';
+import { isContainer, LoroText, type LoroTree, type LoroTreeNode, type TreeID } from 'loro-crdt';
 
 import { LOCAL_KEYS } from './reconcile';
 import { stable } from './stable';
@@ -28,8 +28,25 @@ export function nodeProps(node: LexicalNode): Props {
   return props;
 }
 
+// LoroMap.toJSON() on a node's data costs tens of milliseconds a call once a snapshot
+// holds ~20k tree nodes (loro-crdt 1.21), which made binding a long document take minutes.
+// Reading the keys one by one stays in microseconds; only #text is a container.
+function plainData(treeNode: LoroTreeNode): Props {
+  const { data } = treeNode;
+  const raw: Props = {};
+  for (const key of data.keys()) {
+    const value = data.get(key);
+    raw[key] = isContainer(value)
+      ? value instanceof LoroText
+        ? value.toString()
+        : value.toJSON()
+      : value;
+  }
+  return raw;
+}
+
 export function storedProps(treeNode: LoroTreeNode): Props {
-  const raw = treeNode.data.toJSON() as Props;
+  const raw = plainData(treeNode);
   delete raw[TEXT_KEY];
   for (const key of LOCAL_KEYS) delete raw[key];
   return raw;
@@ -39,7 +56,7 @@ export function readPropsAndText(treeNode: LoroTreeNode): {
   props: Props;
   text: string | undefined;
 } {
-  const raw = treeNode.data.toJSON() as Props;
+  const raw = plainData(treeNode);
   const rawText = raw[TEXT_KEY];
   delete raw[TEXT_KEY];
   for (const key of LOCAL_KEYS) delete raw[key];
