@@ -46,7 +46,12 @@ export function createRecyclerBlockLocator(
         if (disposed || index === undefined) return null;
         const top = controller.scrollTop;
         const mounted = element(blockId);
-        if (mounted && top === previous && !controller.measuring) {
+        if (!mounted && top === previous && !controller.measuring) {
+          // Measuring the blocks around the landing moved this one out of reach: aim again from
+          // the corrected heights. Each landing measures more of the way, so this converges.
+          const target = controller.scrollTopFor(index, block);
+          if (Math.abs(target - top) > 1) controller.scrollTo(index, block);
+        } else if (mounted && top === previous && !controller.measuring) {
           const target = controller.scrollTopFor(index, block);
           // An unchanged target that the last correction could not reach lies past the scroll range.
           if (

@@ -245,6 +245,20 @@ describe.each([
     expect(locator.element('b45')).toBe(revealed);
   });
 
+  it('reveals a block that measuring the landing pushed out of view again', async () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {});
+    const { locator } = await render(virtual);
+    // The blocks around the first landing measure far taller than estimated, so b45 ends up
+    // viewports below it, unmounted, until reveal scrolls again.
+    for (const i of [41, 42, 43, 44]) heights.set(`Text ${i}`, 1500);
+    let revealed: HTMLElement | null = null;
+    await act(async () => {
+      revealed = await locator.reveal('b45', { block: 'center' });
+    });
+    expect(revealed?.textContent).toBe('Text 45');
+    expect(locator.element('b45')).toBe(revealed);
+  });
+
   it('notifies subscribers when blocks mount or change height', async () => {
     const { locator } = await render(virtual);
     const listener = vi.fn();
