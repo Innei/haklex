@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-plugin-mention",
-  "version": "0.73.9",
+  "version": "0.73.10",
   "description": "Mention typeahead plugin with platform selection",
   "repository": {
     "type": "git",
