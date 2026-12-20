@@ -1,10 +1,13 @@
 import { vars } from '@haklex/rich-style-token';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { dimmedBy, flag, groupFocus, useChartFocus } from './focus';
 import { formatChartValue } from './format';
 import type { ChartLayout } from './layout';
-import { fitText, groupColor, paletteColor, rowLabel } from './layout';
+import { fitText, groupColor, paletteColor, rowIds, rowLabel } from './layout';
+import { OUT, TIMING } from './motion/easing';
+import type { Group, Target } from './motion/scene';
+import { useScene } from './motion/useScene';
 import { chartVars } from './palette.css';
 import type { TooltipState } from './parts';
 import { ChartTooltip } from './parts';
@@ -28,6 +31,27 @@ export function BeeswarmChart({
   const H = bodyBottom + AXIS_H;
   const [tip, setTip] = useState<TooltipState | null>(null);
   const [hover, setHover] = useState<number | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const ids = useMemo(() => rowIds(spec), [spec]);
+  const target = useMemo<Target>(() => {
+    const dots: Group = new Map();
+    lanes.forEach((lane, j) => {
+      const color = spec.group ? groupColor(spec, names, lane.name) : paletteColor(j);
+      for (const d of lane.dots)
+        dots.set(ids[d.row], {
+          p: { x: d.x, y: lane.cy + d.y, o: 1, r: 1, color },
+          enter: { x: d.x, y: lane.cy + d.y, o: 0, r: 0, color },
+        });
+    });
+    return {
+      groups: { dots },
+      enterTiming: { dots: { dur: TIMING.enter, ease: OUT } },
+      exits: { dots: (_, shown) => ({ ...shown, o: 0, r: 0 }) },
+    };
+  }, [lanes, names, ids, spec]);
+  const shown = useScene(target, svgRef);
+  const dotAt = (row: number) => shown.dots?.get(ids[row])?.p;
+  const leaving = [...(shown.dots ?? [])].filter(([, v]) => v.leaving);
   const focus = useChartFocus();
   const refs = spec.refs ?? [];
   const over = (v: number) => refs.some((ref) => v > ref.y);
@@ -36,7 +60,7 @@ export function BeeswarmChart({
 
   return (
     <div className={s.plot}>
-      <svg aria-hidden className={s.svg} viewBox={`0 0 ${W} ${H}`}>
+      <svg aria-hidden className={s.svg} ref={svgRef} viewBox={`0 0 ${W} ${H}`}>
         {ticks.map((t) => (
           <g key={t}>
             <line className={s.gridLine} x1={scale(t)} x2={scale(t)} y1={TOP - 4} y2={bodyBottom} />
@@ -95,18 +119,21 @@ export function BeeswarmChart({
                 const v = values[d.row] as number;
                 const hot = over(v);
                 const active = hover === d.row;
+                const at = dotAt(d.row);
+                const grow = (at?.r as number) ?? 1;
                 return (
                   <circle
-                    cx={d.x}
-                    cy={lane.cy + d.y}
+                    cx={(at?.x as number) ?? d.x}
+                    cy={(at?.y as number) ?? lane.cy + d.y}
                     data-active={flag(active)}
                     data-over-ref={hot ? '' : undefined}
                     data-swarm-dot=""
                     fill={color}
                     fillOpacity={hot || active ? 1 : 0.75}
-                    key={d.row}
+                    key={ids[d.row]}
+                    opacity={(at?.o as number) ?? 1}
                     pointerEvents="none"
-                    r={active ? r + 2.2 : r}
+                    r={(active ? r + 2.2 : r) * grow}
                     stroke={active || hot ? vars.color.text : undefined}
                     strokeWidth={active ? 1.5 : hot ? 1 : undefined}
                   />
@@ -119,7 +146,7 @@ export function BeeswarmChart({
                     cx={d.x}
                     cy={lane.cy + d.y}
                     fill="transparent"
-                    key={`h-${d.row}`}
+                    key={`h-${ids[d.row]}`}
                     r={r + 3}
                     {...pointTarget(events, pointOf(spec, 0, d.row), {
                       enter: () => {
@@ -149,6 +176,18 @@ export function BeeswarmChart({
             </g>
           );
         })}
+        {leaving.map(([id, { p }]) => (
+          <circle
+            cx={p.x as number}
+            cy={p.y as number}
+            fill={p.color as string}
+            fillOpacity={0.75}
+            key={id}
+            opacity={p.o as number}
+            pointerEvents="none"
+            r={r * (p.r as number)}
+          />
+        ))}
       </svg>
       {tip && <ChartTooltip height={H} state={tip} width={W} />}
     </div>

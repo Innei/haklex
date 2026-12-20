@@ -1,12 +1,16 @@
 import { vars } from '@haklex/rich-style-token';
 import { scaleLinear } from '@visx/scale';
+import { useMemo, useRef } from 'react';
 
 import { flag } from './focus';
 import { formatChartValue } from './format';
 import { rankMoves, relaxLabels } from './geometry';
 import { useRowHover } from './hover';
 import type { ChartLayout } from './layout';
-import { fitText, paletteColor, rowKeys, rowLabel, rowNumber, seriesName } from './layout';
+import { fitText, paletteColor, rowIds, rowLabel, rowNumber, seriesName } from './layout';
+import { OUT, TIMING } from './motion/easing';
+import type { Group, Target } from './motion/scene';
+import { useScene } from './motion/useScene';
 import { chartVars } from './palette.css';
 import { ChartTooltip } from './parts';
 import { type PointEvents, pointOf, pointTarget } from './points';
@@ -32,26 +36,70 @@ export function SlopeChart({
   const { width: W, compact } = layout;
   const H = slopeHeight(layout);
   const [a, b] = spec.series;
-  const before = spec.data.map((row) => rowNumber(row, a.key) ?? 0);
-  const after = spec.data.map((row) => rowNumber(row, b.key) ?? 0);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const ids = useMemo(() => rowIds(spec), [spec]);
+  const goal = useMemo(() => {
+    const before = spec.data.map((row) => rowNumber(row, a.key) ?? 0);
+    const after = spec.data.map((row) => rowNumber(row, b.key) ?? 0);
+    const lo = Math.min(...before, ...after);
+    const hi = Math.max(...before, ...after);
+    const pad = (hi - lo) * 0.06 || Math.abs(hi) * 0.1 || 1;
+    const domain: [number, number] = [spec.y?.min ?? lo - pad, spec.y?.max ?? hi + pad];
+    const y = scaleLinear<number>({ domain, range: [H - BOTTOM, TOP] });
+    const yv = (v: number) => y(v) ?? 0;
+    return {
+      before,
+      after,
+      domain,
+      leftY: relaxLabels(before.map(yv), GAP, TOP, H - BOTTOM),
+      rightY: relaxLabels(after.map(yv), GAP, TOP, H - BOTTOM),
+    };
+  }, [spec, a.key, b.key, H]);
+  const target = useMemo<Target>(() => {
+    const rows: Group = new Map();
+    ids.forEach((id, i) =>
+      rows.set(id, {
+        p: {
+          b: goal.before[i],
+          a: goal.after[i],
+          ly: goal.leftY[i],
+          ry: goal.rightY[i],
+          o: 1,
+          color: '',
+        },
+      }),
+    );
+    return {
+      groups: {
+        frame: new Map([['f', { p: { lo: goal.domain[0], hi: goal.domain[1] } }]]),
+        rows,
+      },
+      enterTiming: { rows: { dur: TIMING.enter, ease: OUT } },
+    };
+  }, [goal, ids]);
+  const shown = useScene(target, svgRef);
+  const at = (i: number) => shown.rows?.get(ids[i])?.p;
+  const before = goal.before.map((v, i) => (at(i)?.b as number) ?? v);
+  const after = goal.after.map((v, i) => (at(i)?.a as number) ?? v);
+  const leftY = goal.leftY.map((v, i) => (at(i)?.ly as number) ?? v);
+  const rightY = goal.rightY.map((v, i) => (at(i)?.ry as number) ?? v);
+  const rowOpacity = (i: number) => (at(i)?.o as number) ?? 1;
+  const f = shown.frame?.get('f')?.p ?? {};
   const labels = spec.data.map((row) => rowLabel(row, spec.x));
-  const keys = rowKeys(spec);
-  const lo = Math.min(...before, ...after);
-  const hi = Math.max(...before, ...after);
-  const pad = (hi - lo) * 0.06 || Math.abs(hi) * 0.1 || 1;
-  const domain: [number, number] = [spec.y?.min ?? lo - pad, spec.y?.max ?? hi + pad];
-  const y = scaleLinear<number>({ domain, range: [H - BOTTOM, TOP] });
+  const y = scaleLinear<number>({
+    domain: [(f.lo as number) ?? goal.domain[0], (f.hi as number) ?? goal.domain[1]],
+    range: [H - BOTTOM, TOP],
+  });
   const yv = (v: number) => y(v) ?? 0;
   const xl = compact ? 132 : 260;
   const xr = compact ? W - 70 : W - 260;
-  const moves = rankMoves(before, after);
-  const leftY = relaxLabels(before.map(yv), GAP, TOP, H - BOTTOM);
-  const rightY = relaxLabels(after.map(yv), GAP, TOP, H - BOTTOM);
+  const moves = rankMoves(goal.before, goal.after);
+  const leaving = [...(shown.rows ?? [])].filter(([, v]) => v.leaving);
 
   const colorOf = (i: number) => {
     if (spec.highlight && spec.highlight !== labels[i]) return chartVars.reference;
-    if (after[i] > before[i]) return paletteColor(0);
-    if (after[i] < before[i]) return paletteColor(1);
+    if (goal.after[i] > goal.before[i]) return paletteColor(0);
+    if (goal.after[i] < goal.before[i]) return paletteColor(1);
     return chartVars.reference;
   };
   const [hover, setHover] = useRowHover(spec);
@@ -60,8 +108,8 @@ export function SlopeChart({
   const activeColor = (i: number) => {
     const c = colorOf(i);
     if (c !== chartVars.reference) return c;
-    if (after[i] > before[i]) return paletteColor(0);
-    if (after[i] < before[i]) return paletteColor(1);
+    if (goal.after[i] > goal.before[i]) return paletteColor(0);
+    if (goal.after[i] < goal.before[i]) return paletteColor(1);
     return vars.color.text;
   };
   const lineColor = (i: number) => (hover === i ? activeColor(i) : colorOf(i));
@@ -106,7 +154,7 @@ export function SlopeChart({
 
   return (
     <div className={s.plot}>
-      <svg aria-hidden className={s.svg} viewBox={`0 0 ${W} ${H}`}>
+      <svg aria-hidden className={s.svg} ref={svgRef} viewBox={`0 0 ${W} ${H}`}>
         {(
           [
             ['before', xl],
@@ -128,7 +176,8 @@ export function SlopeChart({
               data-active={flag(hover === i)}
               data-dim={flag(dim(i))}
               data-slope-row=""
-              key={i}
+              key={ids[i]}
+              opacity={rowOpacity(i)}
               {...track(i)}
             >
               <line
@@ -174,7 +223,13 @@ export function SlopeChart({
           const ly = leftY[i];
           const ry = rightY[i];
           return (
-            <g className={s.mark} data-dim={flag(dim(i))} key={keys[i]} {...track(i)}>
+            <g
+              className={s.mark}
+              data-dim={flag(dim(i))}
+              key={ids[i]}
+              opacity={rowOpacity(i)}
+              {...track(i)}
+            >
               {Math.abs(ly - yv(before[i])) > 2 && (
                 <path
                   d={`M${xl - 10} ${ly}L${xl - 5} ${yv(before[i])}`}
@@ -216,6 +271,19 @@ export function SlopeChart({
             </g>
           );
         })}
+        {leaving.map(([id, { p }]) => (
+          <line
+            key={id}
+            opacity={p.o as number}
+            pointerEvents="none"
+            stroke={chartVars.reference}
+            strokeWidth={1.5}
+            x1={xl}
+            x2={xr}
+            y1={yv(p.b as number)}
+            y2={yv(p.a as number)}
+          />
+        ))}
       </svg>
       {tip && <ChartTooltip height={H} state={tip} width={W} />}
     </div>

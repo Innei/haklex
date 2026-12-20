@@ -20,6 +20,8 @@ export interface Item<P extends Props = Props> extends Timing {
 export type Group = Map<string, Item>;
 
 export interface Target {
+  /** Timing for items that were not on screen, in place of their own. */
+  enterTiming?: Record<string, Timing>;
   /** Where an item that left goes, laid out on the new scales; defaults to its last props with `o: 0`. */
   exits?: Record<string, (key: string, shown: Props) => Props>;
   exitTiming?: Record<string, Timing>;
@@ -42,6 +44,7 @@ interface Step extends Timing {
 }
 
 function mix(a: Value | undefined, b: Value, e: number): Value {
+  if (e >= 1) return b;
   if (typeof b === 'number') return typeof a === 'number' ? a + (b - a) * e : b;
   if (typeof b === 'string') return b;
   if (Array.isArray(a) && a.length === b.length)
@@ -91,7 +94,8 @@ export class Scene {
         const had = before.get(k);
         if (want) {
           const from = had ? had.p : (want.enter ?? { ...want.p, o: 0 });
-          steps.push({ ...want, group: g, key: k, from, to: want.p, leaving: false });
+          const timing = had ? want : { ...want, ...target.enterTiming?.[g] };
+          steps.push({ ...timing, group: g, key: k, from, to: want.p, leaving: false });
         } else if (had) {
           const exit = target.exits?.[g];
           const to = exit ? exit(k, had.p) : { ...had.p, o: 0 };
