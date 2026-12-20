@@ -5,6 +5,9 @@ import { dimmedBy, flag, groupFocus, useChartFocus } from './focus';
 import { estimateTextWidth } from './format';
 import type { ChartLayout } from './layout';
 import { groupColor, groupNames, MARGIN_RIGHT, seriesColor, seriesName } from './layout';
+import { TIMING } from './motion/easing';
+import type { Target } from './motion/scene';
+import { useScene } from './motion/useScene';
 import { chartVars } from './palette.css';
 import type { TooltipRow } from './parts';
 import { type PointEvents, pointOf, pointTarget } from './points';
@@ -141,7 +144,17 @@ export function WaterfallChart({
   };
   const zoom = useTimeZoom(bounds, plot, wrapRef);
   const [lo, hi] = zoom.domain;
-  const x = (t: number) => plot.left + ((t - lo) / (hi - lo)) * (plot.right - plot.left);
+  const [cause, setCause] = useState({ bounds, lo, hi, dur: 0 });
+  if (cause.bounds !== bounds) setCause({ bounds, lo, hi, dur: TIMING.rescale });
+  else if (cause.lo !== lo || cause.hi !== hi) setCause({ bounds, lo, hi, dur: 0 });
+  const domainTarget = useMemo<Target>(
+    () => ({ groups: { d: new Map([['d', { p: { lo, hi }, dur: cause.dur }]]) } }),
+    [lo, hi, cause.dur],
+  );
+  const drawnDomain = useScene(domainTarget, wrapRef).d?.get('d')?.p;
+  const dlo = (drawnDomain?.lo as number) ?? lo;
+  const dhi = (drawnDomain?.hi as number) ?? hi;
+  const x = (t: number) => plot.left + ((t - dlo) / (dhi - dlo)) * (plot.right - plot.left);
   const ratio = (boxWidth || W) / W;
   // The axis svg scales with the box width; the scroll box has a 1px top border.
   const cap =

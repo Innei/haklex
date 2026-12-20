@@ -17,6 +17,18 @@ function unitsOf(el: Element, clientX: number, width: number) {
   return ((clientX - rect.left) * width) / (rect.width || width);
 }
 
+function keptZoom(
+  state: { bounds: TimeDomain; domain: TimeDomain },
+  bounds: TimeDomain,
+): TimeDomain {
+  const [lo, hi] = state.domain;
+  const wasZoomed = lo !== state.bounds[0] || hi !== state.bounds[1];
+  if (!wasZoomed) return bounds;
+  const from = Math.max(lo, bounds[0]);
+  const to = Math.min(hi, bounds[1]);
+  return to > from ? [from, to] : bounds;
+}
+
 export function useTimeZoom(
   bounds: TimeDomain,
   frame: PlotFrame,
@@ -24,7 +36,7 @@ export function useTimeZoom(
 ) {
   const [state, setState] = useState({ bounds, domain: bounds });
   const same = state.bounds[0] === bounds[0] && state.bounds[1] === bounds[1];
-  const domain = same ? state.domain : bounds;
+  const domain = same ? state.domain : keptZoom(state, bounds);
   const [brush, setBrush] = useState<{ from: number; to: number } | null>(null);
   const live = useRef({ domain, bounds, frame });
   live.current = { domain, bounds, frame };
