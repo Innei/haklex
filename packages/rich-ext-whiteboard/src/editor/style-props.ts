@@ -120,6 +120,32 @@ export function getCommonValue(elements: readonly ExcalidrawElement[], key: Valu
 const isText = (el: ExcalidrawElement): el is TextElement => el.type === 'text';
 const isArrow = (el: ExcalidrawElement): el is LinearElement => el.type === 'arrow';
 
+const BEND = 0.2;
+
+function pathFor(el: LinearElement, arrowType: ElementStyle['arrowType']) {
+  const points = el.points ?? [];
+  const first = points[0];
+  const last = points.at(-1);
+  if (!first || !last || points.length < 2) return null;
+  if (arrowType === 'sharp' && el.elbowed) return [first, last];
+  if (arrowType !== 'round' || (points.length > 2 && !el.elbowed)) return null;
+  // A round arrow only curves through its inner points, so a bare two-point arrow would stay straight.
+  const dx = last[0] - first[0];
+  const dy = last[1] - first[1];
+  const mid: [number, number] = [first[0] + dx / 2 - dy * BEND, first[1] + dy / 2 + dx * BEND];
+  return [first, mid, last];
+}
+
+function withPoints(points: [number, number][]) {
+  const xs = points.map(([x]) => x);
+  const ys = points.map(([, y]) => y);
+  return {
+    points,
+    width: Math.max(...xs) - Math.min(...xs),
+    height: Math.max(...ys) - Math.min(...ys),
+  };
+}
+
 function patchElement(el: ExcalidrawElement, patch: Partial<ElementStyle>): ExcalidrawElement {
   const out: Record<string, unknown> = {};
   const props = new Set([...propsFor(el), ...(isText(el) ? TEXT : [])]);
@@ -152,6 +178,8 @@ function patchElement(el: ExcalidrawElement, patch: Partial<ElementStyle>): Exca
       out.elbowed = patch.arrowType === 'elbow';
       out.roundness = patch.arrowType === 'round' ? { type: 2 } : null;
       if (!out.elbowed && el.fixedSegments) out.fixedSegments = null;
+      const path = pathFor(el, patch.arrowType);
+      if (path) Object.assign(out, withPoints(path));
     }
   }
   if (Object.keys(out).length === 0) return el;

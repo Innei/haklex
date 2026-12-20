@@ -101,6 +101,7 @@ const PathSet: FC<{
               fill="none"
               key={keys[i]}
               stroke={strokeColor}
+              strokeDasharray={drawable.options.strokeLineDash?.join(' ')}
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeWidth={strokeWidth}
@@ -280,7 +281,7 @@ const LinearRender: FC<{ el: LinearElement }> = ({ el }) => {
       : [[0, 0] as [number, number], [el.width, el.height] as [number, number]];
   const drawable = linearDrawable(el, points);
   const startHead = el.startArrowhead;
-  const endHead = el.type === 'arrow' ? (el.endArrowhead ?? 'arrow') : el.endArrowhead;
+  const endHead = el.type === 'arrow' && el.endArrowhead === undefined ? 'arrow' : el.endArrowhead;
 
   const startInfo = startHead ? arrowheadAngle(points, 'start') : null;
   const endInfo = endHead ? arrowheadAngle(points, 'end') : null;

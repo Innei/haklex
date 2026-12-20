@@ -74,6 +74,58 @@ describe('style properties', () => {
     applyStyle(store, { arrowType: 'elbow' });
     expect(store.getState().elements[0]).toMatchObject({ elbowed: true, roundness: null });
   });
+
+  it('bends a straight two-point arrow when it is switched to curved, so the curve shows', () => {
+    const arrow = newLinearElement('arrow', {
+      points: [
+        [0, 0],
+        [100, 0],
+      ],
+    });
+    const store = storeWith([arrow], [arrow.id]);
+    applyStyle(store, { arrowType: 'round' });
+    const curved = store.getState().elements[0] as typeof arrow;
+    expect(curved.roundness).toEqual({ type: 2 });
+    expect(curved.points).toHaveLength(3);
+    expect(curved.points[0]).toEqual([0, 0]);
+    expect(curved.points[2]).toEqual([100, 0]);
+    expect(curved.points[1][0]).toBe(50);
+    expect(Math.abs(curved.points[1][1])).toBeGreaterThan(0);
+    expect(curved.height).toBeGreaterThan(0);
+  });
+
+  it('leaves a curved arrow that already has a bend alone', () => {
+    const arrow = newLinearElement('arrow', {
+      points: [
+        [0, 0],
+        [40, 30],
+        [100, 0],
+      ],
+    });
+    const store = storeWith([arrow], [arrow.id]);
+    applyStyle(store, { arrowType: 'round' });
+    expect((store.getState().elements[0] as typeof arrow).points).toEqual(arrow.points);
+  });
+
+  it('turns an elbow arrow back into one straight segment', () => {
+    const arrow = newLinearElement('arrow', {
+      points: [
+        [0, 0],
+        [50, 0],
+        [50, 80],
+        [100, 80],
+      ],
+      elbowed: true,
+    });
+    const store = storeWith([arrow], [arrow.id]);
+    applyStyle(store, { arrowType: 'sharp' });
+    const straight = store.getState().elements[0] as typeof arrow;
+    expect(straight).toMatchObject({ elbowed: false, roundness: null });
+    expect(straight.points).toEqual([
+      [0, 0],
+      [100, 80],
+    ]);
+  });
 });
 
 describe('selection actions', () => {
