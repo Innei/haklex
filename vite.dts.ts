@@ -68,7 +68,7 @@ export function tsrsDts(): Plugin {
         );
         // Exit 2 = diagnostics reported but declarations written: warn and keep building.
         // Any other failure (no output, bad config, crash) fails the build.
-        await run(process.execPath, [tsrsBin, '-p', tsconfig], { cwd }).catch(
+        await run(process.execPath, [tsrsBin, '--fast', '-p', tsconfig], { cwd }).catch(
           (error: { code?: number; stdout?: string; stderr?: string }) => {
             const output = `${error.stdout ?? ''}${error.stderr ?? ''}`;
             if (error.code === 2) {
