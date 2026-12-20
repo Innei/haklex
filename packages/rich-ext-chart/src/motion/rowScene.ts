@@ -30,7 +30,7 @@ export function rowTarget(
     return out;
   };
   spec.data.forEach((row, i) => {
-    const p: Props = { pos: i, o: 1, label: String(row[spec.x] ?? '') };
+    const p: Props = { pos: i, o: 1, label: String(row[spec.x] ?? ''), at: String(i) };
     for (const se of spec.series) {
       const v = row[se.key];
       p[value(se.key)] = typeof v === 'number' ? v : 0;
@@ -61,6 +61,8 @@ export function rowTarget(
 }
 
 export interface DrawnRow {
+  /** Index in the data the row was last part of; a leaving row keeps its old one. */
+  at: number;
   id: string;
   leaving: boolean;
   o: number;
@@ -75,7 +77,7 @@ export function drawnRows(spec: ChartSpec, frame: Frame): DrawnRow[] {
       const row: ChartRow = { [spec.x]: p.label as string };
       for (const se of spec.series)
         row[se.key] = p[missing(se.key)] === 'y' ? null : (p[value(se.key)] as number);
-      return { id, leaving, o: (p.o as number) ?? 1, pos: p.pos as number, row };
+      return { at: Number(p.at), id, leaving, o: (p.o as number) ?? 1, pos: p.pos as number, row };
     })
     .sort((a, b) => a.pos - b.pos);
 }

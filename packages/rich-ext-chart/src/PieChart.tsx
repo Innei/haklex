@@ -1,11 +1,12 @@
 import { vars } from '@haklex/rich-style-token';
 import { arc, pie } from '@visx/shape';
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 
 import { estimateTextWidth, formatChartValue } from './format';
 import { useRowHover } from './hover';
 import type { ChartLayout } from './layout';
 import { rowIds, rowLabel, rowNumber } from './layout';
+import { usePrevious } from './motion/memory';
 import { drawnRows, rowTarget } from './motion/rowScene';
 import { useScene } from './motion/useScene';
 import { chartVars, seriesColors } from './palette.css';
@@ -28,18 +29,13 @@ export function PieChart({
   const [hover, setHover] = useRowHover(spec);
   const key = spec.series[0].key;
   const svgRef = useRef<SVGSVGElement>(null);
-  const prevIds = useRef<string[] | null>(null);
-  const colorOfId = useRef(new Map<string, number>());
   const ids = useMemo(() => rowIds(spec), [spec]);
+  const prevIds = usePrevious(ids);
   const target = useMemo(
-    () => rowTarget(spec, { ids, prev: prevIds.current, grow: true, frame: {} }),
-    [ids, spec],
+    () => rowTarget(spec, { ids, prev: prevIds, grow: true, frame: {} }),
+    [ids, prevIds, spec],
   );
-  useLayoutEffect(() => {
-    prevIds.current = ids;
-  }, [ids]);
   const shown = useScene(target, svgRef);
-  ids.forEach((id, i) => colorOfId.current.set(id, i));
   const drawn = drawnRows(spec, shown);
   const shownValue = new Map(drawn.map((d) => [d.id, Math.max(0, rowNumber(d.row, key) ?? 0)]));
   const rows = spec.data.map((row, i) => ({
@@ -48,14 +44,13 @@ export function PieChart({
     value: shownValue.get(ids[i]) ?? Math.max(0, rowNumber(row, key) ?? 0),
   }));
   const slices = [...drawn]
-    .sort((a, b) => (colorOfId.current.get(a.id) ?? 0) - (colorOfId.current.get(b.id) ?? 0))
+    .sort((a, b) => a.at - b.at)
     .map((d) => ({
       id: d.id,
-      at: d.leaving ? -1 : ids.indexOf(d.id),
-      color: colorOfId.current.get(d.id) ?? 0,
+      at: ids.indexOf(d.id),
+      color: d.at,
       value: shownValue.get(d.id) ?? 0,
     }));
-  const total = slices.reduce((a, r) => a + r.value, 0);
   const r = compact ? 96 : H / 2 - 10;
   const cx = compact ? W / 2 : r + 10;
   const cy = compact ? r + 4 : H / 2;

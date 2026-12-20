@@ -1,6 +1,6 @@
 import { vars } from '@haklex/rich-style-token';
 import { scaleBand, scaleLinear } from '@visx/scale';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { extendsPast, forecastBar, forecastOf } from './forecast';
 import { estimateTextWidth, formatChartValue } from './format';
@@ -17,6 +17,7 @@ import {
   seriesName,
   uniqueKeys,
 } from './layout';
+import { useHeldDomain, usePrevious } from './motion/memory';
 import { drawnRows, frameValue, rowTarget } from './motion/rowScene';
 import { useScene } from './motion/useScene';
 import { chartVars } from './palette.css';
@@ -44,8 +45,7 @@ export function BarChart({
 }) {
   const { width: W, height: H, compact } = layout;
   const [tip, setTip] = useState<(TooltipState & { band: number }) | null>(null);
-  const held = useRef<readonly [number, number] | null>(null);
-  const prevIds = useRef<string[] | null>(null);
+  const [held, hold] = useHeldDomain();
   const svgRef = useRef<SVGSVGElement>(null);
 
   const geo = useMemo(() => {
@@ -68,7 +68,7 @@ export function BarChart({
         }
       }
     }
-    const axis = buildYAxis(min, max, spec.format, compact, spec.y, held.current);
+    const axis = buildYAxis(min, max, spec.format, compact, spec.y, held);
     const labels = spec.data.map((row) => rowLabel(row, spec.x));
     const ml = axis.width;
     const plotW = W - ml - MARGIN_RIGHT;
@@ -87,14 +87,15 @@ export function BarChart({
     const centers = labels.map((_, i) => (x(i) ?? 0) + band / 2);
     const keys = uniqueKeys(labels);
     return { axis, labels, keys, ml, mb, rotate, x, y, band, centers, segments };
-  }, [spec, W, H, compact]);
+  }, [spec, W, H, compact, held]);
 
   const ids = useMemo(() => rowIds(spec), [spec]);
+  const prevIds = usePrevious(ids);
   const target = useMemo(
     () =>
       rowTarget(spec, {
         ids,
-        prev: prevIds.current,
+        prev: prevIds,
         grow: true,
         frame: {
           lo: geo.axis.domain[0],
@@ -103,12 +104,9 @@ export function BarChart({
           count: Math.max(1, spec.data.length),
         },
       }),
-    [geo, ids, spec],
+    [geo, ids, prevIds, spec],
   );
-  useLayoutEffect(() => {
-    held.current = geo.axis.domain;
-    prevIds.current = ids;
-  }, [geo, ids]);
+  hold(geo.axis.domain);
   const shown = useScene(target, svgRef);
   const drawn = drawnRows(spec, shown);
   const drawSpec: ChartSpec = { ...spec, data: drawn.map((d) => d.row) };

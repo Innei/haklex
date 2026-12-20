@@ -1,7 +1,7 @@
 import { vars } from '@haklex/rich-style-token';
 import { scaleLinear } from '@visx/scale';
 import { area, line } from '@visx/shape';
-import { useId, useLayoutEffect, useMemo, useRef } from 'react';
+import { useId, useMemo, useRef } from 'react';
 
 import { extendsPast, forecastOf } from './forecast';
 import { estimateTextWidth, formatChartValue } from './format';
@@ -16,6 +16,7 @@ import {
   seriesColor,
   seriesName,
 } from './layout';
+import { useHeldDomain, usePrevious } from './motion/memory';
 import { gapPosition, KEY_JOIN } from './motion/rows';
 import type { Group, Target } from './motion/scene';
 import { useScene } from './motion/useScene';
@@ -53,8 +54,7 @@ export function LineChart({
   const [hover, setHover] = useRowHover(spec);
   const isArea = spec.type === 'area';
   const stacked = isArea && !!spec.stacked;
-  const held = useRef<readonly [number, number] | null>(null);
-  const prevIds = useRef<string[] | null>(null);
+  const [held, hold] = useHeldDomain();
   const svgRef = useRef<SVGSVGElement>(null);
   const clipId = `line-clip-${useId().replaceAll(/[^\w-]/g, '')}`;
 
@@ -88,7 +88,7 @@ export function LineChart({
       }
     }
     for (const r of spec.refs ?? []) max = Math.max(max, r.y);
-    const axis = buildYAxis(min, max, spec.format, compact, spec.y, held.current);
+    const axis = buildYAxis(min, max, spec.format, compact, spec.y, held);
     const direct = !compact && spec.series.length <= 3;
     const last = n - 1;
     const mr = direct
@@ -106,11 +106,12 @@ export function LineChart({
     const x = (i: number) => ml + (n === 1 ? plotW / 2 : (i * plotW) / (n - 1));
     const y = scaleLinear<number>({ domain: axis.domain, range: [H - mb, MARGIN_TOP] });
     return { n, layers, axis, direct, ml, mb, plotW, x, y };
-  }, [spec, W, H, compact, stacked]);
+  }, [spec, W, H, compact, stacked, held]);
 
   const ids = useMemo(() => rowIds(spec), [spec]);
+  const prevIds = usePrevious(ids);
   const target = useMemo<Target>(() => {
-    const prev = prevIds.current;
+    const prev = prevIds;
     const frame: Group = new Map([
       [
         'f',
@@ -147,11 +148,8 @@ export function LineChart({
         }),
       },
     };
-  }, [geo, ids, spec.series]);
-  useLayoutEffect(() => {
-    held.current = geo.axis.domain;
-    prevIds.current = ids;
-  }, [geo, ids]);
+  }, [geo, ids, prevIds, spec.series]);
+  hold(geo.axis.domain);
   const shownFrame = useScene(target, svgRef);
 
   const { n, axis, direct, mb } = geo;

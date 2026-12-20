@@ -1,6 +1,6 @@
 import { vars } from '@haklex/rich-style-token';
 import { scaleLinear } from '@visx/scale';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { formatChartValue, formatTick } from './format';
 import type { ChartLayout } from './layout';
@@ -14,6 +14,7 @@ import {
   seriesName,
 } from './layout';
 import { OUT, TIMING } from './motion/easing';
+import { useHeldDomain } from './motion/memory';
 import { KEY_JOIN } from './motion/rows';
 import type { Group, Target } from './motion/scene';
 import { useScene } from './motion/useScene';
@@ -35,7 +36,7 @@ export function ScatterChart({
   const { width: W, height: H, compact } = layout;
   const [hover, setHover] = useState<{ i: number; j: number } | null>(null);
   const ids = useMemo(() => rowIds(spec), [spec]);
-  const held = useRef<readonly [number, number] | null>(null);
+  const [held, hold] = useHeldDomain();
   const svgRef = useRef<SVGSVGElement>(null);
 
   const geo = useMemo(() => {
@@ -49,7 +50,7 @@ export function ScatterChart({
         min = Math.min(min, v);
         max = Math.max(max, v);
       }
-    const axis = buildYAxis(min, max, spec.format, compact, spec.y, held.current);
+    const axis = buildYAxis(min, max, spec.format, compact, spec.y, held);
     const ml = axis.width;
     const mb = 28;
     const lo = Math.min(...xs, 0);
@@ -62,7 +63,7 @@ export function ScatterChart({
     const y = scaleLinear<number>({ domain: axis.domain, range: [H - mb, MARGIN_TOP] });
     const ticks = x.ticks(compact ? 3 : 5);
     return { axis, ml, mb, x, y, ticks };
-  }, [spec, W, H, compact]);
+  }, [spec, W, H, compact, held]);
 
   const target = useMemo<Target>(() => {
     const [xlo, xhi] = geo.x.domain();
@@ -89,9 +90,7 @@ export function ScatterChart({
       exits: { pts: (_, shown) => ({ ...shown, o: 0, r: 0 }) },
     };
   }, [geo, ids, spec]);
-  useLayoutEffect(() => {
-    held.current = geo.axis.domain;
-  }, [geo]);
+  hold(geo.axis.domain);
   const shown = useScene(target, svgRef);
   const f = shown.frame?.get('f')?.p ?? {};
   const { axis, mb, ticks } = geo;

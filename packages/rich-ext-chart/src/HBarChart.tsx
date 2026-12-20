@@ -1,6 +1,6 @@
 import { vars } from '@haklex/rich-style-token';
 import { scaleLinear } from '@visx/scale';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { extendsPast, forecastBar, forecastOf } from './forecast';
 import { estimateTextWidth, formatChartValue } from './format';
@@ -14,13 +14,14 @@ import {
   rowNumber,
   seriesColor,
   seriesName,
-  uniqueKeys,
 } from './layout';
+import { useHeldDomain, usePrevious } from './motion/memory';
 import { drawnRows, frameValue, rowTarget } from './motion/rowScene';
 import { useScene } from './motion/useScene';
+import { useTicks } from './motion/useTicks';
 import { chartVars } from './palette.css';
 import type { TooltipState } from './parts';
-import { ChartTooltip, useTicks } from './parts';
+import { ChartTooltip } from './parts';
 import { type PointEvents, pointOf, pointTarget } from './points';
 import { buildSegments } from './segments';
 import { hbarHeight, hbarRowHeight as rowHeight } from './sizing';
@@ -50,8 +51,7 @@ export function HBarChart({
   const rowH = rowHeight(spec);
   const k = spec.series.length;
   const [tip, setTip] = useState<TooltipState | null>(null);
-  const held = useRef<readonly [number, number] | null>(null);
-  const prevIds = useRef<string[] | null>(null);
+  const [held, hold] = useHeldDomain();
   const svgRef = useRef<SVGSVGElement>(null);
 
   const geo = useMemo(() => {
@@ -72,30 +72,28 @@ export function HBarChart({
           max = Math.max(max, v, f);
         }
     });
-    const axis = buildYAxis(min, max, spec.format, compact, spec.y, held.current);
+    const axis = buildYAxis(min, max, spec.format, compact, spec.y, held);
     const labels = spec.data.map((row) => rowLabel(row, spec.x));
     const labelW =
       Math.min(Math.max(...labels.map((l) => estimateTextWidth(l, 12))), compact ? 110 : 200) + 14;
     const valueRoom = !segments && k <= 2 ? 48 : 12;
     const x = scaleLinear<number>({ domain: axis.domain, range: [labelW, W - valueRoom] });
-    return { axis, labels, keys: uniqueKeys(labels), labelW, valueRoom, x, segments };
-  }, [spec, W, compact, k]);
+    return { axis, labels, labelW, valueRoom, x, segments };
+  }, [spec, W, compact, k, held]);
 
   const ids = useMemo(() => rowIds(spec), [spec]);
+  const prevIds = usePrevious(ids);
   const target = useMemo(
     () =>
       rowTarget(spec, {
         ids,
-        prev: prevIds.current,
+        prev: prevIds,
         grow: true,
         frame: { lo: geo.axis.domain[0], hi: geo.axis.domain[1], labelW: geo.labelW },
       }),
-    [geo, ids, spec],
+    [geo, ids, prevIds, spec],
   );
-  useLayoutEffect(() => {
-    held.current = geo.axis.domain;
-    prevIds.current = ids;
-  }, [geo, ids]);
+  hold(geo.axis.domain);
   const shown = useScene(target, svgRef);
   const ticks = useTicks(geo.axis, svgRef);
   const drawn = drawnRows(spec, shown);
@@ -109,7 +107,7 @@ export function HBarChart({
     ],
     range: [labelW, W - geo.valueRoom],
   });
-  const { axis, labels, keys } = geo;
+  const { axis, labels } = geo;
   const xv = (v: number) => x(v) ?? 0;
   const bodyBottom = MARGIN_TOP + spec.data.length * rowH;
   const showValues = !segments && k <= 2;
