@@ -208,10 +208,28 @@ export function LineChart({
     defined,
   });
 
-  const endY = (p: Point) => yv(p.forecast == null ? p.hi : p.projected);
+  const edge = ml + plotW;
+  const endX = Math.min(x(n - 1), edge);
+  const hiAt = (j: number, px: number) => {
+    const pts = drawn(j).filter(defined);
+    for (let i = 1; i < pts.length; i++) {
+      const a = X(pts[i - 1].pos);
+      const b = X(pts[i].pos);
+      if (px >= a && px <= b)
+        return b === a
+          ? pts[i].hi
+          : pts[i - 1].hi + ((px - a) / (b - a)) * (pts[i].hi - pts[i - 1].hi);
+    }
+    return layers[j][n - 1].hi;
+  };
+  const endHi = (j: number) => (x(n - 1) > edge ? hiAt(j, edge) : layers[j][n - 1].hi);
+  const endY = (j: number) => {
+    const p = layers[j][n - 1];
+    return yv(p.forecast == null || x(n - 1) > edge ? endHi(j) : p.projected);
+  };
   const ends = direct
     ? order
-        .map((j) => ({ j, y: endY(layers[j][n - 1]) }))
+        .map((j) => ({ j, y: endY(j) }))
         .filter(({ j }) => endValue(layers[j][n - 1]) != null)
         .sort((a, b) => a.y - b.y)
     : [];
@@ -381,15 +399,15 @@ export function LineChart({
             <g key={`e-${j}`}>
               {end.forecast == null && (
                 <circle
-                  cx={x(n - 1)}
-                  cy={yv(end.hi)}
+                  cx={endX}
+                  cy={yv(endHi(j))}
                   fill={seriesColor(spec, j)}
                   r={4}
                   stroke={vars.color.bg}
                   strokeWidth={2}
                 />
               )}
-              <text className={s.endLabel} x={x(n - 1) + 10} y={ly + 4}>
+              <text className={s.endLabel} x={endX + 10} y={ly + 4}>
                 <tspan
                   fill={muted ? vars.color.textTertiary : vars.color.text}
                   fontWeight={muted ? 400 : 600}

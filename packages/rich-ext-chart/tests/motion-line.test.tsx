@@ -51,3 +51,22 @@ for (const type of ['line', 'area'] as const) {
     });
   });
 }
+
+describe('end labels', () => {
+  it('stay inside the plot while a new row slides in from past the right edge', () => {
+    const host = h.draw(spec(rows.slice(0, 5)));
+    h.draw(spec(rows.slice(1, 6)));
+    h.advance(16);
+    h.advance(120);
+    const svg = host.querySelectorAll('svg')[0];
+    const clip = svg.querySelector('clipPath rect')!;
+    const right = Number(clip.getAttribute('x')) + Number(clip.getAttribute('width')) - 4;
+    const dots = [...svg.querySelectorAll('circle[r="4"]')].map((c) =>
+      Number(c.getAttribute('cx')),
+    );
+    expect(dots.length).toBeGreaterThan(0);
+    for (const cx of dots) expect(cx).toBeLessThanOrEqual(right + 0.01);
+    const labels = [...svg.querySelectorAll('text')].filter((t) => t.querySelector('tspan'));
+    for (const t of labels) expect(Number(t.getAttribute('x'))).toBeLessThanOrEqual(right + 10.01);
+  });
+});
