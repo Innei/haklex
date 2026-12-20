@@ -19,7 +19,7 @@
     "release": "bumpp -r --no-commit --no-tag --no-push",
     "release:dry": "bumpp -r --no-commit --no-tag --no-push",
     "test": "vitest run",
-    "typecheck": "pnpm --filter \"./packages/*\" -r exec tsrs --noEmit"
+    "typecheck": "pnpm --filter \"./packages/*\" -r exec tsrs --fast --noEmit"
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm lint-staged"
@@ -60,7 +60,7 @@
     "stylelint": "^17.16.0",
     "taze": "^21.3.0",
     "thumbhash": "^0.1.1",
-    "tsrs": "7.1.0-beta.tsrs9",
+    "tsrs": "7.1.0",
     "tsx": "^4.23.15",
     "turbo": "^2.11.10",
     "unified": "^11.0.5",
