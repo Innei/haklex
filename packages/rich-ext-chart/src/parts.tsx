@@ -1,6 +1,11 @@
+import { useMemo, useRef } from 'react';
+
 import { estimateTextWidth } from './format';
 import type { YAxis } from './layout';
 import { uniqueKeys } from './layout';
+import { TIMING } from './motion/easing';
+import type { Target } from './motion/scene';
+import { useScene } from './motion/useScene';
 import * as s from './styles.css';
 
 export interface TooltipRow {
@@ -58,22 +63,47 @@ export function YGrid({
   left: number;
   right: number;
 }) {
+  const ref = useRef<SVGGElement>(null);
+  const target = useMemo<Target>(
+    () => ({
+      groups: {
+        ticks: new Map(
+          axis.ticks.map((t, i) => [
+            String(t),
+            {
+              p: { o: 1, label: axis.labels[i] },
+              enter: { o: 0, label: axis.labels[i] },
+              dur: 0,
+              fade: { delay: TIMING.tickInDelay, dur: TIMING.tickIn },
+            },
+          ]),
+        ),
+      },
+      exitTiming: { ticks: { dur: 0, fade: { dur: TIMING.tickOut } } },
+    }),
+    [axis],
+  );
+  const frame = useScene(target, ref);
   return (
-    <g>
-      {axis.ticks.map((t, i) => (
-        <g key={t}>
-          <line
-            className={t === 0 ? s.baseLine : s.gridLine}
-            x1={left}
-            x2={right}
-            y1={y(t)}
-            y2={y(t)}
-          />
-          <text className={s.tick} textAnchor="end" x={left - 8} y={y(t) + 4}>
-            {axis.labels[i]}
-          </text>
-        </g>
-      ))}
+    <g ref={ref}>
+      {[...(frame.ticks ?? [])].map(([key, { p }]) => {
+        const t = Number(key);
+        const ty = y(t);
+        return (
+          <g data-tick={key} key={key} opacity={p.o as number}>
+            <line
+              className={t === 0 ? s.baseLine : s.gridLine}
+              x1={left}
+              x2={right}
+              y1={ty}
+              y2={ty}
+            />
+            <text className={s.tick} textAnchor="end" x={left - 8} y={ty + 4}>
+              {p.label as string}
+            </text>
+          </g>
+        );
+      })}
     </g>
   );
 }

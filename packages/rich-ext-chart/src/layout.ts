@@ -1,8 +1,8 @@
 import { vars } from '@haklex/rich-style-token';
-import { scaleLinear } from '@visx/scale';
 
 import { forecastRows } from './forecast';
 import { estimateTextWidth, formatTick } from './format';
+import { motionDomain, niceTicks } from './motion/domain';
 import { chartVars, seriesColors } from './palette.css';
 import type { ChartFormat, ChartRow, ChartSpec } from './types';
 import { GROUP_FALLBACK_TYPES, ROW_HIGHLIGHT_TYPES } from './types';
@@ -32,15 +32,17 @@ export function buildYAxis(
   format: ChartFormat | undefined,
   compact: boolean,
   bounds?: { min?: number; max?: number },
+  current?: readonly [number, number] | null,
 ): YAxis {
-  const lo = Math.min(0, bounds?.min ?? min);
-  const hi = Math.max(0, bounds?.max ?? max);
-  const scale = scaleLinear<number>({
-    domain: [lo, hi === lo ? lo + 1 : hi],
-    nice: compact ? 3 : 4,
+  const count = compact ? 3 : 4;
+  const lo = bounds?.min ?? min;
+  const hi = bounds?.max ?? max;
+  const domain = motionDomain([lo, hi === lo ? lo + 1 : hi], {
+    count,
+    current,
+    pad: bounds?.max == null ? 0.04 : 0,
   });
-  const ticks = scale.ticks(compact ? 3 : 4);
-  const domain = scale.domain() as [number, number];
+  const ticks = niceTicks(domain[0], domain[1], count);
   const labels = ticks.map((t, i) => formatTick(t, format, i === ticks.length - 1));
   const width = Math.max(...labels.map((l) => estimateTextWidth(l, 11))) + 12;
   return { ticks, domain, width, labels };
