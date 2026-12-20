@@ -9,11 +9,30 @@ const COMPACT_STEPS: [number, string][] = [
 const PREFIX_UNITS = new Set(['$', '¥', '€', '£']);
 const ATTACHED_UNITS = new Set(['%', '×', 'x']);
 
+export interface ShownFormat extends ChartFormat {
+  digits?: number;
+}
+
+export function dataDigits(rows: readonly Record<string, unknown>[]): number {
+  let most = 0;
+  for (const row of rows)
+    for (const value of Object.values(row)) {
+      if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+      const text = String(value);
+      if (text.includes('e')) return 6;
+      const dot = text.indexOf('.');
+      if (dot >= 0) most = Math.max(most, text.length - dot - 1);
+    }
+  return Math.min(most, 6);
+}
+
 export function formatChartValue(
   value: number | null | undefined,
-  format: ChartFormat = {},
+  format: ShownFormat = {},
 ): string {
   if (value == null || Number.isNaN(value)) return '—';
+  if (format.digits != null && format.decimals == null)
+    value = Number(value.toFixed(format.digits));
   const abs = Math.abs(value);
   let body: string;
   const step = format.compact !== false ? COMPACT_STEPS.find(([d]) => abs >= d) : undefined;
@@ -36,6 +55,7 @@ export function formatChartValue(
 export function formatTick(value: number, format: ChartFormat = {}, withUnit = false): string {
   return formatChartValue(value, {
     ...format,
+    digits: undefined,
     signed: false,
     unit: withUnit ? format.unit : undefined,
   });

@@ -33,6 +33,28 @@ const barPaths = () =>
     (p) => p.getAttribute('d') ?? '',
   );
 
+describe('value labels', () => {
+  it('count through whole numbers while whole-number data moves', () => {
+    h.draw(bar(rows(['x', 10], ['y', 20], ['z', 30])));
+    h.draw(bar(rows(['x', 10], ['y', 27], ['z', 30])));
+    h.advance(16);
+    h.advance(160);
+    const labels = [...firstSvg().querySelectorAll('text')].map((t) => t.textContent ?? '');
+    expect(labels).toContain('10');
+    expect(labels.filter((t) => /^\d+\.\d+$/.test(t))).toEqual([]);
+  });
+
+  it('keep the data own decimals', () => {
+    h.draw(bar(rows(['x', 1.5], ['y', 2.25])));
+    h.draw(bar(rows(['x', 1.5], ['y', 3.75])));
+    h.advance(16);
+    h.advance(160);
+    const labels = [...firstSvg().querySelectorAll('text')].map((t) => t.textContent ?? '');
+    expect(labels.filter((t) => /^\d+\.\d{3,}$/.test(t))).toEqual([]);
+    expect(labels).toContain('1.5');
+  });
+});
+
 for (const horizontal of [false, true]) {
   describe(horizontal ? 'hbar' : 'bar', () => {
     it('a changed value moves its bar, and the end matches a still render', () => {

@@ -7,7 +7,7 @@ import { BeeswarmChart } from './BeeswarmChart';
 import { ChartErrorCard } from './ChartErrorCard';
 import { ChartFocusContext, dimmedBy, flag, groupFocus, seriesFocus, useChartFocus } from './focus';
 import { forecastOf, hasForecast } from './forecast';
-import { formatChartValue } from './format';
+import { dataDigits, formatChartValue } from './format';
 import { HBarChart } from './HBarChart';
 import type { ChartLayout } from './layout';
 import {
@@ -112,7 +112,7 @@ function intrinsicHeight(spec: ChartSpec, layout: ChartLayout): number | undefin
 }
 
 function ChartBody({
-  spec,
+  spec: given,
   layout,
   events,
   fill,
@@ -122,6 +122,11 @@ function ChartBody({
   layout: ChartLayout;
   spec: ChartSpec;
 }) {
+  // Values between two frames carry float tails; labels round them to the data's own precision.
+  const spec = useMemo(() => {
+    const digits = dataDigits([...given.data, ...Object.values(given.forecast ?? {})]);
+    return { ...given, format: { ...given.format, digits } };
+  }, [given]);
   if (spec.type === 'waterfall')
     return (
       <WaterfallChart
