@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { use, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { BarChart } from './BarChart';
@@ -23,7 +23,7 @@ import {
   WIDE_LAYOUT,
 } from './layout';
 import { LineChart } from './LineChart';
-import { type ChartMotion, MotionContext, motionSettings } from './motion/context';
+import { type ChartMotion, MotionContext } from './motion/context';
 import { PieChart } from './PieChart';
 import type { PointEvents } from './points';
 import { RadarChart } from './RadarChart';
@@ -364,9 +364,10 @@ export function ChartView({
   const events: PointEvents = { onPointClick, onPointHover };
   const motionOff = motion === false;
   const motionScale = motion ? (motion.scale ?? 1) : 1;
+  const outer = use(MotionContext);
   const settings = useMemo(
-    () => motionSettings(motionOff ? false : { scale: motionScale }),
-    [motionOff, motionScale],
+    () => ({ ...outer, enabled: outer.enabled && !motionOff, scale: motionScale }),
+    [outer, motionOff, motionScale],
   );
   const [view, setView] = useState<ChartViewMode>(defaultView);
   const [focusKey, setFocusKey] = useState<string | null>(null);

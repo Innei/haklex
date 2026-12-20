@@ -1,4 +1,4 @@
-import { type RefObject, useContext, useEffect, useLayoutEffect, useReducer, useRef } from 'react';
+import { type RefObject, use, useEffect, useLayoutEffect, useReducer, useRef } from 'react';
 
 import { MotionContext } from './context';
 import { type Frame, sameTarget, Scene, type Target } from './scene';
@@ -11,7 +11,7 @@ const reduced = () =>
  * from what is on screen over the target's timings, one re-render per animation frame.
  */
 export function useScene(target: Target, ref: RefObject<Element | null>): Frame {
-  const settings = useContext(MotionContext);
+  const settings = use(MotionContext);
   const scene = useRef<Scene | null>(null);
   const last = useRef<Target | null>(null);
   const pending = useRef(0);

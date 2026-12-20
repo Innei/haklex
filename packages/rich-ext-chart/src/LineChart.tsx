@@ -1,13 +1,24 @@
 import { vars } from '@haklex/rich-style-token';
 import { scaleLinear } from '@visx/scale';
 import { area, line } from '@visx/shape';
-import { useMemo } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef } from 'react';
 
 import { extendsPast, forecastOf } from './forecast';
 import { estimateTextWidth, formatChartValue } from './format';
 import { useRowHover } from './hover';
 import type { ChartLayout } from './layout';
-import { buildYAxis, MARGIN_TOP, rowLabel, rowNumber, seriesColor, seriesName } from './layout';
+import {
+  buildYAxis,
+  MARGIN_TOP,
+  rowIds,
+  rowLabel,
+  rowNumber,
+  seriesColor,
+  seriesName,
+} from './layout';
+import { gapPosition, KEY_JOIN } from './motion/rows';
+import type { Group, Target } from './motion/scene';
+import { useScene } from './motion/useScene';
 import { chartVars } from './palette.css';
 import type { TooltipRow, TooltipState } from './parts';
 import { ChartTooltip, XLabels, YGrid } from './parts';
@@ -20,6 +31,7 @@ interface Point {
   hi: number;
   i: number;
   lo: number;
+  pos: number;
   projected: number;
   value: number | null;
 }
@@ -41,6 +53,10 @@ export function LineChart({
   const [hover, setHover] = useRowHover(spec);
   const isArea = spec.type === 'area';
   const stacked = isArea && !!spec.stacked;
+  const held = useRef<readonly [number, number] | null>(null);
+  const prevIds = useRef<string[] | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const clipId = `line-clip-${useId().replaceAll(/[^\w-]/g, '')}`;
 
   const geo = useMemo(() => {
     const n = spec.data.length;
@@ -55,7 +71,7 @@ export function LineChart({
         const hi = stacked ? (acc[i] += v) : v;
         const own = stacked ? (extendsPast(v, forecast) ? forecast : v) : (forecast ?? v);
         const projected = stacked ? (projectedAcc[i] += own) : own;
-        return { i, value, forecast, lo, hi, projected };
+        return { i, pos: i, value, forecast, lo, hi, projected };
       }),
     );
     let min = 0;
@@ -72,7 +88,7 @@ export function LineChart({
       }
     }
     for (const r of spec.refs ?? []) max = Math.max(max, r.y);
-    const axis = buildYAxis(min, max, spec.format, compact, spec.y);
+    const axis = buildYAxis(min, max, spec.format, compact, spec.y, held.current);
     const direct = !compact && spec.series.length <= 3;
     const last = n - 1;
     const mr = direct
@@ -92,7 +108,93 @@ export function LineChart({
     return { n, layers, axis, direct, ml, mb, plotW, x, y };
   }, [spec, W, H, compact, stacked]);
 
-  const { n, layers, axis, direct, ml, mb, plotW, x, y } = geo;
+  const ids = useMemo(() => rowIds(spec), [spec]);
+  const target = useMemo<Target>(() => {
+    const prev = prevIds.current;
+    const frame: Group = new Map([
+      [
+        'f',
+        {
+          p: {
+            lo: geo.axis.domain[0],
+            hi: geo.axis.domain[1],
+            span: Math.max(0, geo.n - 1),
+            ml: geo.ml,
+            plotW: geo.plotW,
+          },
+        },
+      ],
+    ]);
+    const pts: Group = new Map();
+    geo.layers.forEach((points, j) =>
+      points.forEach((p, i) => {
+        const at = { lo: p.lo, hi: p.hi, projected: p.projected };
+        const from = prev && !prev.includes(ids[i]) ? gapPosition(ids[i], ids, prev) : i;
+        pts.set(spec.series[j].key + KEY_JOIN + ids[i], {
+          p: { ...at, pos: i },
+          enter: { ...at, pos: from },
+        });
+      }),
+    );
+    return {
+      groups: { frame, pts },
+      exits: {
+        pts: (key, shown) => ({
+          ...shown,
+          pos: prev
+            ? gapPosition(key.slice(key.indexOf(KEY_JOIN) + 1), prev, ids)
+            : (shown.pos as number),
+        }),
+      },
+    };
+  }, [geo, ids, spec.series]);
+  useLayoutEffect(() => {
+    held.current = geo.axis.domain;
+    prevIds.current = ids;
+  }, [geo, ids]);
+  const shownFrame = useScene(target, svgRef);
+
+  const { n, axis, direct, mb } = geo;
+  const f = shownFrame.frame?.get('f')?.p ?? {};
+  const ml = (f.ml as number) ?? geo.ml;
+  const plotW = (f.plotW as number) ?? geo.plotW;
+  const span = (f.span as number) ?? Math.max(0, n - 1);
+  const X = (pos: number) => ml + (span <= 0 ? plotW / 2 : (pos * plotW) / span);
+  const y = scaleLinear<number>({
+    domain: [(f.lo as number) ?? axis.domain[0], (f.hi as number) ?? axis.domain[1]],
+    range: [H - mb, MARGIN_TOP],
+  });
+  const shownOf = (j: number, i: number) =>
+    shownFrame.pts?.get(spec.series[j].key + KEY_JOIN + ids[i])?.p;
+  const layers: Point[][] = geo.layers.map((points, j) =>
+    points.map((p) => {
+      const sp = shownOf(j, p.i);
+      return sp
+        ? {
+            ...p,
+            pos: sp.pos as number,
+            lo: sp.lo as number,
+            hi: sp.hi as number,
+            projected: sp.projected as number,
+          }
+        : p;
+    }),
+  );
+  const leaving: Point[][] = spec.series.map((se) =>
+    [...(shownFrame.pts ?? [])]
+      .filter(([key, v]) => v.leaving && key.startsWith(se.key + KEY_JOIN))
+      .map(([, v]) => ({
+        i: -1,
+        pos: v.p.pos as number,
+        lo: v.p.lo as number,
+        hi: v.p.hi as number,
+        projected: v.p.projected as number,
+        value: v.p.hi as number,
+        forecast: null,
+      })),
+  );
+  const drawn = (j: number) => [...layers[j], ...leaving[j]].sort((a, b) => a.pos - b.pos);
+  const x = (i: number) => X(layers[0]?.[i]?.pos ?? i);
   const yv = (v: number) => y(v) ?? 0;
   const labels = spec.data.map((row) => rowLabel(row, spec.x));
   const order = [...spec.series.keys()].sort(
@@ -100,9 +202,9 @@ export function LineChart({
       Number(spec.series[a].key === spec.highlight) - Number(spec.series[b].key === spec.highlight),
   );
   const defined = (p: Point) => p.value != null;
-  const linePath = line<Point>({ x: (p) => x(p.i), y: (p) => yv(p.hi), defined });
+  const linePath = line<Point>({ x: (p) => X(p.pos), y: (p) => yv(p.hi), defined });
   const areaPath = area<Point>({
-    x: (p) => x(p.i),
+    x: (p) => X(p.pos),
     y0: (p) => yv(p.lo),
     y1: (p) => yv(p.hi),
     defined,
@@ -156,7 +258,12 @@ export function LineChart({
 
   return (
     <div className={s.plot}>
-      <svg aria-hidden className={s.svg} viewBox={`0 0 ${W} ${H}`}>
+      <svg aria-hidden className={s.svg} ref={svgRef} viewBox={`0 0 ${W} ${H}`}>
+        <defs>
+          <clipPath id={clipId}>
+            <rect height={H} width={plotW + 8} x={ml - 4} y={0} />
+          </clipPath>
+        </defs>
         <YGrid axis={axis} left={ml} right={ml + plotW} y={yv} />
         {spec.refs?.map((r) => (
           <g key={`${r.label}-${r.y}`}>
@@ -174,35 +281,37 @@ export function LineChart({
             </text>
           </g>
         ))}
-        {isArea &&
-          (stacked ? [...order].reverse() : order).map((j) => (
-            <path
-              d={areaPath(layers[j]) ?? ''}
-              fill={seriesColor(spec, j)}
-              key={`a-${j}`}
-              style={{ fillOpacity: stacked ? chartVars.areaOpacity : 0.1 }}
-            />
-          ))}
-        {order.map((j) => (
-          <g key={`l-${j}`}>
-            {stacked && j > 0 && (
+        <g clipPath={`url(#${clipId})`}>
+          {isArea &&
+            (stacked ? [...order].reverse() : order).map((j) => (
               <path
-                d={linePath(layers[j]) ?? ''}
-                fill="none"
-                stroke={vars.color.bg}
-                strokeWidth={4}
+                d={areaPath(drawn(j)) ?? ''}
+                fill={seriesColor(spec, j)}
+                key={`a-${j}`}
+                style={{ fillOpacity: stacked ? chartVars.areaOpacity : 0.1 }}
               />
-            )}
-            <path
-              d={linePath(layers[j]) ?? ''}
-              fill="none"
-              stroke={seriesColor(spec, j)}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-            />
-          </g>
-        ))}
+            ))}
+          {order.map((j) => (
+            <g key={`l-${j}`}>
+              {stacked && j > 0 && (
+                <path
+                  d={linePath(drawn(j)) ?? ''}
+                  fill="none"
+                  stroke={vars.color.bg}
+                  strokeWidth={4}
+                />
+              )}
+              <path
+                d={linePath(drawn(j)) ?? ''}
+                fill="none"
+                stroke={seriesColor(spec, j)}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+              />
+            </g>
+          ))}
+        </g>
         {isArea &&
           !stacked &&
           projections.map(({ j, p, prev }) =>
