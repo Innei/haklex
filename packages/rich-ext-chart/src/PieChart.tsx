@@ -1,10 +1,13 @@
 import { vars } from '@haklex/rich-style-token';
 import { arc, pie } from '@visx/shape';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 
 import { estimateTextWidth, formatChartValue } from './format';
 import { useRowHover } from './hover';
 import type { ChartLayout } from './layout';
-import { rowLabel, rowNumber } from './layout';
+import { rowIds, rowLabel, rowNumber } from './layout';
+import { drawnRows, rowTarget } from './motion/rowScene';
+import { useScene } from './motion/useScene';
 import { chartVars, seriesColors } from './palette.css';
 import { type PointEvents, pointOf, pointTarget } from './points';
 import { PIE_ROW_H as ROW_H, pieHeight } from './sizing';
@@ -24,57 +27,88 @@ export function PieChart({
   const H = pieHeight(spec, layout);
   const [hover, setHover] = useRowHover(spec);
   const key = spec.series[0].key;
+  const svgRef = useRef<SVGSVGElement>(null);
+  const prevIds = useRef<string[] | null>(null);
+  const colorOfId = useRef(new Map<string, number>());
+  const ids = useMemo(() => rowIds(spec), [spec]);
+  const target = useMemo(
+    () => rowTarget(spec, { ids, prev: prevIds.current, grow: true, frame: {} }),
+    [ids, spec],
+  );
+  useLayoutEffect(() => {
+    prevIds.current = ids;
+  }, [ids]);
+  const shown = useScene(target, svgRef);
+  ids.forEach((id, i) => colorOfId.current.set(id, i));
+  const drawn = drawnRows(spec, shown);
+  const shownValue = new Map(drawn.map((d) => [d.id, Math.max(0, rowNumber(d.row, key) ?? 0)]));
   const rows = spec.data.map((row, i) => ({
     i,
     label: rowLabel(row, spec.x),
-    value: Math.max(0, rowNumber(row, key) ?? 0),
+    value: shownValue.get(ids[i]) ?? Math.max(0, rowNumber(row, key) ?? 0),
   }));
-  const total = rows.reduce((a, r) => a + r.value, 0);
+  const slices = [...drawn]
+    .sort((a, b) => (colorOfId.current.get(a.id) ?? 0) - (colorOfId.current.get(b.id) ?? 0))
+    .map((d) => ({
+      id: d.id,
+      at: d.leaving ? -1 : ids.indexOf(d.id),
+      color: colorOfId.current.get(d.id) ?? 0,
+      value: shownValue.get(d.id) ?? 0,
+    }));
+  const total = slices.reduce((a, r) => a + r.value, 0);
   const r = compact ? 96 : H / 2 - 10;
   const cx = compact ? W / 2 : r + 10;
   const cy = compact ? r + 4 : H / 2;
   const inner = spec.donut ? r * 0.62 : 0;
-  const arcs = pie<(typeof rows)[number]>({ value: (d) => d.value, sort: null, sortValues: null })(
-    rows,
-  );
+  const arcs = pie<(typeof slices)[number]>({
+    value: (d) => d.value,
+    sort: null,
+    sortValues: null,
+  })(slices);
   const arcPath = arc<(typeof arcs)[number]>({ innerRadius: inner, outerRadius: r });
 
   const colorOf = (i: number) =>
-    spec.highlight && spec.highlight !== rows[i].label
+    spec.highlight && spec.highlight !== rows[i]?.label
       ? chartVars.muted
       : seriesColors[i % seriesColors.length];
-  const pct = (v: number) => (total ? `${Math.round((v / total) * 100)}%` : '—');
+  const totalNow = rows.reduce((a, r) => a + r.value, 0);
+  const pct = (v: number) => (totalNow ? `${Math.round((v / totalNow) * 100)}%` : '—');
 
   const labelW = Math.max(...rows.map((row) => estimateTextWidth(row.label, 13)));
   const lx = compact ? 8 : cx + r + 56;
   const valueX = compact ? W - 52 : lx + 18 + labelW + 80;
   const pctX = compact ? W - 4 : valueX + 44;
   const ly0 = compact ? cy + r + 30 : cy - (rows.length * ROW_H) / 2 + ROW_H / 2;
-  const centerValue = hover == null ? total : rows[hover].value;
+  const centerValue = hover == null ? totalNow : rows[hover].value;
   const centerLabel = hover == null ? 'Total' : `${rows[hover].label} · ${pct(rows[hover].value)}`;
 
   return (
     <div className={s.plot}>
-      <svg aria-hidden className={s.svg} viewBox={`0 0 ${W} ${H}`}>
+      <svg aria-hidden className={s.svg} ref={svgRef} viewBox={`0 0 ${W} ${H}`}>
         <g transform={`translate(${cx} ${cy})`}>
-          {arcs.map((a) => (
-            <path
-              d={arcPath(a) ?? ''}
-              fill={colorOf(a.index)}
-              key={a.index}
-              stroke={vars.color.bg}
-              strokeLinejoin="round"
-              strokeWidth={2}
-              {...pointTarget(events, pointOf(spec, 0, a.index), {
-                enter: () => setHover(a.index),
-                leave: () => setHover(null),
-              })}
-              style={{
-                opacity: hover == null || hover === a.index ? 1 : 0.3,
-                ...(events.onPointClick ? { cursor: 'pointer' } : {}),
-              }}
-            />
-          ))}
+          {arcs.map((a) => {
+            const at = a.data.at;
+            return (
+              <path
+                d={arcPath(a) ?? ''}
+                fill={at >= 0 ? colorOf(at) : seriesColors[a.data.color % seriesColors.length]}
+                key={a.data.id}
+                stroke={vars.color.bg}
+                strokeLinejoin="round"
+                strokeWidth={2}
+                {...(at >= 0
+                  ? pointTarget(events, pointOf(spec, 0, at), {
+                      enter: () => setHover(at),
+                      leave: () => setHover(null),
+                    })
+                  : {})}
+                style={{
+                  opacity: hover == null || hover === at ? 1 : 0.3,
+                  ...(events.onPointClick ? { cursor: 'pointer' } : {}),
+                }}
+              />
+            );
+          })}
           {inner > 0 && (
             <>
               <text fill={vars.color.text} fontSize={22} fontWeight={600} textAnchor="middle" y={2}>
@@ -90,7 +124,7 @@ export function PieChart({
           const y = ly0 + i * ROW_H;
           return (
             <g
-              key={row.i}
+              key={ids[i]}
               style={{ opacity: hover == null || hover === i ? 1 : 0.4 }}
               onPointerEnter={() => setHover(i)}
               onPointerLeave={() => setHover(null)}

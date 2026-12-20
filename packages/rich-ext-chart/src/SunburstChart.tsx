@@ -1,6 +1,6 @@
 import { vars } from '@haklex/rich-style-token';
 import { arc } from '@visx/shape';
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { flag } from './focus';
 import { estimateTextWidth, formatChartValue } from './format';
@@ -15,6 +15,8 @@ import {
   rowNumber,
   tint,
 } from './layout';
+import type { Group, Props, Target } from './motion/scene';
+import { useScene } from './motion/useScene';
 import { type PointEvents, pointOf, pointTarget } from './points';
 import { SUNBURST_ROW_H as ROW_H, sunburstHeight, sunburstRings as ringSize } from './sizing';
 import * as s from './styles.css';
@@ -76,8 +78,46 @@ export function SunburstChart({
   const { width: W, compact } = layout;
   const H = sunburstHeight(spec, layout);
   const { outer, mid, inner: hole } = ringSize(layout);
-  const { names, inner, total, value } = buildRings(spec);
-  const ids = rowIds(spec);
+  const { names, inner, total, value } = useMemo(() => buildRings(spec), [spec]);
+  const ids = useMemo(() => rowIds(spec), [spec]);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const target = useMemo<Target>(() => {
+    const groups: Group = new Map();
+    const leaves: Group = new Map();
+    const collapsed = (p: Props) => ({ ...p, a1: p.a0 });
+    for (const g of inner) {
+      const color = groupColor(spec, names, g.name);
+      const gp: Props = { a0: g.startAngle, a1: g.endAngle, total: g.total, color };
+      groups.set(g.name, { p: gp, enter: collapsed(gp) });
+      for (const leaf of g.leaves) {
+        const lp: Props = {
+          a0: leaf.startAngle,
+          a1: leaf.endAngle,
+          group: g.name,
+          fill: tint(color, SHADES[leaf.k] ?? 16),
+          label: rowLabel(spec.data[leaf.i], spec.x),
+        };
+        leaves.set(ids[leaf.i], { p: lp, enter: collapsed(lp) });
+      }
+    }
+    const shut = (_: string, shown: Props) => {
+      const m = ((shown.a0 as number) + (shown.a1 as number)) / 2;
+      return { ...shown, a0: m, a1: m };
+    };
+    return {
+      groups: { groups, leaves, sum: new Map([['t', { p: { total } }]]) },
+      exits: { groups: shut, leaves: shut },
+    };
+  }, [inner, names, ids, spec, total]);
+  const frame = useScene(target, svgRef);
+  const angles = (p: Props): Angles => ({ startAngle: p.a0 as number, endAngle: p.a1 as number });
+  const shownGroups = [...(frame.groups ?? [])].sort(
+    (a, b) => (a[1].p.a0 as number) - (b[1].p.a0 as number),
+  );
+  const shownLeaves = [...(frame.leaves ?? [])].sort(
+    (a, b) => (a[1].p.a0 as number) - (b[1].p.a0 as number),
+  );
+  const shownTotal = (frame.sum?.get('t')?.p.total as number) ?? total;
   const [held, setHeld] = useState<{ group: string; row: string | null } | null>(null);
   const heldRow = held?.row == null ? null : ids.indexOf(held.row);
   const hover =
@@ -114,17 +154,19 @@ export function SunburstChart({
   const focusedGroup = hover ? inner.find((g) => g.name === hover.group) : undefined;
   const centerTitle =
     focused != null ? rowLabel(spec.data[focused], spec.x) : (focusedGroup?.name ?? 'Total');
-  const centerValue = focused != null ? value(focused) : focusedGroup ? focusedGroup.total : total;
+  const centerValue =
+    focused != null ? value(focused) : focusedGroup ? focusedGroup.total : shownTotal;
 
   const lx = compact ? 0 : cx + outer + 56;
   const ly0 = compact ? cy + outer + 24 + ROW_H / 2 : cy - (inner.length * ROW_H) / 2 + ROW_H / 2;
 
   return (
     <div className={s.plot}>
-      <svg aria-hidden className={s.svg} viewBox={`0 0 ${W} ${H}`}>
+      <svg aria-hidden className={s.svg} ref={svgRef} viewBox={`0 0 ${W} ${H}`}>
         <g transform={`translate(${cx} ${cy})`}>
-          {inner.map((g) => {
-            const color = groupColor(spec, names, g.name);
+          {shownGroups.map(([name, { p: gp }]) => {
+            const g = { name, ...angles(gp) };
+            const color = gp.color as string;
             const [tx, ty] = centroid((hole + mid) / 2, g);
             const room = (g.endAngle - g.startAngle) * ((hole + mid) / 2);
             return (
@@ -154,25 +196,30 @@ export function SunburstChart({
                     {g.name}
                   </text>
                 )}
-                {g.leaves.map((leaf) => {
-                  const active = hover?.row === leaf.i;
+                {shownLeaves.flatMap(([id, { p: lp, leaving }]) => {
+                  if (lp.group !== g.name) return [];
+                  const at = leaving ? -1 : ids.indexOf(id);
+                  const leaf = angles(lp);
+                  const active = at >= 0 && hover?.row === at;
                   const [lxx, lyy] = centroid((mid + outer) / 2, leaf);
                   const span = (leaf.endAngle - leaf.startAngle) * ((mid + outer) / 2);
                   return (
                     <g
                       className={s.mark}
-                      data-dim={flag(dimLeaf(g.name, leaf.i))}
+                      data-dim={flag(dimLeaf(g.name, at))}
                       data-sunburst-ring="1"
-                      key={leaf.i}
+                      key={id}
                     >
                       <path
                         d={leafArc(active)(leaf) ?? ''}
                         data-active={flag(active)}
-                        fill={tint(color, active ? 70 : (SHADES[leaf.k] ?? 16))}
-                        {...pointTarget(events, pointOf(spec, 0, leaf.i), {
-                          enter: () => setHover({ group: g.name, row: leaf.i }),
-                          leave,
-                        })}
+                        fill={active ? tint(color, 70) : (lp.fill as string)}
+                        {...(at >= 0
+                          ? pointTarget(events, pointOf(spec, 0, at), {
+                              enter: () => setHover({ group: g.name, row: at }),
+                              leave,
+                            })
+                          : {})}
                       />
                       {span > 64 && (
                         <text
@@ -183,11 +230,7 @@ export function SunburstChart({
                           x={lxx}
                           y={lyy + 4}
                         >
-                          {fitText(
-                            rowLabel(spec.data[leaf.i], spec.x),
-                            Math.min(span, 96) - 10,
-                            11,
-                          )}
+                          {fitText(lp.label as string, Math.min(span, 96) - 10, 11)}
                         </text>
                       )}
                     </g>
