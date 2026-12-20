@@ -23,6 +23,7 @@ import {
   WIDE_LAYOUT,
 } from './layout';
 import { LineChart } from './LineChart';
+import { type ChartMotion, MotionContext, motionSettings } from './motion/context';
 import { PieChart } from './PieChart';
 import type { PointEvents } from './points';
 import { RadarChart } from './RadarChart';
@@ -60,6 +61,8 @@ export interface ChartViewProps extends PointEvents {
    */
   fill?: boolean;
   hideToggle?: boolean;
+  /** Data changes move marks from where they are; `false` draws each change at once, `scale` slows it (1.5 on a wall dashboard). */
+  motion?: ChartMotion;
   spec: ChartSpec;
 }
 
@@ -356,8 +359,15 @@ export function ChartView({
   fill,
   onPointClick,
   onPointHover,
+  motion,
 }: ChartViewProps) {
   const events: PointEvents = { onPointClick, onPointHover };
+  const motionOff = motion === false;
+  const motionScale = motion ? (motion.scale ?? 1) : 1;
+  const settings = useMemo(
+    () => motionSettings(motionOff ? false : { scale: motionScale }),
+    [motionOff, motionScale],
+  );
   const [view, setView] = useState<ChartViewMode>(defaultView);
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const focus = useMemo(() => ({ key: focusKey, set: setFocusKey }), [focusKey]);
@@ -404,24 +414,26 @@ export function ChartView({
           <ChartTable spec={spec} />
         )
       ) : (
-        <ChartFocusContext value={focus}>
-          {fill ? (
-            <div aria-label={describeChart(spec)} className={s.fillChart} role="img">
-              <FillChart events={events} spec={spec} />
-            </div>
-          ) : (
-            <div aria-label={describeChart(spec)} role="img">
-              <div className={s.wide}>
-                <ChartKey compact={false} spec={spec} />
-                <ChartBody events={events} layout={WIDE_LAYOUT} spec={spec} />
+        <MotionContext value={settings}>
+          <ChartFocusContext value={focus}>
+            {fill ? (
+              <div aria-label={describeChart(spec)} className={s.fillChart} role="img">
+                <FillChart events={events} spec={spec} />
               </div>
-              <div className={s.compact}>
-                <ChartKey compact spec={spec} />
-                <ChartBody events={events} layout={COMPACT_LAYOUT} spec={spec} />
+            ) : (
+              <div aria-label={describeChart(spec)} role="img">
+                <div className={s.wide}>
+                  <ChartKey compact={false} spec={spec} />
+                  <ChartBody events={events} layout={WIDE_LAYOUT} spec={spec} />
+                </div>
+                <div className={s.compact}>
+                  <ChartKey compact spec={spec} />
+                  <ChartBody events={events} layout={COMPACT_LAYOUT} spec={spec} />
+                </div>
               </div>
-            </div>
-          )}
-        </ChartFocusContext>
+            )}
+          </ChartFocusContext>
+        </MotionContext>
       )}
       {(spec.note || spec.source) && (
         <figcaption className={s.caption}>

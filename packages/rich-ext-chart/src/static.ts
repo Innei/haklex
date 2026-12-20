@@ -7,6 +7,7 @@ export { $createChartNode, $isChartNode, ChartNode, toChartSpecSource } from './
 export type { ChartRendererProps, ChartViewMode, ChartViewProps } from './ChartView';
 export { ChartRenderer, ChartView } from './ChartView';
 export { formatChartValue } from './format';
+export type { ChartMotion } from './motion/context';
 export { chartVars } from './palette.css';
 export type { PointEvents } from './points';
 export type { ChartSlotProps } from './slot';
