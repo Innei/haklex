@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { type RefObject, useMemo, useRef } from 'react';
 
 import { estimateTextWidth } from './format';
 import type { YAxis } from './layout';
@@ -52,18 +52,7 @@ export function ChartTooltip({
   );
 }
 
-export function YGrid({
-  axis,
-  y,
-  left,
-  right,
-}: {
-  axis: YAxis;
-  y: (v: number) => number;
-  left: number;
-  right: number;
-}) {
-  const ref = useRef<SVGGElement>(null);
+export function useTicks(axis: YAxis, ref: RefObject<Element | null>) {
   const target = useMemo<Target>(
     () => ({
       groups: {
@@ -84,22 +73,42 @@ export function YGrid({
     [axis],
   );
   const frame = useScene(target, ref);
+  return [...(frame.ticks ?? [])].map(([key, { p }]) => ({
+    key,
+    value: Number(key),
+    label: p.label as string,
+    o: p.o as number,
+  }));
+}
+
+export function YGrid({
+  axis,
+  y,
+  left,
+  right,
+}: {
+  axis: YAxis;
+  y: (v: number) => number;
+  left: number;
+  right: number;
+}) {
+  const ref = useRef<SVGGElement>(null);
+  const ticks = useTicks(axis, ref);
   return (
     <g ref={ref}>
-      {[...(frame.ticks ?? [])].map(([key, { p }]) => {
-        const t = Number(key);
-        const ty = y(t);
+      {ticks.map((t) => {
+        const ty = y(t.value);
         return (
-          <g data-tick={key} key={key} opacity={p.o as number}>
+          <g data-tick={t.key} key={t.key} opacity={t.o}>
             <line
-              className={t === 0 ? s.baseLine : s.gridLine}
+              className={t.value === 0 ? s.baseLine : s.gridLine}
               x1={left}
               x2={right}
               y1={ty}
               y2={ty}
             />
             <text className={s.tick} textAnchor="end" x={left - 8} y={ty + 4}>
-              {p.label as string}
+              {t.label}
             </text>
           </g>
         );

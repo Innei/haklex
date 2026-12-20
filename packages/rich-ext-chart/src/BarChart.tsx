@@ -1,6 +1,6 @@
 import { vars } from '@haklex/rich-style-token';
 import { scaleBand, scaleLinear } from '@visx/scale';
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { extendsPast, forecastBar, forecastOf } from './forecast';
 import { estimateTextWidth, formatChartValue } from './format';
@@ -10,12 +10,15 @@ import {
   buildYAxis,
   MARGIN_RIGHT,
   MARGIN_TOP,
+  rowIds,
   rowLabel,
   rowNumber,
   seriesColor,
   seriesName,
   uniqueKeys,
 } from './layout';
+import { drawnRows, frameValue, rowTarget } from './motion/rowScene';
+import { useScene } from './motion/useScene';
 import { chartVars } from './palette.css';
 import type { TooltipRow, TooltipState } from './parts';
 import { ChartTooltip, XLabels, YGrid } from './parts';
@@ -41,6 +44,9 @@ export function BarChart({
 }) {
   const { width: W, height: H, compact } = layout;
   const [tip, setTip] = useState<(TooltipState & { band: number }) | null>(null);
+  const held = useRef<readonly [number, number] | null>(null);
+  const prevIds = useRef<string[] | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
 
   const geo = useMemo(() => {
     const n = spec.data.length;
@@ -62,7 +68,7 @@ export function BarChart({
         }
       }
     }
-    const axis = buildYAxis(min, max, spec.format, compact, spec.y);
+    const axis = buildYAxis(min, max, spec.format, compact, spec.y, held.current);
     const labels = spec.data.map((row) => rowLabel(row, spec.x));
     const ml = axis.width;
     const plotW = W - ml - MARGIN_RIGHT;
@@ -82,6 +88,42 @@ export function BarChart({
     const keys = uniqueKeys(labels);
     return { axis, labels, keys, ml, mb, rotate, x, y, band, centers, segments };
   }, [spec, W, H, compact]);
+
+  const ids = useMemo(() => rowIds(spec), [spec]);
+  const target = useMemo(
+    () =>
+      rowTarget(spec, {
+        ids,
+        prev: prevIds.current,
+        grow: true,
+        frame: {
+          lo: geo.axis.domain[0],
+          hi: geo.axis.domain[1],
+          ml: geo.ml,
+          count: Math.max(1, spec.data.length),
+        },
+      }),
+    [geo, ids, spec],
+  );
+  useLayoutEffect(() => {
+    held.current = geo.axis.domain;
+    prevIds.current = ids;
+  }, [geo, ids]);
+  const shown = useScene(target, svgRef);
+  const drawn = drawnRows(spec, shown);
+  const drawSpec: ChartSpec = { ...spec, data: drawn.map((d) => d.row) };
+  const drawSegments = spec.stacked ? buildSegments(drawSpec) : null;
+  const drawMl = frameValue(shown, 'ml', geo.ml);
+  const drawBand = (W - MARGIN_RIGHT - drawMl) / frameValue(shown, 'count', spec.data.length || 1);
+  const drawCenters = drawn.map((d) => drawMl + (d.pos + 0.5) * drawBand);
+  const drawY = scaleLinear<number>({
+    domain: [
+      frameValue(shown, 'lo', geo.axis.domain[0]),
+      frameValue(shown, 'hi', geo.axis.domain[1]),
+    ],
+    range: [H - geo.mb, MARGIN_TOP],
+  });
+  const dyv = (v: number) => drawY(v) ?? 0;
 
   const { axis, labels, keys, ml, mb, rotate, y, band, centers, segments } = geo;
   const yv = (v: number) => y(v) ?? 0;
@@ -128,7 +170,7 @@ export function BarChart({
 
   return (
     <div className={s.plot}>
-      <svg aria-hidden className={s.svg} viewBox={`0 0 ${W} ${H}`}>
+      <svg aria-hidden className={s.svg} ref={svgRef} viewBox={`0 0 ${W} ${H}`}>
         {tip && (
           <rect
             fill={chartVars.hoverWash}
@@ -139,23 +181,23 @@ export function BarChart({
             y={MARGIN_TOP}
           />
         )}
-        <YGrid axis={axis} left={ml} right={W - MARGIN_RIGHT} y={yv} />
-        {spec.data.map((row, i) => {
-          if (segments) {
-            const bw = Math.min(STACK_MAX, band * 0.56);
-            const x0 = centers[i] - bw / 2;
-            const total = segments[i].reduce((a, g) => a + Math.max(0, g.value), 0);
-            const projected = segments[i].reduce((a, g) => a + Math.max(0, g.size), 0);
+        <YGrid axis={axis} left={drawMl} right={W - MARGIN_RIGHT} y={dyv} />
+        {drawSpec.data.map((row, i) => {
+          if (drawSegments) {
+            const bw = Math.min(STACK_MAX, drawBand * 0.56);
+            const x0 = drawCenters[i] - bw / 2;
+            const total = drawSegments[i].reduce((a, g) => a + Math.max(0, g.value), 0);
+            const projected = drawSegments[i].reduce((a, g) => a + Math.max(0, g.size), 0);
             return (
-              <g key={keys[i]}>
-                {segments[i].map((g) => {
+              <g key={drawn[i].id} opacity={drawn[i].o}>
+                {drawSegments[i].map((g) => {
                   if (g.size === 0) return null;
                   const pos = g.size > 0;
                   const color = seriesColor(spec, g.series);
                   const base =
-                    yv(pos ? g.y0 : g.y1) +
+                    dyv(pos ? g.y0 : g.y1) +
                     (g.y0 === 0 || g.y1 === 0 ? 0 : pos ? -GAP / 2 : GAP / 2);
-                  const end = yv(pos ? g.y1 : g.y0) + (g.rounded ? 0 : pos ? GAP / 2 : -GAP / 2);
+                  const end = dyv(pos ? g.y1 : g.y0) + (g.rounded ? 0 : pos ? GAP / 2 : -GAP / 2);
                   const ahead = g.split !== (pos ? g.y1 : g.y0);
                   if (!ahead)
                     return (
@@ -165,7 +207,7 @@ export function BarChart({
                         key={g.series}
                       />
                     );
-                  const split = yv(g.split);
+                  const split = dyv(g.split);
                   return (
                     <g key={g.series}>
                       {g.value !== 0 && <path d={barPath(x0, bw, base, split, 0)} fill={color} />}
@@ -180,8 +222,8 @@ export function BarChart({
                   <text
                     className={s.valueLabel}
                     textAnchor="middle"
-                    x={centers[i]}
-                    y={yv(projected) - 7}
+                    x={drawCenters[i]}
+                    y={dyv(projected) - 7}
                   >
                     {projected === total
                       ? formatChartValue(total, spec.format)
@@ -191,28 +233,28 @@ export function BarChart({
               </g>
             );
           }
-          const bw = Math.min(BAR_MAX, (band * 0.72 - (k - 1) * GAP) / k);
+          const bw = Math.min(BAR_MAX, (drawBand * 0.72 - (k - 1) * GAP) / k);
           const gw = k * bw + (k - 1) * GAP;
           return (
-            <g key={keys[i]}>
+            <g key={drawn[i].id} opacity={drawn[i].o}>
               {spec.series.map((se, j) => {
                 const v = rowNumber(row, se.key);
-                const f = forecastOf(spec, i, se.key);
+                const f = forecastOf(drawSpec, i, se.key);
                 if (v == null && f == null) return null;
-                const x0 = centers[i] - gw / 2 + j * (bw + GAP);
+                const x0 = drawCenters[i] - gw / 2 + j * (bw + GAP);
                 const color = seriesColor(spec, j);
                 const ahead = extendsPast(v, f);
                 const tip = ahead ? f : (v ?? f!);
-                const end = yv(tip);
+                const end = dyv(tip);
                 const strong = spec.highlight === se.key;
                 return (
                   <g key={se.key}>
                     {v != null && v !== 0 && (
-                      <path d={barPath(x0, bw, zero, yv(v), ahead ? 0 : 4)} fill={color} />
+                      <path d={barPath(x0, bw, dyv(0), dyv(v), ahead ? 0 : 4)} fill={color} />
                     )}
                     {ahead && (
                       <path
-                        d={barPath(x0 + 0.625, bw - 1.25, yv(v ?? 0), end, 3.5)}
+                        d={barPath(x0 + 0.625, bw - 1.25, dyv(v ?? 0), end, 3.5)}
                         {...forecastBar(color)}
                       />
                     )}
@@ -224,8 +266,8 @@ export function BarChart({
                         strokeWidth={1.5}
                         x1={x0}
                         x2={x0 + bw}
-                        y1={yv(f)}
-                        y2={yv(f)}
+                        y1={dyv(f)}
+                        y2={dyv(f)}
                       />
                     )}
                     {showValues && (!spec.highlight || strong) && (
@@ -246,7 +288,12 @@ export function BarChart({
             </g>
           );
         })}
-        <XLabels centers={centers} labels={labels} rotate={rotate} y={H - mb + 18} />
+        <XLabels
+          centers={drawCenters}
+          labels={drawn.map((d) => rowLabel(d.row, spec.x))}
+          rotate={rotate}
+          y={H - mb + 18}
+        />
         {centers.map((c, i) => (
           <rect
             fill="transparent"

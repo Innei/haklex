@@ -1,6 +1,6 @@
 import { vars } from '@haklex/rich-style-token';
 import { scaleLinear } from '@visx/scale';
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { extendsPast, forecastBar, forecastOf } from './forecast';
 import { estimateTextWidth, formatChartValue } from './format';
@@ -9,15 +9,18 @@ import {
   buildYAxis,
   fitText,
   MARGIN_TOP,
+  rowIds,
   rowLabel,
   rowNumber,
   seriesColor,
   seriesName,
   uniqueKeys,
 } from './layout';
+import { drawnRows, frameValue, rowTarget } from './motion/rowScene';
+import { useScene } from './motion/useScene';
 import { chartVars } from './palette.css';
 import type { TooltipState } from './parts';
-import { ChartTooltip } from './parts';
+import { ChartTooltip, useTicks } from './parts';
 import { type PointEvents, pointOf, pointTarget } from './points';
 import { buildSegments } from './segments';
 import { hbarHeight, hbarRowHeight as rowHeight } from './sizing';
@@ -47,6 +50,9 @@ export function HBarChart({
   const rowH = rowHeight(spec);
   const k = spec.series.length;
   const [tip, setTip] = useState<TooltipState | null>(null);
+  const held = useRef<readonly [number, number] | null>(null);
+  const prevIds = useRef<string[] | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
 
   const geo = useMemo(() => {
     const segments = spec.stacked ? buildSegments(spec) : null;
@@ -66,16 +72,44 @@ export function HBarChart({
           max = Math.max(max, v, f);
         }
     });
-    const axis = buildYAxis(min, max, spec.format, compact, spec.y);
+    const axis = buildYAxis(min, max, spec.format, compact, spec.y, held.current);
     const labels = spec.data.map((row) => rowLabel(row, spec.x));
     const labelW =
       Math.min(Math.max(...labels.map((l) => estimateTextWidth(l, 12))), compact ? 110 : 200) + 14;
     const valueRoom = !segments && k <= 2 ? 48 : 12;
     const x = scaleLinear<number>({ domain: axis.domain, range: [labelW, W - valueRoom] });
-    return { axis, labels, keys: uniqueKeys(labels), labelW, x, segments };
+    return { axis, labels, keys: uniqueKeys(labels), labelW, valueRoom, x, segments };
   }, [spec, W, compact, k]);
 
-  const { axis, labels, keys, labelW, x, segments } = geo;
+  const ids = useMemo(() => rowIds(spec), [spec]);
+  const target = useMemo(
+    () =>
+      rowTarget(spec, {
+        ids,
+        prev: prevIds.current,
+        grow: true,
+        frame: { lo: geo.axis.domain[0], hi: geo.axis.domain[1], labelW: geo.labelW },
+      }),
+    [geo, ids, spec],
+  );
+  useLayoutEffect(() => {
+    held.current = geo.axis.domain;
+    prevIds.current = ids;
+  }, [geo, ids]);
+  const shown = useScene(target, svgRef);
+  const ticks = useTicks(geo.axis, svgRef);
+  const drawn = drawnRows(spec, shown);
+  const drawSpec: ChartSpec = { ...spec, data: drawn.map((d) => d.row) };
+  const segments = spec.stacked ? buildSegments(drawSpec) : null;
+  const labelW = frameValue(shown, 'labelW', geo.labelW);
+  const x = scaleLinear<number>({
+    domain: [
+      frameValue(shown, 'lo', geo.axis.domain[0]),
+      frameValue(shown, 'hi', geo.axis.domain[1]),
+    ],
+    range: [labelW, W - geo.valueRoom],
+  });
+  const { axis, labels, keys } = geo;
   const xv = (v: number) => x(v) ?? 0;
   const bodyBottom = MARGIN_TOP + spec.data.length * rowH;
   const showValues = !segments && k <= 2;
@@ -99,27 +133,29 @@ export function HBarChart({
 
   return (
     <div className={s.plot}>
-      <svg aria-hidden className={s.svg} viewBox={`0 0 ${W} ${H}`}>
-        {axis.ticks.map((t, i) => (
-          <g key={t}>
+      <svg aria-hidden className={s.svg} ref={svgRef} viewBox={`0 0 ${W} ${H}`}>
+        {ticks.map((t) => (
+          <g data-tick={t.key} key={t.key} opacity={t.o}>
             <line
-              className={t === 0 ? s.baseLine : s.gridLine}
-              x1={xv(t)}
-              x2={xv(t)}
+              className={t.value === 0 ? s.baseLine : s.gridLine}
+              x1={xv(t.value)}
+              x2={xv(t.value)}
               y1={MARGIN_TOP}
               y2={bodyBottom}
             />
-            <text className={s.tick} textAnchor="middle" x={xv(t)} y={H - 6}>
-              {axis.labels[i]}
+            <text className={s.tick} textAnchor="middle" x={xv(t.value)} y={H - 6}>
+              {t.label}
             </text>
           </g>
         ))}
-        {spec.data.map((row, i) => {
-          const top = MARGIN_TOP + i * rowH;
-          const hover = { enter: () => showTip(i), leave: () => setTip(null) };
+        {drawSpec.data.map((row, i) => {
+          const top = MARGIN_TOP + drawn[i].pos * rowH;
+          const at = drawn[i].leaving ? -1 : ids.indexOf(drawn[i].id);
+          const label = rowLabel(row, spec.x);
+          const hover = { enter: () => at >= 0 && showTip(at), leave: () => setTip(null) };
           return (
-            <g key={keys[i]}>
-              {tip?.title === labels[i] && (
+            <g key={drawn[i].id} opacity={drawn[i].o}>
+              {at >= 0 && tip?.title === labels[at] && (
                 <rect
                   fill={chartVars.hoverWash}
                   height={rowH}
@@ -136,7 +172,7 @@ export function HBarChart({
                 x={labelW - 10}
                 y={top + rowH / 2 + 4}
               >
-                {fitText(labels[i], labelW - 14, 12)}
+                {fitText(label, labelW - 14, 12)}
               </text>
               {segments
                 ? segments[i].map((g) => {
@@ -178,14 +214,16 @@ export function HBarChart({
                         <path
                           d={hbarPath(start, xv(end), y, 14, 0)}
                           fill="transparent"
-                          {...pointTarget(events, pointOf(spec, g.series, i), hover)}
+                          {...(at >= 0
+                            ? pointTarget(events, pointOf(spec, g.series, at), hover)
+                            : {})}
                         />
                       </g>
                     );
                   })
                 : spec.series.map((se, j) => {
                     const v = rowNumber(row, se.key);
-                    const f = forecastOf(spec, i, se.key);
+                    const f = forecastOf(drawSpec, i, se.key);
                     if (v == null && f == null) return null;
                     const bh = k === 1 ? 14 : 10;
                     const y = top + (rowH - k * bh - (k - 1) * GAP) / 2 + j * (bh + GAP);
@@ -223,7 +261,7 @@ export function HBarChart({
                         <path
                           d={hbarPath(xv(0), xv(tip), y, bh, 0)}
                           fill="transparent"
-                          {...pointTarget(events, pointOf(spec, j, i), hover)}
+                          {...(at >= 0 ? pointTarget(events, pointOf(spec, j, at), hover) : {})}
                         />
                         {showValues && (!spec.highlight || strong) && (
                           <text
