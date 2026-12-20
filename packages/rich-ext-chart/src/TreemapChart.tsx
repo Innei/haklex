@@ -1,4 +1,5 @@
 import { vars } from '@haklex/rich-style-token';
+import { useMemo, useRef } from 'react';
 
 import { flag, groupFocus, useChartFocus } from './focus';
 import { formatChartValue } from './format';
@@ -12,10 +13,14 @@ import {
   groupNames,
   paletteColor,
   rowGroup,
+  rowIds,
   rowLabel,
   rowNumber,
   tint,
 } from './layout';
+import { OUT, TIMING } from './motion/easing';
+import type { Group, Props, Target } from './motion/scene';
+import { useScene } from './motion/useScene';
 import { chartVars } from './palette.css';
 import { ChartTooltip } from './parts';
 import { type PointEvents, pointOf, pointTarget } from './points';
@@ -36,17 +41,7 @@ function inset(r: Rect, by: number): Rect {
   return { x: r.x + by, y: r.y + by, w: Math.max(0, r.w - by * 2), h: Math.max(0, r.h - by * 2) };
 }
 
-export function TreemapChart({
-  spec,
-  layout,
-  events = {},
-}: {
-  events?: PointEvents;
-  layout: ChartLayout;
-  spec: ChartSpec;
-}) {
-  const { width: W } = layout;
-  const H = treemapHeight(layout);
+function treeOf(spec: ChartSpec, W: number, H: number) {
   const key = spec.series[0].key;
   const value = (i: number) => Math.max(0, rowNumber(spec.data[i], key) ?? 0);
   const grouped = !!spec.group;
@@ -61,6 +56,76 @@ export function TreemapChart({
     nodes.map((n) => n.total),
     { x: 0, y: 0, w: W, h: H },
   );
+  const kidsOf = (node: Node, tile: Rect) => {
+    const frame = inset(tile, 1.5);
+    const framed = frame.w >= 90 && frame.h >= 64;
+    const inner = framed
+      ? { x: frame.x + 3, y: frame.y + HEADER, w: frame.w - 6, h: frame.h - HEADER - 3 }
+      : frame;
+    return { frame, framed, kids: squarify(node.rows.map(value), inner) };
+  };
+  const single = (node: Node) =>
+    !grouped || (node.rows.length === 1 && rowLabel(spec.data[node.rows[0]], spec.x) === node.name);
+  return { value, grouped, names, nodes, tops, kidsOf, single };
+}
+
+const rectProps = (r: Rect): Props => ({ x: r.x, y: r.y, w: r.w, h: r.h, o: 1 });
+const point = (r: Rect): Props => ({ x: r.x + r.w / 2, y: r.y + r.h / 2, w: 0, h: 0, o: 0 });
+const rectOf = (p: Props): Rect => ({
+  x: p.x as number,
+  y: p.y as number,
+  w: p.w as number,
+  h: p.h as number,
+});
+
+function treeTarget(spec: ChartSpec, W: number, H: number, ids: readonly string[]): Target {
+  const { nodes, tops, kidsOf, single } = treeOf(spec, W, H);
+  const leaves: Group = new Map();
+  const groups: Group = new Map();
+  for (const tile of tops) {
+    const node = nodes[tile.index];
+    if (single(node)) {
+      leaves.set(ids[node.rows[0]], { p: rectProps(tile), enter: point(tile) });
+      continue;
+    }
+    groups.set(node.name, { p: rectProps(tile), enter: point(tile) });
+    for (const k of kidsOf(node, tile).kids)
+      leaves.set(ids[node.rows[k.index]], { p: rectProps(k), enter: point(k) });
+  }
+  const shrink = (_: string, p: Props) => point(rectOf(p));
+  const enter = { dur: TIMING.enter, ease: OUT };
+  return {
+    groups: { leaves, groups },
+    enterTiming: { leaves: enter, groups: enter },
+    exits: { leaves: shrink, groups: shrink },
+  };
+}
+
+export function TreemapChart({
+  spec,
+  layout,
+  events = {},
+}: {
+  events?: PointEvents;
+  layout: ChartLayout;
+  spec: ChartSpec;
+}) {
+  const { width: W } = layout;
+  const H = treemapHeight(layout);
+  const { value, grouped, names, nodes, tops, kidsOf, single } = useMemo(
+    () => treeOf(spec, W, H),
+    [spec, W, H],
+  );
+  const ids = useMemo(() => rowIds(spec), [spec]);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const target = useMemo(() => treeTarget(spec, W, H, ids), [spec, W, H, ids]);
+  const shown = useScene(target, svgRef);
+  const shownRect = (group: 'leaves' | 'groups', key: string, fallback: Rect): Rect => {
+    const p = shown[group]?.get(key)?.p;
+    return p ? rectOf(p) : fallback;
+  };
+  const leaving = (group: 'leaves' | 'groups') =>
+    [...(shown[group] ?? [])].filter(([, v]) => v.leaving);
 
   const [hover, setHover] = useRowHoverWith<{ r: Rect; color: string }>(spec);
   const focus = useChartFocus();
@@ -98,7 +163,8 @@ export function TreemapChart({
     };
   })();
 
-  const leaf = (i: number, r: Rect, color: string, shade: number, strong = false) => {
+  const leaf = (i: number, at: Rect, color: string, shade: number, strong = false) => {
+    const r = shownRect('leaves', ids[i], at);
     const t = inset(r, 1.5);
     const showLabel = t.w >= 60 && t.h >= 34;
     const active = hover?.i === i;
@@ -108,7 +174,7 @@ export function TreemapChart({
         data-active={flag(active)}
         data-dim={flag(faded(i))}
         data-tree-leaf=""
-        key={i}
+        key={ids[i]}
       >
         <rect
           fill={tint(color, active ? shade + 14 : shade)}
@@ -146,7 +212,7 @@ export function TreemapChart({
 
   return (
     <div className={s.plot}>
-      <svg aria-hidden className={s.svg} viewBox={`0 0 ${W} ${H}`}>
+      <svg aria-hidden className={s.svg} ref={svgRef} viewBox={`0 0 ${W} ${H}`}>
         {tops.map((tile) => {
           const node = nodes[tile.index];
           if (!grouped) {
@@ -160,15 +226,9 @@ export function TreemapChart({
             );
           }
           const color = groupColor(spec, names, node.name);
-          const single =
-            node.rows.length === 1 && rowLabel(spec.data[node.rows[0]], spec.x) === node.name;
-          if (single) return leaf(node.rows[0], tile, color, 30, true);
-          const frame = inset(tile, 1.5);
-          const framed = frame.w >= 90 && frame.h >= 64;
-          const inner = framed
-            ? { x: frame.x + 3, y: frame.y + HEADER, w: frame.w - 6, h: frame.h - HEADER - 3 }
-            : frame;
-          const kids = squarify(node.rows.map(value), inner);
+          if (single(node)) return leaf(node.rows[0], tile, color, 30, true);
+          const { framed, kids } = kidsOf(node, tile);
+          const frame = inset(shownRect('groups', node.name, tile), 1.5);
           const order = [...node.rows].sort((p, q) => value(q) - value(p));
           return (
             <g data-tree-group="" key={node.name}>
@@ -227,6 +287,22 @@ export function TreemapChart({
                 return leaf(row, k, color, SHADES[order.indexOf(row)] ?? 18);
               })}
             </g>
+          );
+        })}
+        {[...leaving('groups'), ...leaving('leaves')].map(([key, { p }]) => {
+          const t = inset(rectOf(p), 1.5);
+          return (
+            <rect
+              fill={chartVars.muted}
+              height={t.h}
+              key={`out-${key}`}
+              opacity={p.o as number}
+              pointerEvents="none"
+              rx={4}
+              width={t.w}
+              x={t.x}
+              y={t.y}
+            />
           );
         })}
       </svg>

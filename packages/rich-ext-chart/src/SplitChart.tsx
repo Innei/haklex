@@ -1,10 +1,13 @@
 import { vars } from '@haklex/rich-style-token';
+import { useMemo, useRef } from 'react';
 
 import { flag } from './focus';
 import { estimateTextWidth, formatChartValue } from './format';
 import { useRowHover } from './hover';
 import type { ChartLayout } from './layout';
-import { rowNumber, tint } from './layout';
+import { rowIds, rowNumber, tint } from './layout';
+import type { Group, Target } from './motion/scene';
+import { useScene } from './motion/useScene';
 import { chartVars } from './palette.css';
 import { type PointEvents, pointOf, pointTarget } from './points';
 import type { SplitSegment } from './sizing';
@@ -17,6 +20,21 @@ import {
 import * as s from './styles.css';
 import type { ChartSpec } from './types';
 
+function splitTarget(goal: readonly SplitSegment[], ids: readonly string[]): Target {
+  const segs: Group = new Map();
+  for (const g of goal)
+    segs.set(ids[g.i], {
+      p: { x: g.x, w: g.w, o: 1, color: g.color },
+      enter: { x: g.x + g.w / 2, w: 0, o: 0, color: g.color },
+    });
+  return {
+    groups: { segs },
+    exits: {
+      segs: (_, p) => ({ ...p, x: (p.x as number) + (p.w as number) / 2, w: 0, o: 0 }),
+    },
+  };
+}
+
 export function SplitChart({
   spec,
   layout,
@@ -28,7 +46,19 @@ export function SplitChart({
 }) {
   const { width: W } = layout;
   const H = splitHeight(spec, layout);
-  const { total, segments, outside, inside } = splitSegments(spec, W);
+  const split = useMemo(() => splitSegments(spec, W), [spec, W]);
+  const { total, segments: goal, outside: goalOutside, inside } = split;
+  const ids = useMemo(() => rowIds(spec), [spec]);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const target = useMemo(() => splitTarget(split.segments, ids), [split, ids]);
+  const shown = useScene(target, svgRef);
+  const place = <T extends { i: number; x: number; w: number }>(g: T): T => {
+    const p = shown.segs?.get(ids[g.i])?.p;
+    return p ? { ...g, x: p.x as number, w: p.w as number } : g;
+  };
+  const segments = goal.map(place);
+  const outside = goalOutside.map(place);
+  const leavingSegs = [...(shown.segs ?? [])].filter(([, v]) => v.leaving);
   const barBottom = TOTAL_H + BAR_H;
   const leaders: { g: SplitSegment; k: number; right: number; w: number }[] = [];
   let cursor = W;
@@ -59,7 +89,7 @@ export function SplitChart({
 
   return (
     <div className={s.plot}>
-      <svg aria-hidden className={s.svg} viewBox={`0 0 ${W} ${H}`}>
+      <svg aria-hidden className={s.svg} ref={svgRef} viewBox={`0 0 ${W} ${H}`}>
         <text
           data-row={hover ?? undefined}
           data-split-total=""
@@ -92,12 +122,24 @@ export function SplitChart({
           </clipPath>
         </defs>
         <g clipPath={`url(#${clipId})`}>
+          {leavingSegs.map(([key, { p }]) => (
+            <rect
+              fill={tint(p.color as string, 32)}
+              height={BAR_H}
+              key={key}
+              opacity={p.o as number}
+              pointerEvents="none"
+              width={p.w as number}
+              x={p.x as number}
+              y={TOTAL_H}
+            />
+          ))}
           {segments.map((g) => (
             <g
               className={s.mark}
               data-dim={dim(g.i)}
               data-split-seg=""
-              key={g.i}
+              key={ids[g.i]}
               {...pointTarget(events, pointOf(spec, 0, g.i), track(g.i))}
             >
               <rect
@@ -122,7 +164,7 @@ export function SplitChart({
             className={s.mark}
             data-dim={dim(g.i)}
             fontSize={12.5}
-            key={g.i}
+            key={ids[g.i]}
             pointerEvents="none"
             x={g.x + 12}
             y={TOTAL_H + BAR_H / 2 + 4}
@@ -138,7 +180,7 @@ export function SplitChart({
           const tx = right - w / 2;
           const elbow = barBottom + 6 + (leaders.length - 1 - k) * 4;
           return (
-            <g className={s.mark} data-dim={dim(g.i)} data-leader="" key={g.i} {...live(g.i)}>
+            <g className={s.mark} data-dim={dim(g.i)} data-leader="" key={ids[g.i]} {...live(g.i)}>
               <path
                 d={`M${cx} ${barBottom + 2}V${elbow}H${tx}V${H - 18}`}
                 fill="none"
