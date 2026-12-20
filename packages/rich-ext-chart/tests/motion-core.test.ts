@@ -32,10 +32,17 @@ describe('motionDomain', () => {
     expect(motionDomain([10, 50], { current: [0, 100] })).not.toEqual([0, 100]);
     expect(motionDomain([10, 120], { current: [0, 100] })).not.toEqual([0, 100]);
   });
-  it('rounds to steps of 1, 2, 2.5 or 5 with 4% headroom', () => {
-    expect(motionDomain([0, 90])).toEqual([0, 100]);
-    expect(motionDomain([0, 98])).toEqual([0, 150]);
+  it('rounds out to the nearest of 1, 2, 2.5 or 5 steps without adding empty headroom', () => {
+    expect(motionDomain([0, 100])).toEqual([0, 100]);
+    expect(motionDomain([0, 98])).toEqual([0, 100]);
+    expect(motionDomain([0, 48])).toEqual([0, 50]);
+    expect(motionDomain([0, 1])).toEqual([0, 1]);
+    expect(motionDomain([0, 200])).toEqual([0, 200]);
+    expect(motionDomain([0, 1000])).toEqual([0, 1000]);
     expect(niceTicks(0, 100)).toEqual([0, 25, 50, 75, 100]);
+  });
+  it('all-negative data gets no positive band above zero', () => {
+    expect(motionDomain([-100, -20])).toEqual([-100, 0]);
   });
 });
 

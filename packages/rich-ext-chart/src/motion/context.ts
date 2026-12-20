@@ -10,7 +10,7 @@ export interface MotionSettings {
   clock: MotionClock;
   enabled: boolean;
   scale: number;
-  /** Whether `el` is drawn: a chart hidden by the wide/compact container query must not animate. */
+  // The wide/compact container query hides one copy of each chart; that copy must not animate.
   visible: (el: Element | null) => boolean;
 }
 

@@ -1,8 +1,12 @@
+const STEPS = [1, 2, 2.5, 5, 10];
+
 export function niceStep(span: number, count = 4): number {
-  const raw = Math.abs(span) / Math.max(1, count);
-  const mag = 10 ** Math.floor(Math.log10(raw || 1));
-  for (const m of [1, 2, 2.5, 5, 10]) if (m * mag >= raw - 1e-12) return m * mag;
-  return 10 * mag;
+  const raw = Math.abs(span) / Math.max(1, count) || 1;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const r = raw / mag;
+  let best = 1;
+  for (const m of STEPS) if (Math.abs(Math.log(m / r)) < Math.abs(Math.log(best / r))) best = m;
+  return best * mag;
 }
 
 export function niceTicks(lo: number, hi: number, count = 4): number[] {
@@ -21,10 +25,9 @@ export interface DomainOptions {
   zero?: boolean;
 }
 
-/** A value domain on nice steps that holds still while new data still fits and fills most of it. */
 export function motionDomain(
   values: readonly number[],
-  { current, zero = true, count = 4, keep = 0.6, pad = 0.04 }: DomainOptions = {},
+  { current, zero = true, count = 4, keep = 0.6, pad = 0 }: DomainOptions = {},
 ): [number, number] {
   const finite = values.filter(Number.isFinite);
   let lo = finite.length ? Math.min(...finite) : 0;
@@ -38,8 +41,16 @@ export function motionDomain(
     if (lo >= c0 && hi <= c1 && hi - lo >= keep * (c1 - c0)) return [c0, c1];
   }
   const span = hi - lo || Math.abs(hi) || 1;
-  hi += span * pad;
-  if (!zero) lo -= span * pad;
-  const step = niceStep(hi - lo, count);
-  return [Math.floor(lo / step + 1e-9) * step, Math.ceil(hi / step - 1e-9) * step];
+  if (hi > 0) hi += span * pad;
+  if (lo < 0) lo -= span * pad;
+  if (hi === lo) hi = lo + 1;
+  let step = 0;
+  for (let i = 0; i < 10; i++) {
+    const next = niceStep(hi - lo, count);
+    if (next === step) break;
+    step = next;
+    lo = Math.floor(lo / step + 1e-9) * step;
+    hi = Math.ceil(hi / step - 1e-9) * step;
+  }
+  return [Number(lo.toPrecision(12)), Number(hi.toPrecision(12))];
 }

@@ -1,9 +1,3 @@
-/**
- * Where a row that exists on only one side sits in the other side's index space: between its
- * nearest kept neighbours, or one step past the last kept row at either end. An entering row
- * starts there; a leaving row goes there, so a window that moves on by one slides instead of
- * redrawing.
- */
 export function gapPosition(id: string, side: readonly string[], other: readonly string[]): number {
   const i = side.indexOf(id);
   const at = new Map(other.map((k, j) => [k, j]));

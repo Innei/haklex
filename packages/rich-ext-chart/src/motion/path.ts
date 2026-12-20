@@ -10,7 +10,6 @@ function numbers(d: string): number[] {
   return (d.match(NUM) ?? []).map(Number);
 }
 
-/** Polylines for each subpath of an M/L/H/V/Q/C/A/Z path, curves sampled at `steps` points. */
 export function flatten(d: string, steps = 16): Pt[][] {
   const out: Pt[][] = [];
   let cur: Pt[] = [];
@@ -86,7 +85,6 @@ export function flatten(d: string, steps = 16): Pt[][] {
   return out;
 }
 
-/** `n` points along a polyline: at even x steps when x never decreases, else at even arc length. */
 export function resample(points: Pt[], n: number, by: 'x' | 'length' = 'x'): Pt[] {
   if (points.length === 0) return Array.from({ length: n }, () => [0, 0] as Pt);
   if (points.length === 1) return Array.from({ length: n }, () => [...points[0]] as Pt);
@@ -127,11 +125,6 @@ export function resample(points: Pt[], n: number, by: 'x' | 'length' = 'x'): Pt[
   return out;
 }
 
-/**
- * A function from progress (0–1) to a path between `from` and `to`. Paths with the same command
- * structure interpolate number by number; others are resampled to the same point count (one per
- * 2 px of width, 48–600) so the in-between frames never scramble.
- */
 export function interpolatePath(from: string, to: string): (t: number) => string {
   if (from === to) return () => to;
   if (!from) return () => to;

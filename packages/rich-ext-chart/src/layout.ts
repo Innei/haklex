@@ -37,11 +37,7 @@ export function buildYAxis(
   const count = compact ? 3 : 4;
   const lo = bounds?.min ?? min;
   const hi = bounds?.max ?? max;
-  const domain = motionDomain([lo, hi === lo ? lo + 1 : hi], {
-    count,
-    current,
-    pad: bounds?.max == null ? 0.04 : 0,
-  });
+  const domain = motionDomain([lo, hi === lo ? lo + 1 : hi], { count, current });
   const ticks = niceTicks(domain[0], domain[1], count);
   const labels = ticks.map((t, i) => formatTick(t, format, i === ticks.length - 1));
   const width = Math.max(...labels.map((l) => estimateTextWidth(l, 11))) + 12;
@@ -68,7 +64,6 @@ export function uniqueKeys(values: readonly string[]): string[] {
   });
 }
 
-/** Stable identities for `spec.data` rows: the rowKey field when the spec names one, else the x label. */
 export function rowIds(spec: ChartSpec): string[] {
   return uniqueKeys(spec.data.map((row) => rowLabel(row, spec.rowKey ?? spec.x)));
 }

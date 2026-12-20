@@ -7,12 +7,10 @@ export interface Timing {
   delay?: number;
   dur?: number;
   ease?: Ease;
-  /** Separate timing for the `o` (opacity) prop. */
   fade?: { delay?: number; dur: number };
 }
 
 export interface Item<P extends Props = Props> extends Timing {
-  /** Where an item that was not on screen starts; defaults to `p` with `o: 0`. */
   enter?: P;
   p: P;
 }
@@ -20,9 +18,7 @@ export interface Item<P extends Props = Props> extends Timing {
 export type Group = Map<string, Item>;
 
 export interface Target {
-  /** Timing for items that were not on screen, in place of their own. */
   enterTiming?: Record<string, Timing>;
-  /** Where an item that left goes, laid out on the new scales; defaults to its last props with `o: 0`. */
   exits?: Record<string, (key: string, shown: Props) => Props>;
   exitTiming?: Record<string, Timing>;
   groups: Record<string, Group>;
@@ -60,10 +56,6 @@ export function lerpProps(a: Props, b: Props, e: number): Props {
 
 const DEFAULT_EXIT: Timing = { dur: TIMING.fade, ease: OUT };
 
-/**
- * Items keyed within groups, moving from what is on screen to a new target. A new target while
- * moving starts from the current in-between values; leaving items stay until they have left.
- */
 export class Scene {
   shown: Frame = {};
   private steps: Step[] = [];
@@ -81,7 +73,6 @@ export class Scene {
     this.total = 0;
   }
 
-  /** Plans a move to `target`; returns its length in ms after `scale`. */
   start(target: Target, scale = 1): number {
     this.scale = scale;
     const steps: Step[] = [];
@@ -122,7 +113,6 @@ export class Scene {
     return this.total;
   }
 
-  /** Writes `shown` for `t` ms into the move; true once every item has arrived. */
   at(t: number): boolean {
     const done = t >= this.total;
     const next: Frame = {};
@@ -151,7 +141,6 @@ export class Scene {
   }
 }
 
-/** True when two targets would draw the same thing, so a re-render with equal data starts no move. */
 export function sameTarget(a: Target | null, b: Target): boolean {
   if (!a) return false;
   const ga = Object.keys(a.groups);

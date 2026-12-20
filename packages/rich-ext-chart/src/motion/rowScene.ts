@@ -4,12 +4,9 @@ import { gapPosition } from './rows';
 import type { Frame, Group, Props, Target, Timing } from './scene';
 
 export interface RowSceneOptions {
-  /** Frame-wide values that ease with the rows: domain, margins, row count. */
   frame: Props;
-  /** New rows grow from zero and leaving ones shrink to zero, instead of keeping their values. */
   grow: boolean;
   ids: readonly string[];
-  /** Timing for rows that stay (default: the morph). */
   keep?: Timing;
   prev: readonly string[] | null;
 }
@@ -17,7 +14,6 @@ export interface RowSceneOptions {
 const value = (key: string) => `v:${key}`;
 const missing = (key: string) => `n:${key}`;
 
-/** A target whose items are spec rows: their values, label and position ease together. */
 export function rowTarget(
   spec: ChartSpec,
   { frame, grow, ids, keep, prev }: RowSceneOptions,
@@ -61,7 +57,6 @@ export function rowTarget(
 }
 
 export interface DrawnRow {
-  /** Index in the data the row was last part of; a leaving row keeps its old one. */
   at: number;
   id: string;
   leaving: boolean;
@@ -70,7 +65,6 @@ export interface DrawnRow {
   row: ChartRow;
 }
 
-/** The rows on screen this frame, leaving ones included, in position order. */
 export function drawnRows(spec: ChartSpec, frame: Frame): DrawnRow[] {
   return [...(frame.rows ?? [])]
     .map(([id, { p, leaving }]) => {

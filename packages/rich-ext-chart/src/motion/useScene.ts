@@ -6,10 +6,6 @@ import { type Frame, sameTarget, Scene, type Target } from './scene';
 const reduced = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/**
- * What to draw for `target` this frame. The first target is drawn as is; each later one is reached
- * from what is on screen over the target's timings, one re-render per animation frame.
- */
 export function useScene(target: Target, ref: RefObject<Element | null>): Frame {
   const settings = use(MotionContext);
   const scene = useRef<Scene | null>(null);
