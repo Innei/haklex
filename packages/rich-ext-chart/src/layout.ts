@@ -66,6 +66,11 @@ export function uniqueKeys(values: readonly string[]): string[] {
   });
 }
 
+/** Stable identities for `spec.data` rows: the rowKey field when the spec names one, else the x label. */
+export function rowIds(spec: ChartSpec): string[] {
+  return uniqueKeys(spec.data.map((row) => rowLabel(row, spec.rowKey ?? spec.x)));
+}
+
 /** React keys for `spec.data` rows, derived from their x labels. */
 export function rowKeys(spec: ChartSpec): string[] {
   return uniqueKeys(spec.data.map((row) => rowLabel(row, spec.x)));

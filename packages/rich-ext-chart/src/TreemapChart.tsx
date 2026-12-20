@@ -1,10 +1,10 @@
 import { vars } from '@haklex/rich-style-token';
-import { useState } from 'react';
 
 import { flag, groupFocus, useChartFocus } from './focus';
 import { formatChartValue } from './format';
 import type { Rect } from './geometry';
 import { squarify } from './geometry';
+import { useRowHoverWith } from './hover';
 import type { ChartLayout } from './layout';
 import {
   fitText,
@@ -62,7 +62,7 @@ export function TreemapChart({
     { x: 0, y: 0, w: W, h: H },
   );
 
-  const [hover, setHover] = useState<{ i: number; r: Rect; color: string } | null>(null);
+  const [hover, setHover] = useRowHoverWith<{ r: Rect; color: string }>(spec);
   const focus = useChartFocus();
   const total = nodes.reduce((a, n) => a + n.total, 0);
   const groupOf = (i: number) => (grouped ? rowGroup(spec, spec.data[i]) : null);

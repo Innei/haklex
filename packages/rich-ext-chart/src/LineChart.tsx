@@ -1,10 +1,11 @@
 import { vars } from '@haklex/rich-style-token';
 import { scaleLinear } from '@visx/scale';
 import { area, line } from '@visx/shape';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import { extendsPast, forecastOf } from './forecast';
 import { estimateTextWidth, formatChartValue } from './format';
+import { useRowHover } from './hover';
 import type { ChartLayout } from './layout';
 import { buildYAxis, MARGIN_TOP, rowLabel, rowNumber, seriesColor, seriesName } from './layout';
 import { chartVars } from './palette.css';
@@ -37,7 +38,7 @@ export function LineChart({
   spec: ChartSpec;
 }) {
   const { width: W, height: H, compact } = layout;
-  const [hover, setHover] = useState<number | null>(null);
+  const [hover, setHover] = useRowHover(spec);
   const isArea = spec.type === 'area';
   const stacked = isArea && !!spec.stacked;
 

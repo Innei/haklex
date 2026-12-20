@@ -1,9 +1,9 @@
 import { vars } from '@haklex/rich-style-token';
-import { useState } from 'react';
 
 import { flag } from './focus';
 import { formatChartValue } from './format';
 import { waffleCells } from './geometry';
+import { useRowHover } from './hover';
 import type { ChartLayout } from './layout';
 import { rowColor, rowKeys, rowLabel, rowNumber } from './layout';
 import { ChartTooltip } from './parts';
@@ -36,7 +36,7 @@ export function WaffleChart({
   const cells = waffleCells(values, 100);
   const starts = cells.map((_, i) => cells.slice(0, i).reduce((a, b) => a + b, 0));
   const lx = compact ? 0 : grid + 56;
-  const [hover, setHover] = useState<number | null>(null);
+  const [hover, setHover] = useRowHover(spec);
   const dim = (i: number) => flag(hover != null && hover !== i);
   const track = (i: number) => ({ enter: () => setHover(i), leave: () => setHover(null) });
   const total = values.reduce((a, b) => a + b, 0);

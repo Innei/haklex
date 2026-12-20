@@ -1,10 +1,10 @@
 import { vars } from '@haklex/rich-style-token';
 import { scaleLinear } from '@visx/scale';
-import { useState } from 'react';
 
 import { flag } from './focus';
 import { formatChartValue } from './format';
 import { rankMoves, relaxLabels } from './geometry';
+import { useRowHover } from './hover';
 import type { ChartLayout } from './layout';
 import { fitText, paletteColor, rowKeys, rowLabel, rowNumber, seriesName } from './layout';
 import { chartVars } from './palette.css';
@@ -54,7 +54,7 @@ export function SlopeChart({
     if (after[i] < before[i]) return paletteColor(1);
     return chartVars.reference;
   };
-  const [hover, setHover] = useState<number | null>(null);
+  const [hover, setHover] = useRowHover(spec);
   const strong = (i: number) => hover === i || (hover == null && spec.highlight === labels[i]);
   const dim = (i: number) => hover != null && hover !== i;
   const activeColor = (i: number) => {

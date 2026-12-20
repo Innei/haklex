@@ -5,7 +5,16 @@ import { useState } from 'react';
 import { flag } from './focus';
 import { estimateTextWidth, formatChartValue } from './format';
 import type { ChartLayout } from './layout';
-import { fitText, groupColor, groupNames, rowGroup, rowLabel, rowNumber, tint } from './layout';
+import {
+  fitText,
+  groupColor,
+  groupNames,
+  rowGroup,
+  rowIds,
+  rowLabel,
+  rowNumber,
+  tint,
+} from './layout';
 import { type PointEvents, pointOf, pointTarget } from './points';
 import { SUNBURST_ROW_H as ROW_H, sunburstHeight, sunburstRings as ringSize } from './sizing';
 import * as s from './styles.css';
@@ -68,7 +77,17 @@ export function SunburstChart({
   const H = sunburstHeight(spec, layout);
   const { outer, mid, inner: hole } = ringSize(layout);
   const { names, inner, total, value } = buildRings(spec);
-  const [hover, setHover] = useState<{ group: string; row: number | null } | null>(null);
+  const ids = rowIds(spec);
+  const [held, setHeld] = useState<{ group: string; row: string | null } | null>(null);
+  const heldRow = held?.row == null ? null : ids.indexOf(held.row);
+  const hover =
+    held && (heldRow == null || heldRow >= 0) && names.includes(held.group)
+      ? { group: held.group, row: heldRow }
+      : null;
+  const setHover = (next: { group: string; row: number | null } | null) =>
+    setHeld(
+      next ? { group: next.group, row: next.row == null ? null : (ids[next.row] ?? null) } : null,
+    );
   const cx = compact ? W / 2 : outer + 8;
   const cy = outer + 8;
   const groupArc = arc<Angles>({

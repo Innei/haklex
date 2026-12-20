@@ -1,8 +1,8 @@
 import { vars } from '@haklex/rich-style-token';
 import { arc, pie } from '@visx/shape';
-import { useState } from 'react';
 
 import { estimateTextWidth, formatChartValue } from './format';
+import { useRowHover } from './hover';
 import type { ChartLayout } from './layout';
 import { rowLabel, rowNumber } from './layout';
 import { chartVars, seriesColors } from './palette.css';
@@ -22,7 +22,7 @@ export function PieChart({
 }) {
   const { width: W, compact } = layout;
   const H = pieHeight(spec, layout);
-  const [hover, setHover] = useState<number | null>(null);
+  const [hover, setHover] = useRowHover(spec);
   const key = spec.series[0].key;
   const rows = spec.data.map((row, i) => ({
     i,

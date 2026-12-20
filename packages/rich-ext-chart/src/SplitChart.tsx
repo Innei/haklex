@@ -1,8 +1,8 @@
 import { vars } from '@haklex/rich-style-token';
-import { useState } from 'react';
 
 import { flag } from './focus';
 import { estimateTextWidth, formatChartValue } from './format';
+import { useRowHover } from './hover';
 import type { ChartLayout } from './layout';
 import { rowNumber, tint } from './layout';
 import { chartVars } from './palette.css';
@@ -40,7 +40,7 @@ export function SplitChart({
     leaders.push({ g, right, w, k });
   }
   const clipId = `split-${W}`;
-  const [hover, setHover] = useState<number | null>(null);
+  const [hover, setHover] = useRowHover(spec);
   const dim = (i: number) => flag(hover != null && hover !== i);
   const track = (i: number) => ({ enter: () => setHover(i), leave: () => setHover(null) });
   const live = (i: number) => ({
