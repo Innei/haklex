@@ -1,6 +1,8 @@
-import { createLinkMatcherWithRegExp, type LinkMatcher, registerAutoLink } from '@lexical/link';
+import { createLinkMatcherWithRegExp, type LinkMatcher } from '@lexical/link';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { useEffect } from 'react';
+
+import { registerAutoLinkOutsideCode } from './auto-link-outside-code';
 
 const URL_REGEX = /https?:\/\/(?:www\.)?[\w#%+.:=@~-]{1,256}\.[A-Za-z]{2}[\w#%&()+./:=?@~-]*/;
 
@@ -18,13 +20,10 @@ interface AutoLinkPluginProps {
 export function AutoLinkPlugin({ matchers }: AutoLinkPluginProps) {
   const [editor] = useLexicalComposerContext();
 
-  useEffect(() => {
-    return registerAutoLink(editor, {
-      matchers: matchers ?? DEFAULT_MATCHERS,
-      changeHandlers: [],
-      excludeParents: [],
-    });
-  }, [editor, matchers]);
+  useEffect(
+    () => registerAutoLinkOutsideCode(editor, matchers ?? DEFAULT_MATCHERS),
+    [editor, matchers],
+  );
 
   return null;
 }
