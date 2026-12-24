@@ -78,6 +78,7 @@ const headingLevelBadge = {
   opacity: 0.6,
   pointerEvents: 'none',
   fontFamily: vars.typography.fontMono,
+  transition: 'opacity 0.15s ease',
 } as const;
 
 const quoteBarWidth = 2;
@@ -308,6 +309,15 @@ globalStyle(
     ])
     .join(', '),
   { marginTop: 0 },
+);
+
+// The block handle marks the block it sits beside (data-block-handle in rich-plugin-block-handle);
+// the level badge shares that gutter, so it steps aside instead of showing under the grip.
+globalStyle(
+  [headingH1, headingH2, headingH3, headingH4, headingH5, headingH6]
+    .map((h) => `[contenteditable="true"] ${h}[data-block-handle]::before`)
+    .join(', '),
+  { opacity: 0 },
 );
 
 export const link = style({

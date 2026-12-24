@@ -25,6 +25,7 @@ import { BlockMenu } from './BlockMenu';
 import { $duplicateBlocks, $moveBlocksTo, moveDocumentBlocks } from './blockMoves';
 import { $getBlockTypeId, turnBlockInto } from './blockType';
 import { handleTop, parseLineHeight } from './geometry';
+import { markHandledBlock } from './handleMark';
 import * as css from './styles.css';
 import { useBlockMoveShortcuts } from './useBlockMoveShortcuts';
 import { useBlockSelection } from './useBlockSelection';
@@ -209,6 +210,11 @@ function BlockHandleInner({ editor }: { editor: LexicalEditor }): ReactElement |
   useEffect(
     () => editor.registerUpdateListener(() => updatePositionFromBlock()),
     [editor, updatePositionFromBlock],
+  );
+
+  useEffect(
+    () => (handle.visible && handle.nodeKey ? markHandledBlock(editor, handle.nodeKey) : undefined),
+    [editor, handle.visible, handle.nodeKey],
   );
 
   useBlockMoveShortcuts(editor, getSelectedKeys);
