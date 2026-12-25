@@ -1,6 +1,15 @@
+// Latin first, Chinese second: English words and digits keep the Latin face and
+// Han characters fall through to the Chinese one. Hosts swap either half alone
+// through --rc-font-latin / --rc-font-cjk.
+const fontLatin = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica';
+const fontCjk =
+  '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC"';
+
 export const fonts = {
+  fontLatin,
+  fontCjk,
   fontFamilySans:
-    '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", Roboto, Helvetica, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"',
+    'var(--rc-font-latin), var(--rc-font-cjk), system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"',
   fontFamilySerif:
     '"Noto Serif CJK SC", "Source Han Serif SC", "Source Han Serif", "source-han-serif-sc", "Songti SC", STSong, "华文宋体", serif',
   fontFamilyKai:
@@ -104,6 +113,8 @@ export const darkBoxShadow = {
   menu: '0 0 0 1px var(--rc-ring), 0 8px 24px rgb(0 0 0 / 0.5), 0 16px 40px -8px rgb(0 0 0 / 0.6)',
 };
 const baseTypography = {
+  fontFamilyLatin: fonts.fontLatin,
+  fontFamilyCjk: fonts.fontCjk,
   fontFamilySans: fonts.fontFamilySans,
   fontFamilySerif: fonts.fontFamilySerif,
   fontFamilyKai: fonts.fontFamilyKai,

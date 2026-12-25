@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { cjkPunct } from '../src/cjk-punct-font';
 import { withHostFallback } from '../src/host';
 import { darkColors, fonts, lightArticleColors } from '../src/themes';
 import { vars } from '../src/vars.css';
@@ -131,5 +132,29 @@ describe('chrome baseline size', () => {
   it('pins chrome to fixed px so neither portals nor variants change its size', async () => {
     const { chromeTypography } = await import('../src/baseline');
     expect(chromeTypography).toMatchObject({ fontSize: '14px', lineHeight: '20px' });
+  });
+});
+
+describe('Latin and Chinese font stacks', () => {
+  it('names the Latin and Chinese stacks as their own variables', () => {
+    expect(vars.typography.fontFamilyLatin).toBe('var(--rc-font-latin)');
+    expect(vars.typography.fontFamilyCjk).toBe('var(--rc-font-cjk)');
+  });
+
+  it('puts the Latin stack before the Chinese one, so English and digits keep their Latin face', () => {
+    expect(fonts.fontFamilySans.startsWith('var(--rc-font-latin), var(--rc-font-cjk),')).toBe(true);
+    expect(fonts.fontLatin).not.toMatch(/PingFang|YaHei|Hiragino|Noto Sans SC/);
+    expect(fonts.fontCjk.startsWith('"PingFang SC"')).toBe(true);
+  });
+});
+
+describe('Chinese punctuation face', () => {
+  it('covers only the marks a Latin font draws narrow', () => {
+    expect(cjkPunct.family).toBe('RC CJK Punct');
+    expect(cjkPunct.unicodeRange).toBe('U+2018-2019, U+201C-201D, U+2014, U+2026, U+00B7');
+  });
+
+  it('ships its glyphs as an inline woff2', () => {
+    expect(atob(cjkPunct.base64).slice(0, 4)).toBe('wOF2');
   });
 });

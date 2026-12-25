@@ -1,3 +1,5 @@
+import './cjk-punct.css';
+
 import {
   assignVars,
   createGlobalTheme,
@@ -104,9 +106,13 @@ export const vars = createGlobalThemeContract({
     heading: 'rc-flow-heading',
   },
   typography: {
-    /** 默认值: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", Roboto, Helvetica, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"' */
+    /** 默认值: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica' — 西文字体，排在中文字体前 */
+    fontFamilyLatin: 'rc-font-latin',
+    /** 默认值: '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC"' — 中文字体 */
+    fontFamilyCjk: 'rc-font-cjk',
+    /** 默认值: 'var(--rc-font-latin), var(--rc-font-cjk), system-ui, sans-serif, emoji' — 正文字体（article 等于 fontFamilySans） */
     fontFamily: 'rc-font-family',
-    /** 默认值: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", Roboto, Helvetica, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"' */
+    /** 默认值: 'var(--rc-font-latin), var(--rc-font-cjk), system-ui, sans-serif, emoji' */
     fontFamilySans: 'rc-font-family-sans',
     /** 默认值: '"Noto Serif CJK SC", "Source Han Serif SC", "Source Han Serif", "source-han-serif-sc", "Songti SC", STSong, "华文宋体", serif' */
     fontFamilySerif: 'rc-font-family-serif',
@@ -172,6 +178,8 @@ const hostLayout = <L extends { typography: Record<string, string> }>(layout: L)
   typography: {
     ...layout.typography,
     ...withHostFallback(vars.typography, {
+      fontFamilyLatin: layout.typography.fontFamilyLatin,
+      fontFamilyCjk: layout.typography.fontFamilyCjk,
       fontFamily: layout.typography.fontFamily,
       fontFamilySans: layout.typography.fontFamilySans,
       fontFamilySerif: layout.typography.fontFamilySerif,

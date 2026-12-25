@@ -1,3 +1,4 @@
+export { cjkPunctFamily } from './cjk-punct.css';
 export type { ThemeTokens } from './create-theme-style';
 export { createThemeStyle } from './create-theme-style';
 export type { PortalTheme } from './portal-context';

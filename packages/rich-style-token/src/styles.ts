@@ -7,6 +7,7 @@ export {
   chromeWidth,
   focusRing,
 } from './chrome';
+export { cjkPunctFamily } from './cjk-punct.css';
 export { type ThemeTokens } from './create-theme-style';
 export { createThemeStyle } from './create-theme-style';
 export { inDarkScheme } from './scheme';
