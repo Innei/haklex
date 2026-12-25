@@ -2,9 +2,10 @@ import { chatTheme, vars } from '@haklex/rich-style-token/styles';
 import { globalStyle, style } from '@vanilla-extract/css';
 
 import { katexStyles } from './katex.css';
-import { richContent, sharedStyles } from './shared.css';
+import { richContent, sansChinesePunctuation, sharedStyles } from './shared.css';
 
 const chatBase = style({
+  selectors: sansChinesePunctuation,
   fontSize: vars.typography.fontSizeBase,
   lineHeight: vars.typography.lineHeight,
 });

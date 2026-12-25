@@ -95,14 +95,21 @@ export const richContent = style({
   // About 1/8em between Han and Latin letters or digits where the text has no
   // space; an existing space is left as written.
   textAutospace: 'normal',
-  selectors: {
-    // Chinese content takes curly quotes, dashes, ellipses and middle dots from
-    // the Chinese punctuation face: Latin fonts draw them narrow.
-    '&:lang(zh)': {
-      fontFamily: `${cjkPunctFamily}, ${vars.typography.fontFamily}`,
-    },
-  },
 });
+
+// Chinese typography is opt-in: it keys on the content root declaring a Chinese
+// `lang` (the editor's and renderer's `lang` prop), never on one inherited from
+// the page, so hosts whose page is in Chinese keep their look until they ask.
+const chineseRoot = `${richContent}[lang|="zh"]`;
+
+// For the sans variants: Chinese content takes its double quotes, dashes,
+// ellipses and full-width marks from the Chinese punctuation face (Latin fonts
+// draw the quotes narrow). The serif note keeps its own punctuation.
+export const sansChinesePunctuation = {
+  '&[lang|="zh"]': {
+    fontFamily: `${cjkPunctFamily}, ${vars.typography.fontFamily}`,
+  },
+};
 
 globalStyle(`${richContent} :is(code, pre, kbd, samp)`, {
   textAutospace: 'no-autospace',
@@ -232,7 +239,7 @@ export const headingH1 = style({
       content: '"H1"',
     },
     // Negative tracking tightens Latin display type; Han characters are already set solid.
-    '&:lang(zh)': { letterSpacing: 0 },
+    [`${chineseRoot} &`]: { letterSpacing: 0 },
   },
   '@media': hideBadgeWhenNarrow,
 });
@@ -251,7 +258,7 @@ export const headingH2 = style({
       ...headingLevelBadge,
       content: '"H2"',
     },
-    '&:lang(zh)': { letterSpacing: 0 },
+    [`${chineseRoot} &`]: { letterSpacing: 0 },
   },
   '@media': hideBadgeWhenNarrow,
 });

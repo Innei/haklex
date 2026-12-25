@@ -2,9 +2,10 @@ import { articleTheme, vars } from '@haklex/rich-style-token/styles';
 import { globalStyle, style } from '@vanilla-extract/css';
 
 import { detailsStyles } from './details.css';
-import { richContent, sharedStyles } from './shared.css';
+import { richContent, sansChinesePunctuation, sharedStyles } from './shared.css';
 
 const articleBase = style({
+  selectors: sansChinesePunctuation,
   maxWidth: vars.layout.maxWidth,
   fontSize: vars.typography.fontSizeBase,
   lineHeight: vars.typography.lineHeight,
