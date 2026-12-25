@@ -1,4 +1,4 @@
-import { contentTypography, vars } from '@haklex/rich-style-token/styles';
+import { cjkPunctFamily, contentTypography, vars } from '@haklex/rich-style-token/styles';
 import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 
 export const semanticClassNames = {
@@ -92,12 +92,27 @@ export const richContent = style({
   lineHeight: vars.typography.lineHeight,
   wordWrap: 'break-word',
   overflowWrap: 'break-word',
+  // About 1/8em between Han and Latin letters or digits where the text has no
+  // space; an existing space is left as written.
+  textAutospace: 'normal',
+  selectors: {
+    // Chinese content takes curly quotes, dashes, ellipses and middle dots from
+    // the Chinese punctuation face: Latin fonts draw them narrow.
+    '&:lang(zh)': {
+      fontFamily: `${cjkPunctFamily}, ${vars.typography.fontFamily}`,
+    },
+  },
+});
+
+globalStyle(`${richContent} :is(code, pre, kbd, samp)`, {
+  textAutospace: 'no-autospace',
 });
 
 export const paragraph = style({
   margin: 0,
   marginBottom: vars.flow.paragraph,
   lineHeight: vars.typography.lineHeight,
+  textWrap: 'pretty',
 });
 
 export const textBold = style({
@@ -204,6 +219,7 @@ const hideBadgeWhenNarrow = {
 
 export const headingH1 = style({
   'position': 'relative',
+  'textWrap': 'balance',
   'fontSize': '1.875em',
   'fontWeight': 700,
   'lineHeight': 1.2667,
@@ -215,12 +231,15 @@ export const headingH1 = style({
       ...headingLevelBadge,
       content: '"H1"',
     },
+    // Negative tracking tightens Latin display type; Han characters are already set solid.
+    '&:lang(zh)': { letterSpacing: 0 },
   },
   '@media': hideBadgeWhenNarrow,
 });
 
 export const headingH2 = style({
   'position': 'relative',
+  'textWrap': 'balance',
   'fontSize': '1.5em',
   'fontWeight': 650,
   'lineHeight': 1.3333,
@@ -232,12 +251,14 @@ export const headingH2 = style({
       ...headingLevelBadge,
       content: '"H2"',
     },
+    '&:lang(zh)': { letterSpacing: 0 },
   },
   '@media': hideBadgeWhenNarrow,
 });
 
 export const headingH3 = style({
   'position': 'relative',
+  'textWrap': 'balance',
   'fontSize': '1.25em',
   'fontWeight': 600,
   'lineHeight': 1.4,
@@ -254,6 +275,7 @@ export const headingH3 = style({
 
 export const headingH4 = style({
   'position': 'relative',
+  'textWrap': 'balance',
   'fontSize': '1.0625em',
   'fontWeight': 600,
   'lineHeight': 1.5294,
@@ -270,6 +292,7 @@ export const headingH4 = style({
 
 export const headingH5 = style({
   'position': 'relative',
+  'textWrap': 'balance',
   'fontSize': '1em',
   'fontWeight': 600,
   'lineHeight': vars.typography.lineHeightTight,
@@ -286,6 +309,7 @@ export const headingH5 = style({
 
 export const headingH6 = style({
   'position': 'relative',
+  'textWrap': 'balance',
   'fontSize': '0.875em',
   'fontWeight': 600,
   'lineHeight': vars.typography.lineHeightTight,
@@ -370,6 +394,7 @@ export const listUl = style({
 
 export const listItem = style({
   marginBottom: vars.flow.list,
+  textWrap: 'pretty',
   selectors: {
     '&::marker': {
       color: vars.color.textTertiary,
@@ -538,6 +563,7 @@ export const tableCell = style({
   minWidth: '4em',
   textAlign: 'start',
   verticalAlign: 'top',
+  textWrap: 'pretty',
 });
 
 export const tableCellHeader = style({

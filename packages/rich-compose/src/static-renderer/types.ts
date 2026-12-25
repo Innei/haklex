@@ -24,6 +24,8 @@ export interface RichRendererProps {
   builtinNodeOverrides?: Record<string, BuiltinNodeRenderer>;
   className?: string;
   extraNodes?: Array<Klass<LexicalNode>>;
+  /** BCP 47 language of the content (`zh-CN`, `en`), written on the root so `:lang(zh)` typography applies whatever the page's own language is. */
+  lang?: string;
   nested?: boolean;
   rendererConfig?: RendererConfig;
   style?: CSSProperties;

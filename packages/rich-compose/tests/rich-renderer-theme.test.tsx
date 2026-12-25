@@ -48,3 +48,17 @@ describe('RichRenderer theme attribute', () => {
     expect(html).toContain('data-theme="dark"');
   });
 });
+
+describe('RichRenderer content language', () => {
+  it('writes the content language on the host, so :lang(zh) rules reach it', () => {
+    const html = renderToStaticMarkup(<RichRenderer lang="zh-CN" value={value} />);
+
+    expect(html).toMatch(
+      /<div[^>]*class="rich-content[^"]*"[^>]*lang="zh-CN"|<div[^>]*lang="zh-CN"[^>]*class="rich-content/,
+    );
+  });
+
+  it('leaves the language to the page when none is given', () => {
+    expect(renderToStaticMarkup(<RichRenderer value={value} />)).not.toContain('lang=');
+  });
+});

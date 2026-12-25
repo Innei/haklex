@@ -194,6 +194,7 @@ export function RichRenderer({
   value,
   variant = 'article',
   theme,
+  lang,
   className,
   style,
   as: Component = 'div',
@@ -242,6 +243,7 @@ export function RichRenderer({
           'className': classes,
           'data-rich-nested': nested ? 'true' : undefined,
           'data-theme': theme,
+          'lang': lang,
         }
       : {};
 

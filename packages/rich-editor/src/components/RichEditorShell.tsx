@@ -43,6 +43,8 @@ export interface RichEditorShellProps {
   debounceMs?: number;
   header?: ReactNode;
   initialValue?: SerializedEditorState;
+  /** BCP 47 language of the content (`zh-CN`, `en`), written on the root so `:lang(zh)` typography applies whatever the page's own language is. */
+  lang?: string;
   nodes: Array<Klass<LexicalNode> | LexicalNodeReplacement>;
   onChange?: (value: SerializedEditorState) => void;
   onEditorReady?: (editor: LexicalEditor | null) => void;
@@ -58,6 +60,7 @@ export interface RichEditorShellProps {
 export function RichEditorShell({
   nodes,
   initialValue,
+  lang,
   onChange,
   variant = 'article',
   theme = 'light',
@@ -106,6 +109,7 @@ export function RichEditorShell({
                     suppressHydrationWarning
                     className={clsx('rich-editor', variantClass, className)}
                     data-theme={theme}
+                    lang={lang}
                     style={{ ...style, maxWidth: 'none' }}
                   >
                     <ActiveEditorScope>{header}</ActiveEditorScope>
