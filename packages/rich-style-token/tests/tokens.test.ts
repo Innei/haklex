@@ -149,9 +149,23 @@ describe('Latin and Chinese font stacks', () => {
 });
 
 describe('Chinese punctuation face', () => {
-  it('covers only the marks a Latin font draws narrow', () => {
+  it('covers the marks a Latin font draws narrow', () => {
     expect(cjkPunct.family).toBe('RC CJK Punct');
-    expect(cjkPunct.unicodeRange).toBe('U+2018-2019, U+201C-201D, U+2014, U+2026, U+00B7');
+    expect(cjkPunct.unicodeRange).toContain('U+2018-2019, U+201C-201D, U+2014, U+2026, U+00B7');
+  });
+
+  it('also covers the full-width marks, so neighbouring punctuation shares one font and text-spacing-trim can squeeze it', () => {
+    for (const range of [
+      'U+3001-3002',
+      'U+3008-3011',
+      'U+FF01',
+      'U+FF08-FF09',
+      'U+FF0C',
+      'U+FF1A-FF1B',
+      'U+FF1F',
+    ]) {
+      expect(cjkPunct.unicodeRange).toContain(range);
+    }
   });
 
   it('ships its glyphs as an inline woff2', () => {
