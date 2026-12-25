@@ -151,7 +151,11 @@ describe('Latin and Chinese font stacks', () => {
 describe('Chinese punctuation face', () => {
   it('covers the marks a Latin font draws narrow', () => {
     expect(cjkPunct.family).toBe('RC CJK Punct');
-    expect(cjkPunct.unicodeRange).toContain('U+2018-2019, U+201C-201D, U+2014, U+2026, U+00B7');
+    expect(cjkPunct.unicodeRange).toContain('U+201C-201D, U+2014, U+2026');
+  });
+
+  it('leaves the apostrophe and middle dot to the Latin font, since English text inside Chinese uses them', () => {
+    expect(cjkPunct.unicodeRange).not.toMatch(/U\+2018|U\+2019|U\+00B7/);
   });
 
   it('also covers the full-width marks, so neighbouring punctuation shares one font and text-spacing-trim can squeeze it', () => {
