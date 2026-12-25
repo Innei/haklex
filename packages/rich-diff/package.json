@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-diff",
-  "version": "0.75.2",
+  "version": "0.76.0",
   "description": "Rich diff editor",
   "repository": {
     "type": "git",
