@@ -79,6 +79,7 @@ export class EditorRecycler {
   private listeners = new Set<() => void>();
   private observer: ResizeObserver;
   private frame = 0;
+  private syncCorrections = 0;
   private dead = false;
   private width: number;
   private metrics = new Map<string, BlockMetrics>();
@@ -562,6 +563,9 @@ export class EditorRecycler {
     return this.heights.offset(index) + this.leadingMargin;
   }
   commitLayout() {
+    // Correct initial estimates and newly mounted slots before paint. If geometry
+    // keeps changing, yield instead of recursively publishing from layout effects.
+    if (this.syncCorrections >= 2) return this.queueMeasure();
     cancelAnimationFrame(this.frame);
     this.measure(false);
   }
@@ -645,6 +649,7 @@ export class EditorRecycler {
         changed = true;
       }
     }
+    this.syncCorrections = changed && !sync ? this.syncCorrections + 1 : 0;
     if (changed) {
       this.restore(anchor);
       this.refresh(false);

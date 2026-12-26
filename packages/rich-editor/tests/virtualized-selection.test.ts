@@ -85,6 +85,23 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+it('yields when layout keeps changing and applies the settled block size next frame', async () => {
+  const { recycler, mount } = setup();
+  const { root } = mount(0);
+  let height = 110;
+  root.getBoundingClientRect = () => new DOMRect(0, 0, 800, height);
+  recycler.subscribe(() => {
+    height = height === 110 ? 111 : 110;
+    recycler.commitLayout();
+  });
+  recycler.commitLayout();
+  expect(recycler.measuring).toBe(true);
+  root.getBoundingClientRect = () => new DOMRect(0, 0, 800, 120);
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  expect(recycler.blockOffset(1)).toBe(120);
+  expect(recycler.measuring).toBe(false);
+});
+
 describe('virtual editor selection retention', () => {
   it('keeps the block holding the selection mounted after focus moves outside the editor', () => {
     const { outside, mount, scrollTo } = setup();
