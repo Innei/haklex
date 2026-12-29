@@ -134,15 +134,17 @@ export function ImageAltControl() {
             }}
           />
         </div>
-        <AnimatedCheckbox
-          checked={decorative}
-          description={labels.decorativeHint}
-          label={labels.decorative}
-          onChange={(checked) => {
-            setDecorative(checked);
-            if (checked) setDraft('');
-          }}
-        />
+        <div className={controls.panelSection}>
+          <AnimatedCheckbox
+            checked={decorative}
+            description={labels.decorativeHint}
+            label={labels.decorative}
+            onChange={(checked) => {
+              setDecorative(checked);
+              if (checked) setDraft('');
+            }}
+          />
+        </div>
         <div className={controls.panelHint}>{labels.altHint}</div>
       </PopoverPanel>
     </Popover>
