@@ -2,6 +2,8 @@ import {
   $getNodeByKey,
   $isElementNode,
   $isTextNode,
+  type EditorState,
+  HISTORIC_TAG,
   type LexicalEditor,
   type NodeKey,
 } from 'lexical';
@@ -75,6 +77,13 @@ export function createLoroBinding(
         }
         return;
       }
+      if (tags.has(HISTORIC_TAG)) {
+        const dirt = changedBetween(prevEditorState, editorState);
+        if (dirt.elements.size > 0 || dirt.leaves.size > 0) {
+          pushIncremental(dirt.elements, dirt.leaves, prevEditorState);
+        }
+        return;
+      }
       if (dirtyElements.size === 0 && dirtyLeaves.size === 0) return;
       pushIncremental(dirtyElements, dirtyLeaves, prevEditorState);
     },
@@ -110,6 +119,23 @@ export function createLoroBinding(
       pullIncremental(agent, batches);
     },
   };
+}
+
+/**
+ * Undo and redo restore a whole earlier state with setEditorState, which marks only the root
+ * dirty. Nodes are immutable between states, so every node that is not the same object in both
+ * node maps (changed, added or removed) is what the restore touched.
+ */
+function changedBetween(prev: EditorState, next: EditorState) {
+  const elements = new Map<NodeKey, boolean>();
+  const leaves = new Set<NodeKey>();
+  const mark = (key: NodeKey, node: unknown) => {
+    if ($isElementNode(node as never)) elements.set(key, true);
+    else leaves.add(key);
+  };
+  for (const [key, node] of next._nodeMap) if (prev._nodeMap.get(key) !== node) mark(key, node);
+  for (const [key, node] of prev._nodeMap) if (!next._nodeMap.has(key)) mark(key, node);
+  return { elements, leaves };
 }
 
 function hasLiveAgentChange(doc: LoroDoc, status: ImportStatus, windowSeconds: number): boolean {
