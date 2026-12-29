@@ -1,8 +1,8 @@
 import { ActionButton } from '@haklex/rich-editor-ui';
 import { useAtomValue } from 'jotai';
-import { LoaderCircle, TriangleAlert } from 'lucide-react';
+import { ImageUp, LoaderCircle, TriangleAlert } from 'lucide-react';
 
-import { replaceStateAtom } from './atoms';
+import { dropTargetAtom, replaceStateAtom } from './atoms';
 import * as controls from './controls.css';
 import { useImageHost } from './ImageHostContext';
 import { stopMouseDown } from './stop-mouse-down';
@@ -11,9 +11,20 @@ import { useReplaceImage } from './useReplaceImage';
 /** Over the old image while its replacement is saved, or after saving failed. */
 export function ImageReplaceState() {
   const state = useAtomValue(replaceStateAtom);
+  const dropTarget = useAtomValue(dropTargetAtom);
   const { labels } = useImageHost();
   const { cancel, dismiss, retry } = useReplaceImage();
-  if (!state) return null;
+  if (!state) {
+    if (!dropTarget) return null;
+    return (
+      <div className={`${controls.overlay} ${controls.dropOverlay}`} data-replace-state="drop">
+        <span className={controls.chip}>
+          <ImageUp className={controls.chipIcon} />
+          {labels.dropToReplace}
+        </span>
+      </div>
+    );
+  }
 
   if (state.status === 'saving') {
     const percent = state.progress === undefined ? null : Math.round(state.progress * 100);

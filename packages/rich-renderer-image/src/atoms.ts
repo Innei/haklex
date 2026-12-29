@@ -41,6 +41,8 @@ export type ReplaceState =
   | { name: string; progress?: number; status: 'saving' }
   | { name: string; reason: string; status: 'failed' };
 export const replaceStateAtom = atom<ReplaceState | null>(null);
+/** A file is being dragged over this image. */
+export const dropTargetAtom = atom(false);
 export const resizingAtom = atom(false);
 /** Bumped by Reload; the image is requested again past the cache. */
 export const reloadKeyAtom = atom(0);

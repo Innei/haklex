@@ -34,6 +34,7 @@ import { ReplacePopover } from './ReplacePopover';
 import { ResizeHandles } from './ResizeHandles';
 import * as styles from './styles.css';
 import { useImageDragLayout } from './useImageDragLayout';
+import { useImageInputs } from './useImageInputs';
 
 const frameStateSemanticClass = {
   loading: styles.semanticClassNames.frameLoading,
@@ -81,6 +82,7 @@ function ImageEditContent() {
   const reloadKey = useAtomValue(reloadKeyAtom);
   const displaySize = resolveImageDisplaySize({ displayWidth, fixedWidth, fixedHeight });
   const dragLayoutProps = useImageDragLayout();
+  useImageInputs();
 
   const hover = useToolbarHover();
   const figureStyle = imageDisplayCssVars(displaySize) as CSSProperties | undefined;

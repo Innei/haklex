@@ -213,4 +213,9 @@ export const fileName = style({
   whiteSpace: 'nowrap',
 });
 
-export const dimmed = style({});
+export const dropOverlay = style({
+  border: `2px dashed ${vars.color.accent}`,
+  borderRadius: chromeRadius.md,
+  backgroundColor: `color-mix(in srgb, ${vars.color.accent} 14%, transparent)`,
+  pointerEvents: 'none',
+});
