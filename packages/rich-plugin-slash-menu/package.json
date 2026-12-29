@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-plugin-slash-menu",
-  "version": "0.76.2",
+  "version": "0.77.0",
   "description": "Slash command menu plugin",
   "repository": {
     "type": "git",

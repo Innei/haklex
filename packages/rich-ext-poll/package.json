@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-ext-poll",
-  "version": "0.76.2",
+  "version": "0.77.0",
   "description": "Reader-facing vote/poll widget extension",
   "repository": {
     "type": "git",
