@@ -3,8 +3,6 @@ import { decodeThumbHash } from '@haklex/rich-editor/renderers';
 import { atom } from 'jotai';
 import type { CSSProperties, RefObject } from 'react';
 
-import type { ImageInspectorFocus } from './EditMetaPopover';
-
 export type ImageLoadState = 'loading' | 'loaded' | 'error';
 
 function getCaptionText(altText: string, caption?: string): string | undefined {
@@ -33,19 +31,16 @@ export const activateAtom = atom<{ handler?: (target: HTMLElement) => void }>({}
 // --- UI state ---
 export const loadStateAtom = atom<ImageLoadState>('loading');
 export const hoveringAtom = atom(false);
-export const metaOpenAtom = atom(false);
+/** The toolbar popover or menu that is open, if any; one at a time. */
+export type ImagePanel = 'alt' | 'files' | 'link' | 'more' | 'position' | 'replace';
+export const openPanelAtom = atom<ImagePanel | null>(null);
 export const replaceOpenAtom = atom(false);
-const sizeOpenAtom = atom(false);
-const layoutOpenAtom = atom(false);
 export const resizingAtom = atom(false);
+/** Bumped by Reload; the image is requested again past the cache. */
+export const reloadKeyAtom = atom(0);
 export const toolbarVisibleAtom = atom(
   (get) =>
-    get(hoveringAtom) ||
-    get(metaOpenAtom) ||
-    get(replaceOpenAtom) ||
-    get(sizeOpenAtom) ||
-    get(layoutOpenAtom) ||
-    get(resizingAtom),
+    get(hoveringAtom) || get(openPanelAtom) !== null || get(replaceOpenAtom) || get(resizingAtom),
 );
 
 // --- Refs ---
@@ -86,5 +81,3 @@ export const frameStyleAtom = atom<CSSProperties>((get) => {
     ...(width && height ? { aspectRatio: `${width} / ${height}` } : {}),
   };
 });
-
-export const inspectorFocusAtom = atom<ImageInspectorFocus | null>(null);

@@ -1,1 +1,1 @@
-export { ImageRenderer } from './ImageRenderer'
+export { ImageRenderer } from './ImageRenderer';

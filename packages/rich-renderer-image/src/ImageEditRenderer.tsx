@@ -19,10 +19,12 @@ import {
   hoveringAtom,
   layoutAtom,
   loadStateAtom,
+  reloadKeyAtom,
   srcAtom,
   widthAtom,
   wrapperRefAtom,
 } from './atoms';
+import { withReload } from './image-file';
 import { ImageCaption } from './ImageCaption';
 import { ImageEditProvider } from './ImageEditContext';
 import { ImageEditToolbar } from './ImageEditToolbar';
@@ -75,6 +77,7 @@ function ImageEditContent() {
   const fixedWidth = useAtomValue(fixedWidthAtom);
   const fixedHeight = useAtomValue(fixedHeightAtom);
   const layout = useAtomValue(layoutAtom);
+  const reloadKey = useAtomValue(reloadKeyAtom);
   const displaySize = resolveImageDisplaySize({ displayWidth, fixedWidth, fixedHeight });
   const dragLayoutProps = useImageDragLayout();
 
@@ -105,7 +108,7 @@ function ImageEditContent() {
               className={`${styles.image} ${loadState === 'loaded' ? styles.imageVisible : ''} ${styles.semanticClassNames.image}`}
               height={height}
               loading="lazy"
-              src={src}
+              src={withReload(src, reloadKey)}
               width={width}
               style={
                 displaySize.mode === 'fixed-height'

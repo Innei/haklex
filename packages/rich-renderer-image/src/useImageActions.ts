@@ -5,7 +5,8 @@ import { useStore } from 'jotai';
 import { $getNearestNodeFromDOMNode } from 'lexical';
 import { useCallback } from 'react';
 
-import { altTextAtom, metaOpenAtom, replaceOpenAtom, srcAtom, wrapperRefAtom } from './atoms';
+import { openPanelAtom, replaceOpenAtom, srcAtom, wrapperRefAtom } from './atoms';
+import { fileNameOf } from './image-file';
 
 export function useImageActions() {
   const store = useStore();
@@ -39,7 +40,7 @@ export function useImageActions() {
       const node = $getNearestNodeFromDOMNode(wrapperRef.current!);
       if (node) node.remove();
     });
-    store.set(metaOpenAtom, false);
+    store.set(openPanelAtom, null);
     closeReplacePanel();
   }, [closeReplacePanel, editor, store]);
 
@@ -53,7 +54,7 @@ export function useImageActions() {
     if (!src) return;
     const link = document.createElement('a');
     link.href = src;
-    link.download = store.get(altTextAtom) || 'image';
+    link.download = fileNameOf(src);
     link.click();
   }, [store]);
 

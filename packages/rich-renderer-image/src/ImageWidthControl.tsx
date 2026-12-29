@@ -7,33 +7,25 @@ import {
   sanitizeImageDisplayWidth,
   sanitizeImageFixedPx,
 } from '@haklex/rich-editor/nodes';
-import type { LiveApply } from '@haklex/rich-editor-ui';
-import { ActionButton, SegmentedControl, TextInput } from '@haklex/rich-editor-ui';
+import { SegmentedControl, TextInput } from '@haklex/rich-editor-ui';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { useAtom, useAtomValue, useStore } from 'jotai';
+import { useAtomValue, useStore } from 'jotai';
 import { $getNearestNodeFromDOMNode, HISTORY_MERGE_TAG } from 'lexical';
-import { ChevronDown } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import { useCallback, useId, useMemo, useState } from 'react';
 
 import {
-  altTextAtom,
-  captionAtom,
   displayWidthAtom,
   fixedHeightAtom,
   fixedWidthAtom,
   heightAtom,
-  inspectorFocusAtom,
   layoutAtom,
-  metaOpenAtom,
-  srcAtom,
   widthAtom,
   wrapperRefAtom,
 } from './atoms';
-import type { ImageMetaValues } from './EditMetaPopover';
-import { ImageInspector } from './EditMetaPopover';
+import * as controls from './controls.css';
+import type { ImageLabels } from './image-labels';
 import { applyImageSizePreview, readImageDisplayContext } from './image-metrics';
-import { ImageActionsMenu } from './ImageActionsMenu';
-import { stopMouseDown } from './stop-mouse-down';
 import * as styles from './styles.css';
 
 const SIZE_PRESETS = [25, 50, 75, 100] as const;
@@ -43,12 +35,6 @@ const SNAP_THRESHOLD = 3;
 
 type WidthMode = 'auto' | 'percent' | 'px';
 
-const WIDTH_MODES: { label: string; value: WidthMode }[] = [
-  { value: 'auto', label: 'Auto' },
-  { value: 'percent', label: '%' },
-  { value: 'px', label: 'px' },
-];
-
 function snapToPreset(value: number): number {
   for (const preset of SIZE_PRESETS) {
     if (Math.abs(value - preset) <= SNAP_THRESHOLD) return preset;
@@ -56,7 +42,7 @@ function snapToPreset(value: number): number {
   return value;
 }
 
-function formatImageSize(size: ImageDisplaySize): string {
+export function formatImageSize(size: ImageDisplaySize, labels: ImageLabels): string {
   switch (size.mode) {
     case 'percent': {
       return `${size.value}%`;
@@ -66,12 +52,12 @@ function formatImageSize(size: ImageDisplaySize): string {
       return `${size.px}px`;
     }
     default: {
-      return 'Auto';
+      return labels.widthAuto;
     }
   }
 }
 
-function useImageDisplaySize(): ImageDisplaySize {
+export function useImageDisplaySize(): ImageDisplaySize {
   const displayWidth = useAtomValue(displayWidthAtom);
   const fixedWidth = useAtomValue(fixedWidthAtom);
   const fixedHeight = useAtomValue(fixedHeightAtom);
@@ -81,25 +67,20 @@ function useImageDisplaySize(): ImageDisplaySize {
   );
 }
 
-function useImageInspectorApply(): LiveApply<ImageMetaValues> {
+/** Writes a display size to the image; `merge` folds keystrokes of one typed value into one undo step. */
+export function useApplyImageSize() {
   const [editor] = useLexicalComposerContext();
   const store = useStore();
   return useCallback(
-    (patch, merge) => {
+    (size: ImageDisplaySize, merge = false) => {
       const wrapper = store.get(wrapperRefAtom).current;
       if (!wrapper) return;
       editor.update(
         () => {
           const node = $getNearestNodeFromDOMNode(wrapper);
-          if (!$isImageNode(node)) return;
-          if (patch.src !== undefined) node.setSrc(patch.src);
-          if (patch.altText !== undefined) node.setAltText(patch.altText);
-          if (patch.caption !== undefined) node.setCaption(patch.caption || undefined);
-          if (patch.size) node.applyDisplaySize(patch.size);
+          if ($isImageNode(node)) node.applyDisplaySize(size);
         },
-        {
-          tag: merge ? [HISTORY_MERGE_TAG, 'skip-scroll-into-view'] : 'skip-scroll-into-view',
-        },
+        { tag: merge ? [HISTORY_MERGE_TAG, 'skip-scroll-into-view'] : 'skip-scroll-into-view' },
       );
     },
     [editor, store],
@@ -107,11 +88,12 @@ function useImageInspectorApply(): LiveApply<ImageMetaValues> {
 }
 
 interface ImageWidthControlProps {
-  onChange: (size: ImageDisplaySize) => void;
+  labels: ImageLabels;
+  onChange: (size: ImageDisplaySize, merge?: boolean) => void;
   size: ImageDisplaySize;
 }
 
-function ImageWidthControl({ size, onChange }: ImageWidthControlProps) {
+export function ImageWidthControl({ labels, size, onChange }: ImageWidthControlProps) {
   const id = useId();
   const store = useStore();
   const intrinsicWidth = useAtomValue(widthAtom);
@@ -175,24 +157,31 @@ function ImageWidthControl({ size, onChange }: ImageWidthControlProps) {
   };
 
   const fixedPx = size.mode === 'fixed-width' || size.mode === 'fixed-height' ? size.px : undefined;
-  const pxLabel = size.mode === 'fixed-height' ? 'Height in pixels' : 'Width in pixels';
 
   return (
-    <div className={styles.inspectorField}>
-      <span className={styles.inspectorLabel} id={`${id}-label`}>
-        Width
+    <div className={controls.panelSection}>
+      <span className={controls.panelLabel} id={`${id}-label`}>
+        {labels.width}
       </span>
       <div aria-labelledby={`${id}-label`} className={styles.widthRow} role="group">
-        <SegmentedControl items={WIDTH_MODES} value={mode} onChange={switchMode} />
+        <SegmentedControl
+          value={mode}
+          items={[
+            { value: 'auto', label: labels.widthAuto },
+            { value: 'percent', label: '%' },
+            { value: 'px', label: 'px' },
+          ]}
+          onChange={switchMode}
+        />
         {mode === 'percent' && (
           <>
             <input
-              aria-label="Width, percent of content width"
+              aria-label={labels.widthPercent}
               className={styles.sizeSlider}
               max={SIZE_MAX}
               min={SIZE_MIN}
               step={1}
-              style={{ '--fill': fill } as React.CSSProperties}
+              style={{ '--fill': fill } as CSSProperties}
               type="range"
               value={percent}
               onBlur={commitSlider}
@@ -210,7 +199,7 @@ function ImageWidthControl({ size, onChange }: ImageWidthControlProps) {
         {mode === 'px' && (
           <span className={styles.pxField}>
             <TextInput
-              aria-label={pxLabel}
+              aria-label={size.mode === 'fixed-height' ? labels.heightPx : labels.widthPx}
               autoComplete="off"
               inputMode="numeric"
               invalid={pxDraft !== null && sanitizeImageFixedPx(Number(pxDraft)) === undefined}
@@ -220,59 +209,15 @@ function ImageWidthControl({ size, onChange }: ImageWidthControlProps) {
                 setPxDraft(event.target.value);
                 const px = sanitizeImageFixedPx(Number(event.target.value));
                 if (px && (size.mode === 'fixed-width' || size.mode === 'fixed-height')) {
-                  onChange({ mode: size.mode, px });
+                  onChange({ mode: size.mode, px }, true);
                 }
               }}
             />
             <span className={styles.pxSuffix}>px</span>
           </span>
         )}
-        {mode === 'auto' && <span className={styles.widthHint}>Natural size</span>}
+        {mode === 'auto' && <span className={styles.widthHint}>{labels.widthNatural}</span>}
       </div>
     </div>
-  );
-}
-
-export function ImageSizeControl() {
-  const [open, setOpen] = useAtom(metaOpenAtom);
-  const [focus, setFocus] = useAtom(inspectorFocusAtom);
-  const src = useAtomValue(srcAtom);
-  const altText = useAtomValue(altTextAtom);
-  const caption = useAtomValue(captionAtom);
-  const size = useImageDisplaySize();
-  const onApply = useImageInspectorApply();
-
-  const values = useMemo<ImageMetaValues>(
-    () => ({ src, altText, caption: caption ?? '', size }),
-    [src, altText, caption, size],
-  );
-
-  return (
-    <ImageInspector
-      focus={focus}
-      menu={<ImageActionsMenu />}
-      open={open}
-      renderWidth={(apply) => <ImageWidthControl size={size} onChange={apply} />}
-      values={values}
-      trigger={
-        <ActionButton
-          aria-label={`Image size, ${formatImageSize(size)}`}
-          className={styles.sizeButton}
-          size="md"
-          onClick={() => setFocus(null)}
-          onMouseDown={stopMouseDown}
-        >
-          <span>{formatImageSize(size)}</span>
-          <ChevronDown className={styles.sizeChevron} />
-        </ActionButton>
-      }
-      onApply={onApply}
-      onOpenChange={(nextOpen) => {
-        setOpen(nextOpen);
-        if (!nextOpen) {
-          setFocus(null);
-        }
-      }}
-    />
   );
 }

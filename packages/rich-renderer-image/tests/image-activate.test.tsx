@@ -13,6 +13,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { DEFAULT_IMAGE_LABELS } from '../src/image-labels';
 import { ImageEditRenderer } from '../src/ImageEditRenderer';
 
 declare global {
@@ -99,7 +100,9 @@ async function mount({
 }
 
 function viewButton() {
-  return document.querySelector<HTMLButtonElement>('[role="toolbar"] [aria-label="View image"]');
+  return document.querySelector<HTMLButtonElement>(
+    `[role="toolbar"] [aria-label="${DEFAULT_IMAGE_LABELS.viewFull}"]`,
+  );
 }
 
 describe('Image activate', () => {
