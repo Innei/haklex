@@ -1,5 +1,10 @@
 import { $isImageNode } from '@haklex/rich-editor/nodes';
-import { defaultImageUpload, uploadImageFile, useImageUpload } from '@haklex/rich-editor/plugins';
+import {
+  defaultImageUpload,
+  ImageUploadRefused,
+  uploadImageFile,
+  useImageUpload,
+} from '@haklex/rich-editor/plugins';
 import { computeImageMeta } from '@haklex/rich-editor/renderers';
 import { toast } from '@haklex/rich-editor-ui';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
@@ -113,7 +118,13 @@ export function useReplaceImage() {
           announce(source);
         } catch (error) {
           if (controller.signal.aborted) return;
-          store.set(replaceStateAtom, { status: 'failed', name, reason: reasonOf(error) });
+          // A refusal (too large, a type the host does not keep) will not pass on a second try.
+          store.set(replaceStateAtom, {
+            status: 'failed',
+            name,
+            reason: reasonOf(error),
+            retryable: !(error instanceof ImageUploadRefused),
+          });
         }
       };
       return run();

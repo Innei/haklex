@@ -1,7 +1,11 @@
 // @vitest-environment happy-dom
 import { $createImageNode, $isImageNode, ImageNode } from '@haklex/rich-editor/nodes';
 import type { ImageUploadFn } from '@haklex/rich-editor/plugins';
-import { ImageUploadPlugin, ImageUploadProvider } from '@haklex/rich-editor/plugins';
+import {
+  ImageUploadPlugin,
+  ImageUploadProvider,
+  ImageUploadRefused,
+} from '@haklex/rich-editor/plugins';
 import { DialogStackProvider, toast } from '@haklex/rich-editor-ui';
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
@@ -30,6 +34,7 @@ import { DEFAULT_IMAGE_LABELS } from '../src/image-labels';
 import { ImageCaption } from '../src/ImageCaption';
 import { ImageEditProvider } from '../src/ImageEditContext';
 import { type ImageHost, ImageHostProvider } from '../src/ImageHostContext';
+import { ImageReplaceState } from '../src/ImageReplaceState';
 import { useImageInputs } from '../src/useImageInputs';
 import { useReplaceImage } from '../src/useReplaceImage';
 import { useWatchedImage } from '../src/useWatchedImage';
@@ -331,6 +336,30 @@ describe('a replacement that lands after its image is gone', () => {
     expect(toasts()).not.toContainEqual(
       expect.objectContaining({ title: DEFAULT_IMAGE_LABELS.replaced }),
     );
+  });
+});
+
+describe('a refusal while replacing', () => {
+  it('names the reason and offers no Try again', async () => {
+    const upload = vi.fn<ImageUploadFn>().mockRejectedValue(new ImageUploadRefused('not kept'));
+    await mount({ upload, extra: <ImageReplaceState /> });
+    await act(async () => {
+      await replace!.replaceWithFile(png(), 'menu');
+    });
+    expect(host!.querySelector('[data-replace-state]')?.getAttribute('data-replace-state')).toBe(
+      'failed',
+    );
+    expect(host!.querySelector('[data-action="retry"]')).toBeNull();
+    expect(host!.querySelector('[data-action="keep"]')).not.toBeNull();
+  });
+
+  it('keeps Try again for a failure that may pass next time', async () => {
+    const upload = vi.fn<ImageUploadFn>().mockRejectedValue(new Error('offline'));
+    await mount({ upload, extra: <ImageReplaceState /> });
+    await act(async () => {
+      await replace!.replaceWithFile(png(), 'menu');
+    });
+    expect(host!.querySelector('[data-action="retry"]')).not.toBeNull();
   });
 });
 

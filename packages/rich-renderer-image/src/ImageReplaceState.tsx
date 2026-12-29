@@ -54,10 +54,17 @@ export function ImageReplaceState() {
         {labels.saveFailed(state.name, state.reason)}
       </span>
       <span className={controls.overlayActions}>
-        <ActionButton data-action="retry" size="md" variant="solid" onClick={retry}>
-          {labels.tryAgain}
-        </ActionButton>
-        <ActionButton data-action="keep" size="md" variant="outline" onClick={dismiss}>
+        {state.retryable && (
+          <ActionButton data-action="retry" size="md" variant="solid" onClick={retry}>
+            {labels.tryAgain}
+          </ActionButton>
+        )}
+        <ActionButton
+          data-action="keep"
+          size="md"
+          variant={state.retryable ? 'outline' : 'solid'}
+          onClick={dismiss}
+        >
           {labels.keepCurrent}
         </ActionButton>
       </span>

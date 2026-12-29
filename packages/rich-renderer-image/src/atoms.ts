@@ -40,7 +40,7 @@ export const replaceOpenAtom = atom(false);
 /** A replacement on its way: the old image stays until the new file is saved. */
 export type ReplaceState =
   | { name: string; progress?: number; status: 'saving' }
-  | { name: string; reason: string; status: 'failed' };
+  | { name: string; reason: string; retryable: boolean; status: 'failed' };
 export const replaceStateAtom = atom<ReplaceState | null>(null);
 /** A file is being dragged over this image. */
 export const dropTargetAtom = atom(false);
