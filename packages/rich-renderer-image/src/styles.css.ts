@@ -218,16 +218,16 @@ export const captionEditable = style({
 
 export const captionPlaceholder = style({
   opacity: 0.6,
-  selectors: {
-    '& > button': {
-      all: 'unset',
-      cursor: 'text',
-    },
-    '& > button:focus-visible': {
-      outline: `2px solid ${vars.color.accent}`,
-      outlineOffset: '2px',
-    },
-  },
+});
+
+globalStyle(`${captionPlaceholder} > button`, {
+  all: 'unset',
+  cursor: 'text',
+});
+
+globalStyle(`${captionPlaceholder} > button:focus-visible`, {
+  outline: `2px solid ${vars.color.accent}`,
+  outlineOffset: '2px',
 });
 
 export const captionField = style({
