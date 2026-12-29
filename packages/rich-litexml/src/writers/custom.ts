@@ -29,6 +29,7 @@ export function registerCustomWriters(registry: LitexmlRegistry): void {
         'caption': n.caption,
         'thumbhash': n.thumbhash,
         'accent': n.accent,
+        'decorative': n.decorative ? 'true' : undefined,
         'display-width': n.displayWidth != null ? String(n.displayWidth) : undefined,
         'fixed-width': n.fixedWidth != null ? String(n.fixedWidth) : undefined,
         'fixed-height': n.fixedHeight != null ? String(n.fixedHeight) : undefined,

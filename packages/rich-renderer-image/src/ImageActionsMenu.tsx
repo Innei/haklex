@@ -5,11 +5,8 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  toast,
 } from '@haklex/rich-editor-ui';
-import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { useAtom, useAtomValue } from 'jotai';
-import { UNDO_COMMAND } from 'lexical';
 import {
   Copy,
   CopyPlus,
@@ -23,40 +20,20 @@ import {
 
 import { openPanelAtom, srcAtom, wrapperRefAtom } from './atoms';
 import * as controls from './controls.css';
-import { copyImage, fileNameOf } from './image-file';
+import { fileNameOf } from './image-file';
 import { useImageHost } from './ImageHostContext';
 import { stopMouseDown } from './stop-mouse-down';
 import { useImageActions } from './useImageActions';
+import { useImageCommands } from './useImageCommands';
 
 export function ImageActionsMenu() {
-  const [editor] = useLexicalComposerContext();
-  const { labels, onComment, onAction } = useImageHost();
+  const { labels, onComment, onAction, watchFile } = useImageHost();
   const [panel, setPanel] = useAtom(openPanelAtom);
   const src = useAtomValue(srcAtom);
   const wrapperRef = useAtomValue(wrapperRefAtom);
-  const { handleDuplicate, handleOpen, handleDownload, handleDelete, handleReload } =
-    useImageActions();
+  const { handleDuplicate, handleOpen, handleDownload, handleReload } = useImageActions();
+  const { copy, deleteImage } = useImageCommands();
   const name = fileNameOf(src);
-
-  const deleteImage = () => {
-    handleDelete();
-    onAction?.('delete', 'menu');
-    toast({
-      title: labels.deleted,
-      action: {
-        label: labels.undo,
-        onClick: () => editor.dispatchCommand(UNDO_COMMAND, undefined),
-      },
-    });
-  };
-
-  const copy = () => {
-    onAction?.('copy', 'menu');
-    copyImage(src).then(
-      () => toast({ title: labels.copied, tone: 'success' }),
-      () => toast({ title: labels.copyFailed, tone: 'error' }),
-    );
-  };
 
   return (
     <DropdownMenu open={panel === 'more'} onOpenChange={(open) => setPanel(open ? 'more' : null)}>
@@ -81,7 +58,7 @@ export function ImageActionsMenu() {
             {labels.comment}
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem onClick={copy}>
+        <DropdownMenuItem onClick={() => copy('menu')}>
           <Copy />
           {labels.copy}
         </DropdownMenuItem>
@@ -108,17 +85,24 @@ export function ImageActionsMenu() {
           <ExternalLink />
           {labels.openOriginal}
         </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => {
-            handleReload();
-            onAction?.('reload', 'menu');
-          }}
-        >
-          <RotateCw />
-          {labels.reload}
-        </DropdownMenuItem>
+        {/* A host that watches the files refreshes the image itself when its file changes. */}
+        {!watchFile && (
+          <DropdownMenuItem
+            onClick={() => {
+              handleReload();
+              onAction?.('reload', 'menu');
+            }}
+          >
+            <RotateCw />
+            {labels.reload}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem shortcut="Backspace" variant="destructive" onClick={deleteImage}>
+        <DropdownMenuItem
+          shortcut="Backspace"
+          variant="destructive"
+          onClick={() => deleteImage('menu')}
+        >
           <Trash2 />
           {labels.delete}
         </DropdownMenuItem>

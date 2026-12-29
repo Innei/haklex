@@ -2,6 +2,7 @@ import { $isImageNode } from '@haklex/rich-editor/nodes';
 import type { LiveApply } from '@haklex/rich-editor-ui';
 import {
   ActionButton,
+  AnimatedCheckbox,
   Popover,
   PopoverPanel,
   PopoverTrigger,
@@ -13,7 +14,7 @@ import { useAtom, useAtomValue, useStore } from 'jotai';
 import { $getNearestNodeFromDOMNode, HISTORY_MERGE_TAG } from 'lexical';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 
-import { altTextAtom, openPanelAtom, wrapperRefAtom } from './atoms';
+import { altTextAtom, decorativeAtom, openPanelAtom, wrapperRefAtom } from './atoms';
 import * as controls from './controls.css';
 import { useImageHost } from './ImageHostContext';
 import { stopMouseDown } from './stop-mouse-down';
@@ -21,6 +22,28 @@ import * as styles from './styles.css';
 
 interface AltValues {
   altText: string;
+}
+
+function useSetDecorative() {
+  const [editor] = useLexicalComposerContext();
+  const store = useStore();
+  return useCallback(
+    (decorative: boolean) => {
+      const wrapper = store.get(wrapperRefAtom).current;
+      if (!wrapper) return;
+      editor.update(
+        () => {
+          const node = $getNearestNodeFromDOMNode(wrapper);
+          if (!$isImageNode(node)) return;
+          node.setDecorative(decorative);
+          // A decorative image has no alt text, so screen readers skip it.
+          if (decorative) node.setAltText('');
+        },
+        { tag: 'skip-scroll-into-view' },
+      );
+    },
+    [editor, store],
+  );
 }
 
 function useApplyAlt(): LiveApply<AltValues> {
@@ -48,36 +71,49 @@ export function ImageAltControl() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [panel, setPanel] = useAtom(openPanelAtom);
   const altText = useAtomValue(altTextAtom);
+  const decorative = useAtomValue(decorativeAtom);
+  const setDecorative = useSetDecorative();
   const open = panel === 'alt';
   const values = useMemo(() => ({ altText }), [altText]);
   const { apply, revert } = useLiveEdit(values, open, useApplyAlt());
   const [draft, setDraft] = useState(altText);
+  // What the image said when the popover opened, to tell an edit from a look.
+  const [openedWith, setOpenedWith] = useState({ altText, decorative });
 
   const [prevOpen, setPrevOpen] = useState(open);
   if (prevOpen !== open) {
     setPrevOpen(open);
-    if (open) setDraft(altText);
+    if (open) {
+      setDraft(altText);
+      setOpenedWith({ altText, decorative });
+    }
   }
+  const missing = !altText && !decorative;
 
   return (
     <Popover
       open={open}
       onOpenChange={(next, details) => {
         if (!next && details?.reason === 'escape-key') revert();
-        if (!next && draft !== altText) onAction?.('alt', 'toolbar');
+        if (
+          !next &&
+          (altText !== openedWith.altText || decorative !== openedWith.decorative) &&
+          details?.reason !== 'escape-key'
+        )
+          onAction?.('alt', 'toolbar');
         setPanel(next ? 'alt' : null);
       }}
     >
       <PopoverTrigger
         render={
           <ActionButton
-            aria-label={altText ? labels.alt : `${labels.alt}, ${labels.altMissing}`}
+            aria-label={missing ? `${labels.alt}, ${labels.altMissing}` : labels.alt}
             className={`${styles.textButton} ${controls.triggerButton}`}
             size="md"
             onMouseDown={stopMouseDown}
           >
             <span>{labels.alt}</span>
-            {!altText && <span className={controls.altMissingDot} data-alt-missing="" />}
+            {missing && <span className={controls.altMissingDot} data-alt-missing="" />}
           </ActionButton>
         }
       />
@@ -87,6 +123,7 @@ export function ImageAltControl() {
             {labels.alt}
           </label>
           <TextInput
+            disabled={decorative}
             id={`${id}-alt`}
             placeholder={labels.altPlaceholder}
             ref={inputRef}
@@ -97,6 +134,15 @@ export function ImageAltControl() {
             }}
           />
         </div>
+        <AnimatedCheckbox
+          checked={decorative}
+          description={labels.decorativeHint}
+          label={labels.decorative}
+          onChange={(checked) => {
+            setDecorative(checked);
+            if (checked) setDraft('');
+          }}
+        />
         <div className={controls.panelHint}>{labels.altHint}</div>
       </PopoverPanel>
     </Popover>

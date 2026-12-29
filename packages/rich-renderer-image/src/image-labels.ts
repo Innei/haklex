@@ -1,16 +1,21 @@
 /** Every word the image chrome shows. Hosts pass their own (a translation) through ImageHostProvider. */
 export interface ImageLabels {
+  addCaption: string;
+  addImage: string;
   alt: string;
   altHint: string;
   altMissing: string;
   altPlaceholder: string;
   cancel: string;
+  caption: string;
   center: string;
   clipboardEmpty: string;
   comment: string;
   copied: string;
   copy: string;
   copyFailed: string;
+  decorative: string;
+  decorativeHint: string;
   delete: string;
   deleted: string;
   download: string;
@@ -26,8 +31,10 @@ export interface ImageLabels {
   linkInvalid: string;
   linkLoadFailed: string;
   linkPlaceholder: string;
+  loadFailed: string;
   missing: (name: string) => string;
   more: string;
+  notReplaced: string;
   openOriginal: string;
   paste: string;
   position: string;
@@ -53,17 +60,22 @@ export interface ImageLabels {
 }
 
 export const DEFAULT_IMAGE_LABELS: ImageLabels = {
+  addCaption: 'Add a caption',
+  addImage: 'Add an image',
   alt: 'Alt',
   altMissing: 'No alt text',
   altPlaceholder: 'Describe the image',
   altHint: 'Saved as you type · Esc reverts',
   cancel: 'Cancel',
+  caption: 'Caption',
   center: 'Center',
   clipboardEmpty: 'There is no image on the clipboard',
   comment: 'Comment on image',
   copied: 'Image copied',
   copy: 'Copy image',
   copyFailed: 'The image could not be copied',
+  decorative: 'Decorative',
+  decorativeHint: 'Screen readers skip it; no alt text needed',
   delete: 'Delete',
   deleted: 'Image deleted',
   download: 'Download',
@@ -79,8 +91,10 @@ export const DEFAULT_IMAGE_LABELS: ImageLabels = {
   linkInvalid: 'Enter an image link',
   linkLoadFailed: 'That link did not load as an image',
   linkPlaceholder: 'https://…',
+  loadFailed: 'Image failed to load',
   missing: (name) => `${name} could not be loaded`,
   more: 'More actions',
+  notReplaced: 'The image was removed before the new file was saved',
   openOriginal: 'Open original',
   paste: 'Paste from clipboard',
   position: 'Position',

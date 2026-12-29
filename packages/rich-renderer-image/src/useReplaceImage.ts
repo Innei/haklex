@@ -46,7 +46,8 @@ export function useReplaceImage() {
           node.setSrc(patch.src);
           node.setDimensions(patch.width, patch.height);
           node.setThumbhash(patch.thumbhash);
-          if (patch.altText !== undefined) node.setAltText(patch.altText);
+          // A decorative image keeps no alt text on purpose.
+          if (patch.altText !== undefined && !node.isDecorative()) node.setAltText(patch.altText);
           applied = true;
         },
         { discrete: true, tag: 'skip-scroll-into-view' },
@@ -96,7 +97,7 @@ export function useReplaceImage() {
             computeImageMeta(file).catch(() => null),
           ]);
           if (controller.signal.aborted) return;
-          apply({
+          const applied = apply({
             src: result.src,
             width: result.width ?? meta?.width,
             height: result.height ?? meta?.height,
@@ -104,6 +105,11 @@ export function useReplaceImage() {
             altText: result.altText ? altFromFileName(result.altText) : altFromFileName(name),
           });
           store.set(replaceStateAtom, null);
+          // The image left the document while the file was saving; nothing changed, so no Undo.
+          if (!applied) {
+            toast({ title: labels.notReplaced, tone: 'error' });
+            return;
+          }
           announce(source);
         } catch (error) {
           if (controller.signal.aborted) return;
@@ -112,7 +118,7 @@ export function useReplaceImage() {
       };
       return run();
     },
-    [announce, apply, fileSourcesDisabled, store, upload],
+    [announce, apply, fileSourcesDisabled, labels, store, upload],
   );
 
   /** Points the image at an address; false when it does not load as an image. */

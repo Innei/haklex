@@ -1,14 +1,24 @@
 import { toast, updateToast } from '@haklex/rich-editor-ui';
 
+import { ImageUploadRefused } from './image-upload-fn';
+
 const ERROR_TOAST_DURATION = 6000;
 
 function plural(count: number, one: string, many: string): string {
   return count > 1 ? many.replace('#', String(count)) : one;
 }
 
+export interface FailedUpload {
+  error: unknown;
+  file: File;
+}
+
+const reasonOf = (error: unknown) =>
+  error instanceof Error && error.message ? error.message : undefined;
+
 export async function reportImageUploads(
   files: File[],
-  run: (batch: File[]) => Promise<File[]>,
+  run: (batch: File[]) => Promise<FailedUpload[]>,
 ): Promise<void> {
   const attempt = async (batch: File[]) => {
     const id = toast({
@@ -23,10 +33,21 @@ export async function reportImageUploads(
       });
       return;
     }
+    // The host's own words say why (too large, not kept, the computer is offline).
+    const reasons = [...new Set(failed.map(({ error }) => reasonOf(error)).filter(Boolean))];
+    const base = plural(failed.length, 'Image upload failed', '# images failed to upload');
+    const retryable = failed.filter(({ error }) => !(error instanceof ImageUploadRefused));
     updateToast(id, {
-      action: { label: 'Retry', onClick: () => void attempt(failed) },
+      ...(retryable.length > 0
+        ? {
+            action: {
+              label: 'Retry',
+              onClick: () => void attempt(retryable.map(({ file }) => file)),
+            },
+          }
+        : {}),
       duration: ERROR_TOAST_DURATION,
-      title: plural(failed.length, 'Image upload failed', '# images failed to upload'),
+      title: reasons.length === 1 ? `${base}: ${reasons[0]}` : base,
       tone: 'error',
     });
   };

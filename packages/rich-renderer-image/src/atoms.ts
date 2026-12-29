@@ -22,6 +22,7 @@ export const heightAtom = atom<number | undefined>();
 export const captionAtom = atom<string | undefined>();
 export const thumbhashAtom = atom<string | undefined>();
 export const accentAtom = atom<string | undefined>();
+export const decorativeAtom = atom(false);
 export const displayWidthAtom = atom<number | undefined>();
 export const fixedWidthAtom = atom<number | undefined>();
 export const fixedHeightAtom = atom<number | undefined>();

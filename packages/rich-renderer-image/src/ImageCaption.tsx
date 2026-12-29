@@ -2,9 +2,11 @@ import { useAtomValue } from 'jotai';
 import type { MouseEvent } from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
 
-import { captionTextAtom } from './atoms';
+import { captionTextAtom, toolbarVisibleAtom } from './atoms';
+import { useImageHost } from './ImageHostContext';
 import * as styles from './styles.css';
 import { useImageActions } from './useImageActions';
+import { useImageSelected } from './useImageSelection';
 
 const captionClassName = `${styles.caption} ${styles.captionEditable} ${styles.semanticClassNames.caption}`;
 
@@ -12,9 +14,30 @@ export function ImageCaption() {
   const captionText = useAtomValue(captionTextAtom);
   const { handleSetCaption } = useImageActions();
   const [caret, setCaret] = useState<number | null>(null);
+  const { labels } = useImageHost();
+  const hovering = useAtomValue(toolbarVisibleAtom);
+  const selected = useImageSelected();
 
   if (caret === null) {
-    if (!captionText) return null;
+    if (!captionText) {
+      // An empty caption is offered only while the image has attention, so a page of images stays quiet.
+      if (!hovering && !selected) return null;
+      return (
+        <figcaption className={`${captionClassName} ${styles.captionPlaceholder}`}>
+          <button
+            data-add-caption=""
+            type="button"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={(event) => {
+              event.stopPropagation();
+              setCaret(0);
+            }}
+          >
+            {labels.addCaption}
+          </button>
+        </figcaption>
+      );
+    }
     return (
       <figcaption
         className={captionClassName}
@@ -34,6 +57,7 @@ export function ImageCaption() {
       <CaptionField
         caret={caret}
         initial={initial}
+        label={labels.caption}
         onDone={(next) => {
           setCaret(null);
           if (next !== null && next !== initial) handleSetCaption(next);
@@ -46,10 +70,11 @@ export function ImageCaption() {
 interface CaptionFieldProps {
   caret: number;
   initial: string;
+  label: string;
   onDone: (next: string | null) => void;
 }
 
-function CaptionField({ caret, initial, onDone }: CaptionFieldProps) {
+function CaptionField({ caret, initial, label, onDone }: CaptionFieldProps) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const [value, setValue] = useState(initial);
   const valueRef = useRef(initial);
@@ -110,7 +135,7 @@ function CaptionField({ caret, initial, onDone }: CaptionFieldProps) {
 
   return (
     <textarea
-      aria-label="Caption"
+      aria-label={label}
       className={`${styles.captionField} ${styles.semanticClassNames.captionField}`}
       ref={ref}
       rows={1}

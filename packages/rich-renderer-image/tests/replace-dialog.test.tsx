@@ -187,7 +187,13 @@ describe('Replace image dialog', () => {
     await act(async () => dismissAllDialogs());
     await settle();
 
-    await act(async () => button(/Click to add image/).click());
+    // The empty image offers Replace's sources; Upload opens the dialog.
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('button.rr-image-edit-placeholder')!.click(),
+    );
+    await settle();
+    await act(async () => document.querySelector<HTMLElement>('[data-source="upload"]')!.click());
+    await settle();
 
     expect(document.querySelector('[role="dialog"][data-open]')?.textContent).toContain(
       'Replace image',

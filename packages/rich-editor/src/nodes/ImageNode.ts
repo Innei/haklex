@@ -37,6 +37,8 @@ export type SerializedImageNode = Spread<
     caption?: string;
     thumbhash?: string;
     accent?: string;
+    /** Marked as decoration: no alt text on purpose, so screen readers skip it. */
+    decorative?: boolean;
     displayWidth?: number;
     fixedHeight?: number;
     fixedWidth?: number;
@@ -112,6 +114,7 @@ export interface ImageNodePayload {
   accent?: string;
   altText: string;
   caption?: string;
+  decorative?: boolean;
   displayWidth?: number;
   fixedHeight?: number;
   fixedWidth?: number;
@@ -129,6 +132,7 @@ export class ImageNode extends DecoratorNode<ReactElement> {
   __height?: number;
   __caption?: string;
   __thumbhash?: string;
+  __decorative?: boolean;
   __accent?: string;
   __displayWidth?: number;
   __fixedHeight?: number;
@@ -173,6 +177,7 @@ export class ImageNode extends DecoratorNode<ReactElement> {
         height: node.__height,
         caption: node.__caption,
         thumbhash: node.__thumbhash,
+        decorative: node.__decorative,
         accent: node.__accent,
         displayWidth: node.__displayWidth,
         fixedWidth: node.__fixedWidth,
@@ -191,6 +196,7 @@ export class ImageNode extends DecoratorNode<ReactElement> {
     this.__height = payload.height;
     this.__caption = payload.caption;
     this.__thumbhash = payload.thumbhash;
+    this.__decorative = payload.decorative || undefined;
     this.__accent = sanitizeColor(payload.accent);
     const display = imageDisplayFieldsFromSize(resolveImageDisplaySize(payload));
     this.__displayWidth = display.displayWidth;
@@ -236,6 +242,7 @@ export class ImageNode extends DecoratorNode<ReactElement> {
       height: serializedNode.height,
       caption: serializedNode.caption,
       thumbhash: serializedNode.thumbhash,
+      decorative: serializedNode.decorative,
       accent: serializedNode.accent,
       displayWidth: serializedNode.displayWidth,
       fixedWidth: serializedNode.fixedWidth,
@@ -254,6 +261,7 @@ export class ImageNode extends DecoratorNode<ReactElement> {
       height: this.__height,
       caption: this.__caption,
       thumbhash: this.__thumbhash,
+      decorative: this.__decorative,
       accent: this.__accent,
       displayWidth: this.__displayWidth,
       fixedWidth: this.__fixedWidth,
@@ -287,6 +295,11 @@ export class ImageNode extends DecoratorNode<ReactElement> {
   setThumbhash(thumbhash?: string): void {
     const writable = this.getWritable();
     writable.__thumbhash = thumbhash;
+  }
+
+  setDecorative(decorative: boolean): void {
+    const writable = this.getWritable();
+    writable.__decorative = decorative || undefined;
   }
 
   setAccent(accent?: string): void {
@@ -346,6 +359,10 @@ export class ImageNode extends DecoratorNode<ReactElement> {
     return this.__thumbhash;
   }
 
+  isDecorative(): boolean {
+    return this.__decorative === true;
+  }
+
   getAccent(): string | undefined {
     return this.__accent;
   }
@@ -392,6 +409,7 @@ export class ImageNode extends DecoratorNode<ReactElement> {
       caption: this.__caption,
       thumbhash: this.__thumbhash,
       accent: this.__accent,
+      decorative: this.__decorative,
       displayWidth: this.__displayWidth,
       fixedWidth: this.__fixedWidth,
       fixedHeight: this.__fixedHeight,

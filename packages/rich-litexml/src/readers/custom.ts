@@ -115,6 +115,7 @@ export function registerCustomReaders(registry: LitexmlRegistry): void {
       caption: el.getAttribute('caption') ?? undefined,
       thumbhash: el.getAttribute('thumbhash') ?? undefined,
       accent: el.getAttribute('accent') ?? undefined,
+      decorative: el.getAttribute('decorative') === 'true' || undefined,
       ...exclusiveImageDisplayAttrs(el),
       layout: imageLayoutAttr(el),
       version: 1,

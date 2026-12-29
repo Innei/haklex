@@ -46,6 +46,7 @@ export {
   defaultImageUpload,
   type ImageUploadFn,
   type ImageUploadOptions,
+  ImageUploadRefused,
   type ImageUploadResult,
   uploadImageFile,
 } from './plugins/image-upload-fn';

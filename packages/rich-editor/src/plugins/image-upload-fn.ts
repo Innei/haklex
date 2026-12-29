@@ -16,6 +16,11 @@ export interface ImageUploadOptions {
   signal?: AbortSignal;
 }
 
+/** A refusal that trying again cannot fix (too large, a type the host does not keep); no Retry is offered. */
+export class ImageUploadRefused extends Error {
+  override name = 'ImageUploadRefused';
+}
+
 export type ImageUploadFn = (
   file: File,
   options?: ImageUploadOptions,

@@ -13,6 +13,8 @@ export interface ImageRendererProps {
   altText: string;
   autoOpenOnMount?: boolean;
   caption?: string;
+  /** No alt text on purpose; screen readers skip the image. */
+  decorative?: boolean;
   displayWidth?: number;
   fixedHeight?: number;
   fixedWidth?: number;

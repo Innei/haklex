@@ -24,6 +24,11 @@ export interface ImageHost {
   onComment?: (element: HTMLElement) => void;
   /** Where a replacement file will be saved, shown in the replace dialog before it is confirmed. */
   saveNote?: string;
+  /**
+   * Calls onChange when the file behind src changes where the host keeps it (an agent rewrote
+   * assets/hero.png); returns the unsubscribe. With it the image refreshes itself.
+   */
+  watchFile?: (src: string, onChange: () => void) => () => void;
 }
 
 export type ImageAction =

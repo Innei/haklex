@@ -8,6 +8,7 @@ import { vars } from '@haklex/rich-editor/static';
 import type { CSSProperties, KeyboardEvent, Ref } from 'react';
 import { useMemo, useRef, useState } from 'react';
 
+import { useImageHost } from './ImageHostContext';
 import * as styles from './styles.css';
 
 type ImageLoadState = 'loading' | 'loaded' | 'error';
@@ -47,6 +48,7 @@ export function ImageRenderer({
   onActivate,
   ref,
 }: ImageRendererInteractiveProps) {
+  const { labels } = useImageHost();
   const [state, setState] = useState<ImageLoadState>('loading');
   const imgRef = useRef<HTMLImageElement>(null);
 
@@ -129,7 +131,7 @@ export function ImageRenderer({
 
         {state === 'error' && (
           <span className={`${styles.errorBadge} ${styles.semanticClassNames.errorBadge}`}>
-            Image failed to load
+            {labels.loadFailed}
           </span>
         )}
       </div>

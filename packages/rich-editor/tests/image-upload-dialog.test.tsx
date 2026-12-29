@@ -182,7 +182,8 @@ describe('ImageUploadPlugin dialog', () => {
 
     const [failed] = getToasts();
     expect(failed.tone).toBe('error');
-    expect(failed.title).toBe('Image upload failed');
+    // The host's reason travels with the failure.
+    expect(String(failed.title)).toContain('offline');
     expect(failed.action?.label).toBe('Retry');
 
     await act(async () => failed.action!.onClick());

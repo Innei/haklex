@@ -4,7 +4,10 @@ import {
   $getNearestNodeFromDOMNode,
   $getSelection,
   $isNodeSelection,
-  COMMAND_PRIORITY_HIGH,
+  COMMAND_PRIORITY_CRITICAL,
+  COPY_COMMAND,
+  KEY_BACKSPACE_COMMAND,
+  KEY_DELETE_COMMAND,
   KEY_DOWN_COMMAND,
   KEY_ENTER_COMMAND,
   PASTE_COMMAND,
@@ -12,18 +15,31 @@ import {
 import { useEffect } from 'react';
 
 import { dropTargetAtom, openPanelAtom, wrapperRefAtom } from './atoms';
+import { isImageDragData } from './image-drag-layout';
 import { useImageHost } from './ImageHostContext';
+import { useImageCommands } from './useImageCommands';
 import { useReplaceImage } from './useReplaceImage';
 import { useReplaceImageDialog } from './useReplaceImageDialog';
 
 const imageFileOf = (list: FileList | null | undefined) =>
   [...(list ?? [])].find((file) => file.type.startsWith('image/')) ?? null;
 
-const carriesFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') === true;
+// An image dragged within the page reports Files too; only files from outside replace.
+const carriesFiles = (event: DragEvent) =>
+  event.dataTransfer?.types.includes('Files') === true && !isImageDragData(event.dataTransfer);
+
+// Keys pressed on the toolbar's own buttons and fields belong to them, not to the image.
+const onControl = (event: Event | null | undefined) =>
+  event?.target instanceof Element &&
+  event.target.closest('button, input, textarea, select, [role="menuitem"]') !== null;
 
 /**
- * The ways in that skip the toolbar: a file dropped on the image, a pasted image while the image
- * is selected, Enter for the Replace menu and Mod+O for the upload dialog.
+ * The ways in that skip the toolbar: a file dropped on the image and, while the image alone is
+ * selected, a pasted image, Enter for the Replace menu, Mod+O for the upload dialog, Mod+C to copy
+ * the image and Backspace or Delete to delete it with an Undo toast.
+ *
+ * The commands run at critical priority: the editor's own image paste is registered first at high
+ * priority and would otherwise insert a new image instead of replacing this one.
  */
 export function useImageInputs() {
   const [editor] = useLexicalComposerContext();
@@ -31,6 +47,7 @@ export function useImageInputs() {
   const { fileSourcesDisabled } = useImageHost();
   const { replaceWithFile } = useReplaceImage();
   const openReplaceDialog = useReplaceImageDialog();
+  const { copy, deleteImage } = useImageCommands();
 
   useEffect(() => {
     const wrapper = store.get(wrapperRefAtom).current;
@@ -102,17 +119,39 @@ export function useImageInputs() {
           void replaceWithFile(file, 'paste');
           return true;
         },
-        COMMAND_PRIORITY_HIGH,
+        COMMAND_PRIORITY_CRITICAL,
       ),
       editor.registerCommand(
         KEY_ENTER_COMMAND,
         (event) => {
-          if (!selectedHere()) return false;
+          if (onControl(event) || !selectedHere()) return false;
           event?.preventDefault();
           store.set(openPanelAtom, 'replace');
           return true;
         },
-        COMMAND_PRIORITY_HIGH,
+        COMMAND_PRIORITY_CRITICAL,
+      ),
+      editor.registerCommand(
+        COPY_COMMAND,
+        (event) => {
+          if (onControl(event) || !selectedHere()) return false;
+          event?.preventDefault();
+          copy('keyboard');
+          return true;
+        },
+        COMMAND_PRIORITY_CRITICAL,
+      ),
+      ...[KEY_BACKSPACE_COMMAND, KEY_DELETE_COMMAND].map((command) =>
+        editor.registerCommand(
+          command,
+          (event: KeyboardEvent) => {
+            if (onControl(event) || !selectedHere()) return false;
+            event.preventDefault();
+            deleteImage('keyboard');
+            return true;
+          },
+          COMMAND_PRIORITY_CRITICAL,
+        ),
       ),
       editor.registerCommand(
         KEY_DOWN_COMMAND,
@@ -125,11 +164,11 @@ export function useImageInputs() {
           void openReplaceDialog('keyboard');
           return true;
         },
-        COMMAND_PRIORITY_HIGH,
+        COMMAND_PRIORITY_CRITICAL,
       ),
     ];
     return () => {
       for (const off of unregister) off();
     };
-  }, [editor, fileSourcesDisabled, openReplaceDialog, replaceWithFile, store]);
+  }, [copy, deleteImage, editor, fileSourcesDisabled, openReplaceDialog, replaceWithFile, store]);
 }

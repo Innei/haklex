@@ -11,6 +11,7 @@ import {
   activateAtom,
   altTextAtom,
   captionAtom,
+  decorativeAtom,
   displayWidthAtom,
   fileInputRefAtom,
   fixedHeightAtom,
@@ -45,6 +46,7 @@ export function ImageEditProvider({
     s.set(captionAtom, props.caption);
     s.set(thumbhashAtom, props.thumbhash);
     s.set(accentAtom, props.accent);
+    s.set(decorativeAtom, props.decorative === true);
     s.set(displayWidthAtom, props.displayWidth);
     s.set(fixedWidthAtom, props.fixedWidth);
     s.set(fixedHeightAtom, props.fixedHeight);
@@ -67,6 +69,7 @@ export function ImageEditProvider({
     store.set(captionAtom, props.caption);
     store.set(thumbhashAtom, props.thumbhash);
     store.set(accentAtom, props.accent);
+    store.set(decorativeAtom, props.decorative === true);
     store.set(displayWidthAtom, props.displayWidth);
     store.set(fixedWidthAtom, props.fixedWidth);
     store.set(fixedHeightAtom, props.fixedHeight);
@@ -80,6 +83,7 @@ export function ImageEditProvider({
     props.caption,
     props.thumbhash,
     props.accent,
+    props.decorative,
     props.displayWidth,
     props.fixedWidth,
     props.fixedHeight,

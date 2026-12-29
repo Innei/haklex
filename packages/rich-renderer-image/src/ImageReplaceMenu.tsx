@@ -10,15 +10,24 @@ import {
   TextInput,
 } from '@haklex/rich-editor-ui';
 import { useAtom, useAtomValue } from 'jotai';
-import { ChevronDown, ClipboardPaste, FolderOpen, ImageUp, Link, Upload } from 'lucide-react';
+import {
+  ChevronDown,
+  ClipboardPaste,
+  FolderOpen,
+  ImageIcon,
+  ImageUp,
+  Link,
+  Upload,
+} from 'lucide-react';
 import { useRef, useState } from 'react';
 
-import { openPanelAtom, srcAtom } from './atoms';
+import { dropTargetAtom, openPanelAtom, srcAtom } from './atoms';
 import * as controls from './controls.css';
 import { isUsableImageSrc } from './image-file';
 import { ImageFilesPanel } from './ImageFilesPanel';
 import { useImageHost } from './ImageHostContext';
 import { stopMouseDown } from './stop-mouse-down';
+import * as styles from './styles.css';
 import { useReplaceImage } from './useReplaceImage';
 import { useReplaceImageDialog } from './useReplaceImageDialog';
 
@@ -57,10 +66,11 @@ function LinkPanel({ onDone }: { onDone: () => void }) {
         <TextInput
           autoFocus
           aria-invalid={error ? true : undefined}
+          inputMode="url"
           invalid={!!error}
           placeholder={labels.linkPlaceholder}
           ref={inputRef}
-          type="url"
+          type="text"
           value={value}
           onChange={(event) => {
             setValue(event.target.value);
@@ -80,12 +90,14 @@ function LinkPanel({ onDone }: { onDone: () => void }) {
   );
 }
 
-export function ImageReplaceMenu() {
+/** The toolbar's Replace menu; `empty` draws it as the dashed "Add an image" box of an image with no file yet. */
+export function ImageReplaceMenu({ variant = 'toolbar' }: { variant?: 'empty' | 'toolbar' }) {
   const { labels, fileSourcesDisabled, listFiles } = useImageHost();
   const [panel, setPanel] = useAtom(openPanelAtom);
   const openReplaceDialog = useReplaceImageDialog();
   const { pasteFromClipboard } = useReplaceImage();
   const fileDisabled = !!fileSourcesDisabled;
+  const dropTarget = useAtomValue(dropTargetAtom);
 
   return (
     <span className={controls.replaceWrap}>
@@ -93,20 +105,36 @@ export function ImageReplaceMenu() {
         open={panel === 'replace'}
         onOpenChange={(open) => setPanel(open ? 'replace' : null)}
       >
-        <DropdownMenuTrigger
-          render={
-            <ActionButton
-              aria-label={labels.replace}
-              className={controls.triggerButton}
-              size="md"
-              onMouseDown={stopMouseDown}
-            />
-          }
-        >
-          <ImageUp className={controls.triggerIcon} />
-          <span>{labels.replace}</span>
-          <ChevronDown className={controls.chevron} />
-        </DropdownMenuTrigger>
+        {variant === 'empty' ? (
+          <DropdownMenuTrigger
+            render={
+              <button
+                className={`${styles.editPlaceholder} ${styles.semanticClassNames.editPlaceholder}`}
+                data-drop-target={dropTarget ? '' : undefined}
+                type="button"
+                onMouseDown={stopMouseDown}
+              />
+            }
+          >
+            <ImageIcon size={24} />
+            <span>{labels.addImage}</span>
+          </DropdownMenuTrigger>
+        ) : (
+          <DropdownMenuTrigger
+            render={
+              <ActionButton
+                aria-label={labels.replace}
+                className={controls.triggerButton}
+                size="md"
+                onMouseDown={stopMouseDown}
+              />
+            }
+          >
+            <ImageUp className={controls.triggerIcon} />
+            <span>{labels.replace}</span>
+            <ChevronDown className={controls.chevron} />
+          </DropdownMenuTrigger>
+        )}
         <DropdownMenuContent align="start">
           <DropdownMenuItem
             data-source="upload"

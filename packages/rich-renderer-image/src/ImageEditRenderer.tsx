@@ -36,6 +36,7 @@ import { ResizeHandles } from './ResizeHandles';
 import * as styles from './styles.css';
 import { useImageDragLayout } from './useImageDragLayout';
 import { useImageInputs } from './useImageInputs';
+import { useWatchedImage } from './useWatchedImage';
 
 const frameStateSemanticClass = {
   loading: styles.semanticClassNames.frameLoading,
@@ -84,6 +85,7 @@ function ImageEditContent() {
   const displaySize = resolveImageDisplaySize({ displayWidth, fixedWidth, fixedHeight });
   const dragLayoutProps = useImageDragLayout();
   useImageInputs();
+  useWatchedImage();
 
   const hover = useToolbarHover();
   const figureStyle = imageDisplayCssVars(displaySize) as CSSProperties | undefined;

@@ -99,9 +99,7 @@ function openDialogs() {
 }
 
 function placeholders() {
-  return [...document.querySelectorAll('button')].filter((el) =>
-    /Click to add image/.test(el.textContent ?? ''),
-  ).length;
+  return document.querySelectorAll('button.rr-image-edit-placeholder').length;
 }
 
 async function insertFromCommand(editor: LexicalEditor) {

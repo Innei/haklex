@@ -94,11 +94,11 @@ export function ImageUploadPlugin({ onUpload }: ImageUploadPluginProps) {
           return current;
         });
         const settled = await Promise.allSettled(results);
-        return batch.filter((_, index) => {
+        return batch.flatMap((file, index) => {
           const outcome = settled[index];
-          if (outcome.status === 'fulfilled') return false;
+          if (outcome.status === 'fulfilled') return [];
           console.error('[ImageUploadPlugin]', outcome.reason);
-          return true;
+          return [{ error: outcome.reason as unknown, file }];
         });
       }),
     [uploadAndInsert],
@@ -237,7 +237,8 @@ export function ImageUploadPlugin({ onUpload }: ImageUploadPluginProps) {
     rootElement.addEventListener('dragenter', onDragEnter);
     rootElement.addEventListener('dragover', onDragOver);
     rootElement.addEventListener('dragleave', onDragLeave);
-    rootElement.addEventListener('drop', onDrop);
+    // Capture: an image that takes the drop to replace itself stops it before it bubbles here.
+    rootElement.addEventListener('drop', onDrop, true);
 
     return () => {
       unregisterDragDrop();
@@ -247,7 +248,7 @@ export function ImageUploadPlugin({ onUpload }: ImageUploadPluginProps) {
       rootElement.removeEventListener('dragenter', onDragEnter);
       rootElement.removeEventListener('dragover', onDragOver);
       rootElement.removeEventListener('dragleave', onDragLeave);
-      rootElement.removeEventListener('drop', onDrop);
+      rootElement.removeEventListener('drop', onDrop, true);
     };
   }, [editor, handleFiles, openDialog]);
 
