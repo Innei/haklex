@@ -156,7 +156,7 @@ describe('Replace image dialog', () => {
     await act(async () => button(/^Replace/).click());
     await settle();
 
-    expect(onUpload).toHaveBeenCalledWith(picked);
+    expect(onUpload.mock.calls[0]![0]).toBe(picked);
     const src = editor.getEditorState().read(() => {
       const node = $getNodeByKey(nodeKey());
       return $isImageNode(node) ? node.getSrc() : null;
@@ -178,7 +178,7 @@ describe('Replace image dialog', () => {
     await act(async () => button(/^Replace/).click());
     await settle();
 
-    expect(onUpload).toHaveBeenCalledWith(picked, { keepOriginal: true });
+    expect(onUpload).toHaveBeenCalledWith(picked, expect.objectContaining({ keepOriginal: true }));
   });
 
   it('reopens from the empty placeholder button', async () => {

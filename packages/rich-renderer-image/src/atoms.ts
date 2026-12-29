@@ -35,6 +35,12 @@ export const hoveringAtom = atom(false);
 export type ImagePanel = 'alt' | 'files' | 'link' | 'more' | 'position' | 'replace';
 export const openPanelAtom = atom<ImagePanel | null>(null);
 export const replaceOpenAtom = atom(false);
+
+/** A replacement on its way: the old image stays until the new file is saved. */
+export type ReplaceState =
+  | { name: string; progress?: number; status: 'saving' }
+  | { name: string; reason: string; status: 'failed' };
+export const replaceStateAtom = atom<ReplaceState | null>(null);
 export const resizingAtom = atom(false);
 /** Bumped by Reload; the image is requested again past the cache. */
 export const reloadKeyAtom = atom(0);

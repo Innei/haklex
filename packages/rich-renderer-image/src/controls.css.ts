@@ -1,5 +1,5 @@
 import { chromeRadius, chromeText, vars } from '@haklex/rich-style-token/styles';
-import { style } from '@vanilla-extract/css';
+import { keyframes, style } from '@vanilla-extract/css';
 
 export const triggerButton = style({
   gap: 4,
@@ -102,3 +102,115 @@ export const menuMeta = style({
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
 });
+
+export const overlay = style({
+  position: 'absolute',
+  inset: 0,
+  zIndex: 15,
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 10,
+  padding: 16,
+  textAlign: 'center',
+  backgroundColor: `color-mix(in srgb, ${vars.color.bg} 55%, transparent)`,
+});
+
+export const overlayActions = style({ display: 'inline-flex', gap: 8 });
+
+export const chip = style({
+  ...chromeText.label,
+  fontWeight: 500,
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 8,
+  maxWidth: '100%',
+  padding: '6px 12px',
+  borderRadius: 999,
+  color: vars.color.text,
+  backgroundColor: vars.color.bgElevated,
+  boxShadow: `0 0 0 1px ${vars.color.borderSubtle}`,
+});
+
+export const chipError = style({ color: vars.color.alertCaution });
+
+export const chipIcon = style({ width: 14, height: 14, flexShrink: 0 });
+
+const spinning = keyframes({ to: { transform: 'rotate(360deg)' } });
+
+export const spin = style({
+  'width': 14,
+  'height': 14,
+  'flexShrink': 0,
+  'animation': `${spinning} 0.9s linear infinite`,
+  '@media': { '(prefers-reduced-motion: reduce)': { animation: 'none' } },
+});
+
+export const percent = style({
+  fontVariantNumeric: 'tabular-nums',
+  color: vars.color.textSecondary,
+});
+
+export const bar = style({
+  width: 180,
+  height: 4,
+  borderRadius: 2,
+  overflow: 'hidden',
+  backgroundColor: vars.color.fill,
+});
+
+export const barFill = style({
+  display: 'block',
+  height: '100%',
+  backgroundColor: vars.color.accent,
+});
+
+export const anchor = style({ position: 'absolute', left: 0, bottom: 0, width: 1, height: 1 });
+
+export const replaceWrap = style({ position: 'relative', display: 'inline-flex' });
+
+export const linkRow = style({ display: 'flex', gap: 6, alignItems: 'center' });
+
+export const fileGrid = style({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(3, 1fr)',
+  gap: 6,
+  maxHeight: 260,
+  overflowY: 'auto',
+});
+
+export const fileButton = style({
+  all: 'unset',
+  boxSizing: 'border-box',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 4,
+  padding: 4,
+  borderRadius: chromeRadius.md,
+  cursor: 'pointer',
+  minWidth: 0,
+  selectors: {
+    '&:hover': { backgroundColor: vars.color.fillTertiary },
+    '&:focus-visible': { outline: `2px solid ${vars.color.accent}`, outlineOffset: 1 },
+  },
+});
+
+export const fileThumb = style({
+  width: '100%',
+  aspectRatio: '4 / 3',
+  objectFit: 'cover',
+  borderRadius: chromeRadius.sm,
+  backgroundColor: vars.color.fill,
+});
+
+export const fileName = style({
+  ...chromeText.label,
+  fontWeight: 400,
+  color: vars.color.textSecondary,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+});
+
+export const dimmed = style({});

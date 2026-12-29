@@ -29,6 +29,7 @@ import { ImageCaption } from './ImageCaption';
 import { ImageEditProvider } from './ImageEditContext';
 import { ImageEditToolbar } from './ImageEditToolbar';
 import { ImageRenderer, type ImageRendererInteractiveProps } from './ImageRenderer';
+import { ImageReplaceState } from './ImageReplaceState';
 import { ReplacePopover } from './ReplacePopover';
 import { ResizeHandles } from './ResizeHandles';
 import * as styles from './styles.css';
@@ -127,6 +128,7 @@ function ImageEditContent() {
               </span>
             )}
             <ResizeHandles />
+            <ImageReplaceState />
           </div>
           <ImageCaption />
         </figure>

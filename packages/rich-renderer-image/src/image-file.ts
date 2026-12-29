@@ -19,6 +19,28 @@ export function withReload(src: string, key: number): string {
   return hash === undefined ? joined : `${joined}#${hash}`;
 }
 
+/** Loads an image by address to learn its size; rejects when it does not load as an image. */
+export function measureImage(src: string): Promise<{ height: number; width: number }> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () =>
+      resolve({
+        width: image.naturalWidth || image.width,
+        height: image.naturalHeight || image.height,
+      });
+    image.onerror = () => reject(new Error('not an image'));
+    image.src = src;
+  });
+}
+
+const UNSAFE_SRC = /^(?:javascript|vbscript|data(?!:image\/))\s*:/i;
+
+/** Whether an address typed for an image may be used as one. */
+export function isUsableImageSrc(src: string): boolean {
+  const trimmed = src.trim();
+  return trimmed !== '' && !UNSAFE_SRC.test(trimmed);
+}
+
 async function asPng(blob: Blob): Promise<Blob> {
   if (blob.type === 'image/png') return blob;
   const bitmap = await createImageBitmap(blob);

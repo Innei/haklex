@@ -10,6 +10,10 @@ export interface ImageUploadResult {
 
 export interface ImageUploadOptions {
   keepOriginal?: boolean;
+  /** Share of the bytes sent so far, 0 to 1, when the host can tell. */
+  onProgress?: (fraction: number) => void;
+  /** Aborted when the person cancels; the host should stop sending. */
+  signal?: AbortSignal;
 }
 
 export type ImageUploadFn = (
@@ -17,8 +21,13 @@ export type ImageUploadFn = (
   options?: ImageUploadOptions,
 ) => Promise<ImageUploadResult>;
 
-export function uploadImageFile(upload: ImageUploadFn, file: File): Promise<ImageUploadResult> {
-  return keepsOriginal(file) ? upload(file, { keepOriginal: true }) : upload(file);
+export function uploadImageFile(
+  upload: ImageUploadFn,
+  file: File,
+  options?: Omit<ImageUploadOptions, 'keepOriginal'>,
+): Promise<ImageUploadResult> {
+  const merged = keepsOriginal(file) ? { ...options, keepOriginal: true } : options;
+  return merged ? upload(file, merged) : upload(file);
 }
 
 function readAsDataUrl(file: File): Promise<string> {
