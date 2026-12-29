@@ -2,6 +2,7 @@ import type { SerializedEditorState, SerializedLexicalNode } from 'lexical';
 
 import { parseHTML } from './parse-html';
 import type { LitexmlRegistry } from './registry';
+import { colorDeclarations, withOuterColor } from './text-color';
 import { getFormatBit, isFormatTag } from './text-format';
 import type { ReaderContext } from './types';
 import { isInlineTag } from './xml-utils';
@@ -291,6 +292,14 @@ function parseElement(
     return parseInlineChildren(element, registry, ctx, format);
   }
 
+  // <span color bg>: the colour reaches every text node inside it, an inner span's colour winning
+  if (tag === 'span' && (element.hasAttribute('color') || element.hasAttribute('bg'))) {
+    const nodes = parseInlineChildren(element, registry, ctx, inheritedFormat);
+    const outer = colorDeclarations(element.getAttribute('color'), element.getAttribute('bg'));
+    if (outer.size > 0) applyColor(nodes, outer);
+    return nodes;
+  }
+
   // <br /> → linebreak
   if (tag === 'br') {
     return { type: 'linebreak', version: 1 } as SerializedLexicalNode;
@@ -351,6 +360,13 @@ function parseInlineChildren(
   }
   flushText();
   return nodes;
+}
+
+function applyColor(nodes: SerializedLexicalNode[], outer: Map<string, string>): void {
+  for (const node of nodes as any[]) {
+    if (node.type === 'text') node.style = withOuterColor(node.style, outer);
+    if (Array.isArray(node.children)) applyColor(node.children, outer);
+  }
 }
 
 function parseFallbackNode(element: Element): SerializedLexicalNode {

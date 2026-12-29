@@ -158,6 +158,7 @@ const INLINE_TAGS = new Set([
   'comment',
   'br',
   'img',
+  'span',
 ]);
 
 /** Tags rendered inline (no line break between siblings). */

@@ -129,18 +129,21 @@ Soft break inside a paragraph. Self-closing.
 
 These map to text-node format flags. Wrap inline text only.
 
-| Format      | LiteXML                                                      |
-| ----------- | ------------------------------------------------------------ |
-| Bold        | `<b>text</b>` or `<strong>text</strong>`                     |
-| Italic      | `<i>text</i>` or `<em>text</em>`                             |
-| Strike      | `<s>text</s>`, `<del>text</del>`, or `<strike>text</strike>` |
-| Underline   | `<u>text</u>`                                                |
-| Inline code | `<code>text</code>`                                          |
-| Subscript   | `<sub>text</sub>`                                            |
-| Superscript | `<sup>text</sup>`                                            |
-| Highlight   | `<mark>text</mark>`                                          |
+| Format      | LiteXML                                                         |
+| ----------- | --------------------------------------------------------------- |
+| Bold        | `<b>text</b>` or `<strong>text</strong>`                        |
+| Italic      | `<i>text</i>` or `<em>text</em>`                                |
+| Strike      | `<s>text</s>`, `<del>text</del>`, or `<strike>text</strike>`    |
+| Underline   | `<u>text</u>`                                                   |
+| Inline code | `<code>text</code>`                                             |
+| Subscript   | `<sub>text</sub>`                                               |
+| Superscript | `<sup>text</sup>`                                               |
+| Highlight   | `<mark>text</mark>`                                             |
+| Colour      | `<span color="red">text</span>`, `<span bg="amber">text</span>` |
 
 These tags **must** appear inside an inline-accepting parent (`<p>`, `<h1>`-`<h6>`, `<li>`, `<th>`, `<td>`, etc.). Nesting is allowed: `<b><i>both</i></b>`.
+
+Text and background colour: `<span color="…" bg="…">`, either attribute optional. A value is a preset name (`gray red orange amber green teal blue indigo purple pink`), which follows light and dark themes, or a CSS colour (`#3b82f6`, `rgb(…)`, `oklch(…)`). An unknown name or anything else is ignored. An inner span's colour wins; the formatting tags go inside the span.
 
 ## Cross-cutting rules
 

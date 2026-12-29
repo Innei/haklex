@@ -1,6 +1,7 @@
 import type { SerializedEditorState, SerializedLexicalNode } from 'lexical';
 
 import type { LitexmlRegistry } from './registry';
+import { type ColorAttrs, colorAttrsOf, colorKey } from './text-color';
 import { wrapContentWithFormatTags, wrapWithFormatTags } from './text-format';
 import type { WriterContext, XmlContent } from './types';
 import { renderXml, type XmlRenderOptions } from './xml-utils';
@@ -51,7 +52,28 @@ export function serializeNodesToXml(
   return renderXml(content, 0, options);
 }
 
-type TextRun = { text: string; format: number };
+type TextRun = { text: string; format: number; colors?: ColorAttrs };
+
+function wrapWithColor(content: XmlContent[], colors: ColorAttrs | undefined): XmlContent[] {
+  if (!colors || (!colors.color && !colors.bg) || content.length === 0) return content;
+  const attrs: Record<string, string> = {};
+  if (colors.color) attrs.color = colors.color;
+  if (colors.bg) attrs.bg = colors.bg;
+  return [{ tag: 'span', attrs, children: content }];
+}
+
+// Adjacent text of one colour serializes under one `<span>`, its formats inside it.
+function serializeColoredRun(run: TextRun[]): XmlContent[] {
+  const out: XmlContent[] = [];
+  let start = 0;
+  for (let i = 1; i <= run.length; i++) {
+    if (i < run.length && colorKey(run[i].colors ?? {}) === colorKey(run[start].colors ?? {}))
+      continue;
+    out.push(...wrapWithColor(serializeTextRun(run.slice(start, i)), run[start].colors));
+    start = i;
+  }
+  return out;
+}
 
 function isTextRun(node: SerializedLexicalNode): boolean {
   return (node as any).type === 'text';
@@ -89,7 +111,7 @@ function serializeSiblings(nodes: SerializedLexicalNode[], ctx: WriterContext): 
   const out: XmlContent[] = [];
   let run: TextRun[] = [];
   const flush = () => {
-    if (run.length > 0) out.push(...serializeTextRun(run));
+    if (run.length > 0) out.push(...serializeColoredRun(run));
     run = [];
   };
   for (const node of nodes) {
@@ -97,7 +119,7 @@ function serializeSiblings(nodes: SerializedLexicalNode[], ctx: WriterContext): 
       const n = node as any;
       const text = n.text ?? '';
       if (text === '') continue;
-      run.push({ text, format: n.format ?? 0 });
+      run.push({ text, format: n.format ?? 0, colors: colorAttrsOf(n.style) });
       continue;
     }
     flush();
@@ -120,7 +142,10 @@ function createWriterContext(registry: LitexmlRegistry): WriterContext {
 
       // Text nodes: apply format wrapping
       if (n.type === 'text') {
-        return wrapWithFormatTags(n.text ?? '', n.format ?? 0);
+        return wrapWithColor(
+          wrapWithFormatTags(n.text ?? '', n.format ?? 0),
+          colorAttrsOf(n.style),
+        );
       }
 
       // Linebreak
