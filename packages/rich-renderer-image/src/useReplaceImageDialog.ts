@@ -8,6 +8,7 @@ import { usePortalTheme } from '@haklex/rich-style-token';
 import { useCallback, useRef } from 'react';
 
 import type { ImageActionSource } from './ImageHostContext';
+import { useImageHost } from './ImageHostContext';
 import { useReplaceImage } from './useReplaceImage';
 
 /** Opens the shared image dialog in replace mode; what it returns goes through the one replace flow. */
@@ -15,6 +16,7 @@ export function useReplaceImageDialog(): (source?: ImageActionSource) => Promise
   const preprocess = useImagePreprocess();
   const portalTheme = usePortalTheme();
   const { replaceWithFile, replaceWithUrl } = useReplaceImage();
+  const { saveNote } = useImageHost();
   const openRef = useRef(false);
 
   return useCallback(
@@ -27,6 +29,7 @@ export function useReplaceImageDialog(): (source?: ImageActionSource) => Promise
           editor: imageEditor,
           mode: 'replace',
           portalClassName: portalTheme.className,
+          saveNote,
           theme: portalTheme.theme,
         });
         const entry = entries?.[0];
@@ -47,6 +50,6 @@ export function useReplaceImageDialog(): (source?: ImageActionSource) => Promise
         openRef.current = false;
       }
     },
-    [portalTheme, preprocess, replaceWithFile, replaceWithUrl],
+    [portalTheme, preprocess, replaceWithFile, replaceWithUrl, saveNote],
   );
 }

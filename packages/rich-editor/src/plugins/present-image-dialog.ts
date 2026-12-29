@@ -31,6 +31,7 @@ export interface ImageDialogOptions {
   files?: File[];
   mode?: ImageDialogMode;
   portalClassName?: string;
+  saveNote?: string;
   theme?: 'light' | 'dark';
 }
 
@@ -69,6 +70,7 @@ export function presentImageDialog({
   files,
   mode = 'insert',
   portalClassName,
+  saveNote,
   theme,
 }: ImageDialogOptions = {}): Promise<ImageDialogEntry[] | null> {
   return new Promise((resolve) => {
@@ -99,6 +101,7 @@ export function presentImageDialog({
           editor,
           initialFiles: files,
           mode,
+          saveNote,
           onCancel: () => void requestDismiss(),
           onDirtyChange: setDirty,
           onTitleChange: title.set,

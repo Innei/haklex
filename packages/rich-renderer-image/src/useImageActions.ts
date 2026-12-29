@@ -5,7 +5,14 @@ import { useStore } from 'jotai';
 import { $getNearestNodeFromDOMNode } from 'lexical';
 import { useCallback } from 'react';
 
-import { openPanelAtom, replaceOpenAtom, srcAtom, wrapperRefAtom } from './atoms';
+import {
+  loadStateAtom,
+  openPanelAtom,
+  reloadKeyAtom,
+  replaceOpenAtom,
+  srcAtom,
+  wrapperRefAtom,
+} from './atoms';
 import { fileNameOf } from './image-file';
 
 export function useImageActions() {
@@ -112,7 +119,13 @@ export function useImageActions() {
     [closeReplacePanel, store],
   );
 
+  const handleReload = useCallback(() => {
+    store.set(reloadKeyAtom, Date.now());
+    store.set(loadStateAtom, 'loading');
+  }, [store]);
+
   return {
+    handleReload,
     closeReplacePanel,
     handleReplaceOpenChange,
     handleOpen,

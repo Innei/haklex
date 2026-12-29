@@ -88,13 +88,32 @@ export function urlFileName(src: string): string {
   }
 }
 
-export function imageDialogCopy(
-  mode: ImageDialogMode,
-  count: number,
-): { action: string; title: string } {
-  if (mode === 'replace') return { action: 'Replace', title: 'Replace image' };
+export interface ImageDialogCopy {
+  action: string;
+  choose: string;
+  drop: string;
+  footer: string;
+  title: string;
+}
+
+export function imageDialogCopy(mode: ImageDialogMode, count: number): ImageDialogCopy {
+  if (mode === 'replace') {
+    return {
+      action: 'Replace',
+      choose: 'Choose a file',
+      drop: 'Drop an image here',
+      footer: 'Nothing is saved until you replace',
+      title: 'Replace image',
+    };
+  }
   const label = count > 1 ? `Insert ${count} images` : 'Insert image';
-  return { action: label, title: label };
+  return {
+    action: label,
+    choose: 'Choose files',
+    drop: 'Drop images here',
+    footer: 'Nothing is uploaded until you insert',
+    title: label,
+  };
 }
 
 export async function finalizeRows(

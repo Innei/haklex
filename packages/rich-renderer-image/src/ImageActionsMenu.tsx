@@ -8,7 +8,7 @@ import {
   toast,
 } from '@haklex/rich-editor-ui';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import { UNDO_COMMAND } from 'lexical';
 import {
   Copy,
@@ -21,7 +21,7 @@ import {
   Trash2,
 } from 'lucide-react';
 
-import { openPanelAtom, reloadKeyAtom, srcAtom, wrapperRefAtom } from './atoms';
+import { openPanelAtom, srcAtom, wrapperRefAtom } from './atoms';
 import * as controls from './controls.css';
 import { copyImage, fileNameOf } from './image-file';
 import { useImageHost } from './ImageHostContext';
@@ -34,8 +34,8 @@ export function ImageActionsMenu() {
   const [panel, setPanel] = useAtom(openPanelAtom);
   const src = useAtomValue(srcAtom);
   const wrapperRef = useAtomValue(wrapperRefAtom);
-  const setReloadKey = useSetAtom(reloadKeyAtom);
-  const { handleDuplicate, handleOpen, handleDownload, handleDelete } = useImageActions();
+  const { handleDuplicate, handleOpen, handleDownload, handleDelete, handleReload } =
+    useImageActions();
   const name = fileNameOf(src);
 
   const deleteImage = () => {
@@ -110,7 +110,7 @@ export function ImageActionsMenu() {
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => {
-            setReloadKey(Date.now());
+            handleReload();
             onAction?.('reload', 'menu');
           }}
         >

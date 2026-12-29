@@ -25,6 +25,7 @@ import {
   wrapperRefAtom,
 } from './atoms';
 import { withReload } from './image-file';
+import { ImageBrokenState } from './ImageBrokenState';
 import { ImageCaption } from './ImageCaption';
 import { ImageEditProvider } from './ImageEditContext';
 import { ImageEditToolbar } from './ImageEditToolbar';
@@ -104,6 +105,7 @@ function ImageEditContent() {
         >
           <div
             className={`${styles.frame} ${styles.semanticClassNames.frame} ${styles.frameEditMode} ${styles.imageState[loadState]} ${frameStateSemanticClass[loadState]}`.trim()}
+            data-broken={loadState === 'error' ? '' : undefined}
             style={frameStyle}
           >
             <img
@@ -124,11 +126,7 @@ function ImageEditContent() {
             {loadState === 'loading' && (
               <span className={`${styles.loader} ${styles.semanticClassNames.loader}`} />
             )}
-            {loadState === 'error' && (
-              <span className={`${styles.errorBadge} ${styles.semanticClassNames.errorBadge}`}>
-                Image failed to load
-              </span>
-            )}
+            {loadState === 'error' && <ImageBrokenState />}
             <ResizeHandles />
             <ImageReplaceState />
           </div>

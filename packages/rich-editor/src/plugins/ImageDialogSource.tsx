@@ -61,6 +61,8 @@ function useUrlPreview(url: string): UrlState {
 
 export interface ImageDialogSourceProps {
   allowUrl: boolean;
+  /** The drop zone's words; one image or several. */
+  copy: { choose: string; drop: string };
   onAddUrl: (entry: { height: number; src: string; width: number }) => void;
   onPickFiles: () => void;
   onReceiveFiles: (files: File[]) => void;
@@ -68,6 +70,7 @@ export interface ImageDialogSourceProps {
 
 export function ImageDialogSource({
   allowUrl,
+  copy,
   onAddUrl,
   onPickFiles,
   onReceiveFiles,
@@ -114,7 +117,7 @@ export function ImageDialogSource({
   return (
     <>
       <div
-        aria-label="Drop images here or choose files"
+        aria-label={`${copy.drop} · ${copy.choose}`}
         className={css.dropzone}
         data-drag-active={dragActive || undefined}
         role="button"
@@ -128,9 +131,9 @@ export function ImageDialogSource({
         <span aria-hidden className={css.dropIcon}>
           <Upload size={18} />
         </span>
-        <span className={css.dropTitle}>Drop images here</span>
+        <span className={css.dropTitle}>{copy.drop}</span>
         <ActionButton size="md" tabIndex={-1} variant="outline" onClick={onPickFiles}>
-          Choose files
+          {copy.choose}
         </ActionButton>
         <span className={css.pasteHint}>
           or press <Kbd keys={['mod', 'v']} size="sm" /> to paste

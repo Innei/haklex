@@ -22,6 +22,8 @@ export interface ImageHost {
   onAction?: (action: ImageAction, source: ImageActionSource) => void;
   /** Starts a comment on the image block; the menu item shows only when given. */
   onComment?: (element: HTMLElement) => void;
+  /** Where a replacement file will be saved, shown in the replace dialog before it is confirmed. */
+  saveNote?: string;
 }
 
 export type ImageAction =

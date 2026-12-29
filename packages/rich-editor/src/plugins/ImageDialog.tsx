@@ -30,6 +30,8 @@ export interface ImageDialogProps {
   onDirtyChange?: (dirty: boolean) => void;
   onSubmit: (entries: ImageDialogEntry[]) => void;
   onTitleChange?: (title: string) => void;
+  /** Where the file will go, shown before the person confirms; the default says nothing is sent yet. */
+  saveNote?: string;
 }
 
 let rowCounter = 0;
@@ -62,6 +64,7 @@ export function ImageDialog({
   editor = null,
   initialFiles,
   mode = 'insert',
+  saveNote,
   onCancel,
   onDirtyChange,
   onSubmit,
@@ -212,6 +215,7 @@ export function ImageDialog({
         {step === 'source' ? (
           <ImageDialogSource
             allowUrl={allowUrl}
+            copy={copy}
             onAddUrl={addUrl}
             onPickFiles={pickFiles}
             onReceiveFiles={addFiles}
@@ -255,7 +259,7 @@ export function ImageDialog({
             <span className={blocked ? css.errorHint : css.footerHint}>
               {blocked
                 ? 'Keep the location or remove the flagged images to continue'
-                : 'Nothing is uploaded until you insert'}
+                : (saveNote ?? copy.footer)}
             </span>
             {startedWithFiles ? (
               <ActionButton size="md" variant="outline" onClick={onCancel}>

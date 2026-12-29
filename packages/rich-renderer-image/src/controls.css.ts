@@ -1,5 +1,5 @@
 import { chromeRadius, chromeText, vars } from '@haklex/rich-style-token/styles';
-import { keyframes, style } from '@vanilla-extract/css';
+import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 
 export const triggerButton = style({
   gap: 4,
@@ -219,3 +219,31 @@ export const dropOverlay = style({
   backgroundColor: `color-mix(in srgb, ${vars.color.accent} 14%, transparent)`,
   pointerEvents: 'none',
 });
+
+export const broken = style({
+  position: 'absolute',
+  inset: 0,
+  zIndex: 12,
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 10,
+  padding: 16,
+  minHeight: 160,
+  textAlign: 'center',
+  color: vars.color.textSecondary,
+  backgroundColor: vars.color.fillQuaternary,
+  borderRadius: chromeRadius.md,
+});
+
+export const brokenIcon = style({ width: 22, height: 22 });
+
+export const brokenText = style({
+  ...chromeText.control,
+  maxWidth: '100%',
+  overflowWrap: 'anywhere',
+  color: vars.color.text,
+});
+
+globalStyle('.rr-image-frame[data-broken]', { minHeight: 160, width: '100%' });
