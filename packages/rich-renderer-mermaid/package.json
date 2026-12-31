@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-renderer-mermaid",
-  "version": "0.77.0",
+  "version": "0.77.1",
   "description": "Mermaid diagram renderer",
   "repository": {
     "type": "git",

@@ -1,6 +1,6 @@
 {
   "name": "@haklex/rich-renderer-mention",
-  "version": "0.77.0",
+  "version": "0.77.1",
   "description": "Social mention renderer with platform badges",
   "repository": {
     "type": "git",
