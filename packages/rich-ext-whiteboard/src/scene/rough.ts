@@ -54,9 +54,11 @@ export function rectangle(el: BaseElement, override?: Partial<RoughOptions>): Dr
 export function roundedRectangle(el: BaseElement, radius: number): Drawable {
   const cached = roundedRectCache.get(el);
   if (cached) return cached;
+  // One continuous path: jittering each segment's own ends would leave a break at every
+  // line-to-corner joint, so the segments keep their shared vertices.
   const drawable = gen().path(
     roundedRectPath(el.width, el.height, radius),
-    roughOptionsForElement(el),
+    roughOptionsForElement(el, { preserveVertices: true }),
   );
   roundedRectCache.set(el, drawable);
   return drawable;
