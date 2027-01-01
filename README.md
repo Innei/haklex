@@ -339,6 +339,6 @@ Contributions are welcome. Please open an issue or PR on [GitHub](https://github
 
 ## License
 
-2026 © Innei. Released under the MIT License.
+2027 © Innei. Released under the MIT License.
 
 > [Personal Website](https://innei.in/) · GitHub [@Innei](https://github.com/innei/)
